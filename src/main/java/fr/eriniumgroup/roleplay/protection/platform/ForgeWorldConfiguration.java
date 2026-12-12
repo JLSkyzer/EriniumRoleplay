@@ -55,6 +55,7 @@ public final class ForgeWorldConfiguration extends YamlWorldConfiguration {
         regionCancelEmptyChatEvents = getBoolean("regions.cancel-chat-without-recipients", true);
         regionNetherPortalProtection = getBoolean("regions.nether-portal-protection", true);
         forceDefaultTitleTimes = config.getBoolean("regions.titles-always-use-default-times", true);
+        useMaxPriorityAssociation = getBoolean("protection.use-max-priority-association", false);
         // Faux par defaut, contrairement au plugin : une machine d'un mod ne doit pas traverser les protections.
         fakePlayerBuildOverride = getBoolean("regions.fake-player-build-override", false);
         explosionFlagCancellation = getBoolean("regions.explosion-flags-block-entity-damage", true);

@@ -5,6 +5,7 @@ import com.sk89q.worldguard.protection.managers.RegionManager;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import fr.eriniumgroup.roleplay.protection.command.RegionCommandBridge;
 import fr.eriniumgroup.roleplay.protection.event.BuildProtectionHandler;
+import fr.eriniumgroup.roleplay.protection.event.EntityProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.ExplosionProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.logic.JulBridge;
 import fr.eriniumgroup.roleplay.protection.platform.ForgePlatform;
@@ -46,6 +47,7 @@ public final class ProtectionFeature {
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onRegisterCommands);
         MinecraftForge.EVENT_BUS.register(BuildProtectionHandler.class);
+        MinecraftForge.EVENT_BUS.register(EntityProtectionHandler.class);
         MinecraftForge.EVENT_BUS.register(ExplosionProtectionHandler.class);
     }
 

@@ -5,6 +5,8 @@ import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.commands.CommandUtils;
+import com.sk89q.worldguard.protection.association.DelayedRegionOverlapAssociation;
+import com.sk89q.worldguard.protection.association.RegionAssociable;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.regions.RegionQuery;
@@ -67,12 +69,47 @@ public final class ProtectionGuard {
         return query().testState(location(ForgeWorlds.world(level), pos), local, flags);
     }
 
-    private static boolean isExempt(ServerPlayer player, LocalPlayer local, World world) {
-        if (player instanceof FakePlayer
-                && WorldGuard.getInstance().getPlatform().getGlobalStateManager().get(world).fakePlayerBuildOverride) {
+    /** Comme le plugin : le combat entre joueurs se juge aux deux endroits, et les operateurs n'y echappent pas. */
+    public static boolean canPvp(ServerPlayer attacker, ServerPlayer victim, ServerLevel level) {
+        if (!ProtectionFeature.isRunning()) {
             return true;
         }
-        return WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(local, world);
+        LocalPlayer local = ForgeLocalPlayer.of(attacker);
+        World world = ForgeWorlds.world(level);
+        if (isFakePlayerExempt(attacker, world)) {
+            return true;
+        }
+        Location target = location(world, victim.blockPosition());
+        RegionQuery query = query();
+        if (query.testBuild(target, local, Flags.PVP)
+                && query.queryState(location(world, attacker.blockPosition()), local, Flags.PVP) != StateFlag.State.DENY
+                && query.queryState(target, local, Flags.PVP) != StateFlag.State.DENY) {
+            return true;
+        }
+        tell(attacker, local, query.queryValue(target, local, Flags.DENY_MESSAGE), "PvP");
+        return false;
+    }
+
+    /** Geste d'une machine : permis si la zone d'ou il part a ce droit sur la case visee. */
+    public static boolean allowsFrom(ServerLevel level, BlockPos origin, BlockPos target, StateFlag... flags) {
+        if (!ProtectionFeature.isRunning()) {
+            return true;
+        }
+        World world = ForgeWorlds.world(level);
+        RegionQuery query = query();
+        RegionAssociable source = new DelayedRegionOverlapAssociation(query, location(world, origin),
+                WorldGuard.getInstance().getPlatform().getGlobalStateManager().get(world).useMaxPriorityAssociation);
+        return query.testBuild(location(world, target), source, flags);
+    }
+
+    private static boolean isExempt(ServerPlayer player, LocalPlayer local, World world) {
+        return isFakePlayerExempt(player, world)
+                || WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(local, world);
+    }
+
+    private static boolean isFakePlayerExempt(ServerPlayer player, World world) {
+        return player instanceof FakePlayer
+                && WorldGuard.getInstance().getPlatform().getGlobalStateManager().get(world).fakePlayerBuildOverride;
     }
 
     private static RegionQuery query() {
