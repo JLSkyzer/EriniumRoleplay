@@ -48,7 +48,7 @@ public class LocationFlag extends Flag<Location> {
         Location loc = null;
         if ("here".equalsIgnoreCase(input)) {
             Location playerLoc = player.getLocation();
-            loc = new LazyLocation(((World) playerLoc.getExtent()).getName(),
+            loc = new LazyLocation(com.sk89q.worldguard.WorldGuard.worldKey((World) playerLoc.getExtent()),
                     playerLoc.toVector(), playerLoc.getYaw(), playerLoc.getPitch());
         } else {
             String[] split = input.split(",");
@@ -61,7 +61,7 @@ public class LocationFlag extends Flag<Location> {
                     final float yaw = split.length < 4 ? 0 : Float.parseFloat(split[3]);
                     final float pitch = split.length < 5 ? 0 : Float.parseFloat(split[4]);
 
-                    loc = new LazyLocation(world.getName(), Vector3.at(x, y, z), yaw, pitch);
+                    loc = new LazyLocation(com.sk89q.worldguard.WorldGuard.worldKey(world), Vector3.at(x, y, z), yaw, pitch);
                 } catch (NumberFormatException ignored) {
                 }
             }
@@ -131,7 +131,7 @@ public class LocationFlag extends Flag<Location> {
         } else {
             try {
                 if (o.getExtent() instanceof World) {
-                    vec.put("world", ((World) o.getExtent()).getName());
+                    vec.put("world", com.sk89q.worldguard.WorldGuard.worldKey((World) o.getExtent()));
                 }
             } catch (NullPointerException e) {
                 return null;

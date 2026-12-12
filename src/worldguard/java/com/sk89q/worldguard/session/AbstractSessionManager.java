@@ -56,7 +56,7 @@ public abstract class AbstractSessionManager implements SessionManager {
     public static final int RUN_DELAY = 20;
     public static final long SESSION_LIFETIME = 10;
 
-    private static final BiPredicate<World, LocalPlayer> BYPASS_PERMISSION_TEST = (world, player) -> player.hasPermission("worldguard.region.bypass." + world.getName());
+    private static final BiPredicate<World, LocalPlayer> BYPASS_PERMISSION_TEST = (world, player) -> player.hasPermission("worldguard.region.bypass." + com.sk89q.worldguard.WorldGuard.worldKey(world));
 
     private final Cache<BypassCacheKey, Boolean> bypassCache = CacheBuilder.newBuilder()
             .maximumSize(1000)
@@ -141,7 +141,7 @@ public abstract class AbstractSessionManager implements SessionManager {
             return BYPASS_PERMISSION_TEST.test(world, player);
         }
 
-        var bypassCacheKey = new BypassCacheKey(world.getName(), player.getUniqueId());
+        var bypassCacheKey = new BypassCacheKey(com.sk89q.worldguard.WorldGuard.worldKey(world), player.getUniqueId());
         Boolean bypass = bypassCache.getIfPresent(bypassCacheKey);
         if (bypass == null) {
             bypass = BYPASS_PERMISSION_TEST.test(world, player);

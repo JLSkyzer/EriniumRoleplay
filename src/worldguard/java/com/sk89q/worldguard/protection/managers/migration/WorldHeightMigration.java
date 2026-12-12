@@ -61,7 +61,7 @@ public class WorldHeightMigration extends AbstractMigration {
 
     @Override
     protected void migrate(RegionDatabase store) throws MigrationException {
-        if (world != null && !store.getName().equals(world.getName())) return;
+        if (world != null && !store.getName().equals(com.sk89q.worldguard.WorldGuard.worldKey(world))) return;
 
         log.log(Level.INFO, "Migrating regions in '" + store.getName() + "' to new height limits...");
 

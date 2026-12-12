@@ -113,7 +113,7 @@ public abstract class RegionContainer {
      */
     @Nullable
     public RegionManager get(World world) {
-        return container.get(world.getName());
+        return container.get(com.sk89q.worldguard.WorldGuard.worldKey(world));
     }
 
     /**
@@ -186,7 +186,7 @@ public abstract class RegionContainer {
         checkNotNull(world);
 
         synchronized (lock) {
-            container.unload(world.getName());
+            container.unload(com.sk89q.worldguard.WorldGuard.worldKey(world));
         }
     }
 

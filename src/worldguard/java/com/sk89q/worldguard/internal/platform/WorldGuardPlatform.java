@@ -170,4 +170,12 @@ public interface WorldGuardPlatform {
     default ProtectedRegion getSpawnProtection(World world) {
         return null;
     }
+
+    /**
+     * Erinium : cle sous laquelle les regions d'un monde sont rangees.
+     */
+    default String getWorldKey(World world) {
+        return world.getName();
+    }
+
 }

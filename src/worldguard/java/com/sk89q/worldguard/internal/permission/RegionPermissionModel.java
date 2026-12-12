@@ -45,7 +45,7 @@ public class RegionPermissionModel extends AbstractPermissionModel {
     public boolean mayIgnoreRegionProtection(World world) {
         if (getSender() instanceof LocalPlayer)
             return WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass((LocalPlayer) getSender(), world);
-        return hasPluginPermission("region.bypass." + world.getName());
+        return hasPluginPermission("region.bypass." + com.sk89q.worldguard.WorldGuard.worldKey(world));
     }
     
     public boolean mayForceLoadRegions() {

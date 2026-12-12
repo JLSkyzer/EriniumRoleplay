@@ -359,7 +359,7 @@ public final class RegionCommands extends RegionCommandsBase {
                 throw new CommandException("Please specify a region name."); // just don't allow that
             }
             world = player.getWorld();
-            existing = checkRegionStandingIn(manager, player, "/rg select -w \"" + world.getName() + "\" %id%", permissionModel::maySelect);
+            existing = checkRegionStandingIn(manager, player, "/rg select -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" %id%", permissionModel::maySelect);
         } else {
             existing = checkExistingRegion(manager, args.getString(0), false);
         }
@@ -401,7 +401,7 @@ public final class RegionCommands extends RegionCommandsBase {
             }
 
             existing = checkRegionStandingIn(manager, (LocalPlayer) sender, true,
-                    "/rg info -w \"" + world.getName() + "\" %id%" + (args.hasFlag('u') ? " -u" : "") + (args.hasFlag('s') ? " -s" : ""), permModel::mayLookup);
+                    "/rg info -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" %id%" + (args.hasFlag('u') ? " -u" : "") + (args.hasFlag('s') ? " -s" : ""), permModel::mayLookup);
         } else { // Get region from the ID
             existing = checkExistingRegion(manager, args.getString(0), true);
         }
@@ -422,7 +422,7 @@ public final class RegionCommands extends RegionCommandsBase {
         }
 
         // Print region information
-        RegionPrintoutBuilder printout = new RegionPrintoutBuilder(world.getName(), existing,
+        RegionPrintoutBuilder printout = new RegionPrintoutBuilder(com.sk89q.worldguard.WorldGuard.worldKey(world), existing,
                 args.hasFlag('u') ? null : WorldGuard.getInstance().getProfileCache(), sender);
 
         AsyncCommandBuilder.wrap(printout, sender)
@@ -477,7 +477,7 @@ public final class RegionCommands extends RegionCommandsBase {
 
         RegionManager manager = checkRegionManager(world);
 
-        RegionLister task = new RegionLister(manager, sender, world.getName());
+        RegionLister task = new RegionLister(manager, sender, com.sk89q.worldguard.WorldGuard.worldKey(world));
         task.setPage(page);
         if (ownedBy != null) {
             task.filterOwnedByName(ownedBy, args.hasFlag('n'));
@@ -644,7 +644,7 @@ public final class RegionCommands extends RegionCommandsBase {
             int page = args.getFlagInteger('h');
             sendFlagHelper(sender, world, existing, permModel, page);
         } else {
-            RegionPrintoutBuilder printout = new RegionPrintoutBuilder(world.getName(), existing, null, sender);
+            RegionPrintoutBuilder printout = new RegionPrintoutBuilder(com.sk89q.worldguard.WorldGuard.worldKey(world), existing, null, sender);
             printout.append(SubtleFormat.wrap("(Current flags: "));
             printout.appendFlagsList(false);
             printout.append(SubtleFormat.wrap(")"));
@@ -672,7 +672,7 @@ public final class RegionCommands extends RegionCommandsBase {
             }
 
             region = checkRegionStandingIn(manager, (LocalPlayer) sender, true,
-                    "/rg flags -w \"" + world.getName() + "\" %id%", perms::mayLookup);
+                    "/rg flags -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" %id%", perms::mayLookup);
         } else { // Get region from the ID
             region = checkExistingRegion(manager, args.getString(0), true);
         }
@@ -774,7 +774,7 @@ public final class RegionCommands extends RegionCommandsBase {
             child.setParent(parent);
         } catch (CircularInheritanceException e) {
             // Tell the user what's wrong
-            RegionPrintoutBuilder printout = new RegionPrintoutBuilder(world.getName(), parent, null, sender);
+            RegionPrintoutBuilder printout = new RegionPrintoutBuilder(com.sk89q.worldguard.WorldGuard.worldKey(world), parent, null, sender);
             assert parent != null;
             printout.append(ErrorFormat.wrap("Uh oh! Setting '", parent.getId(), "' to be the parent of '", child.getId(),
                     "' would cause circular inheritance.")).newline();
@@ -786,7 +786,7 @@ public final class RegionCommands extends RegionCommandsBase {
         }
 
         // Tell the user the current inheritance
-        RegionPrintoutBuilder printout = new RegionPrintoutBuilder(world.getName(), child, null, sender);
+        RegionPrintoutBuilder printout = new RegionPrintoutBuilder(com.sk89q.worldguard.WorldGuard.worldKey(world), child, null, sender);
         printout.append(TextComponent.of("Inheritance set for region '" + child.getId() + "'.", TextColor.LIGHT_PURPLE));
         if (parent != null) {
             printout.newline();
@@ -837,7 +837,7 @@ public final class RegionCommands extends RegionCommandsBase {
             task.setRemovalStrategy(RemovalStrategy.UNSET_PARENT_IN_CHILDREN);
         }
 
-        final String description = String.format("Removing region '%s' in '%s'", existing.getId(), world.getName());
+        final String description = String.format("Removing region '%s' in '%s'", existing.getId(), com.sk89q.worldguard.WorldGuard.worldKey(world));
         AsyncCommandBuilder.wrap(task, sender)
                 .registerWithSupervisor(WorldGuard.getInstance().getSupervisor(), description)
                 .sendMessageAfterDelay("Please wait... removing region.")
@@ -878,15 +878,15 @@ public final class RegionCommands extends RegionCommandsBase {
             RegionManager manager = checkRegionManager(world);
 
             if (manager == null) {
-                throw new CommandException("No region manager exists for world '" + world.getName() + "'.");
+                throw new CommandException("No region manager exists for world '" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "'.");
             }
 
-            final String description = String.format("Loading region data for '%s'.", world.getName());
+            final String description = String.format("Loading region data for '%s'.", com.sk89q.worldguard.WorldGuard.worldKey(world));
             AsyncCommandBuilder.wrap(new RegionManagerLoader(manager), sender)
                     .registerWithSupervisor(worldGuard.getSupervisor(), description)
                     .sendMessageAfterDelay("Please wait... " + description)
-                    .onSuccess(String.format("Loaded region data for '%s'", world.getName()), null)
-                    .onFailure(String.format("Failed to load region data for '%s'", world.getName()), worldGuard.getExceptionConverter())
+                    .onSuccess(String.format("Loaded region data for '%s'", com.sk89q.worldguard.WorldGuard.worldKey(world)), null)
+                    .onFailure(String.format("Failed to load region data for '%s'", com.sk89q.worldguard.WorldGuard.worldKey(world)), worldGuard.getExceptionConverter())
                     .buildAndExec(worldGuard.getExecutorService());
         } else {
             // Load regions for all worlds
@@ -938,15 +938,15 @@ public final class RegionCommands extends RegionCommandsBase {
             RegionManager manager = checkRegionManager(world);
 
             if (manager == null) {
-                throw new CommandException("No region manager exists for world '" + world.getName() + "'.");
+                throw new CommandException("No region manager exists for world '" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "'.");
             }
 
-            final String description = String.format("Saving region data for '%s'.", world.getName());
+            final String description = String.format("Saving region data for '%s'.", com.sk89q.worldguard.WorldGuard.worldKey(world));
             AsyncCommandBuilder.wrap(new RegionManagerSaver(manager), sender)
                     .registerWithSupervisor(worldGuard.getSupervisor(), description)
                     .sendMessageAfterDelay("Please wait... " + description)
-                    .onSuccess(String.format("Saving region data for '%s'", world.getName()), null)
-                    .onFailure(String.format("Failed to save region data for '%s'", world.getName()), worldGuard.getExceptionConverter())
+                    .onSuccess(String.format("Saving region data for '%s'", com.sk89q.worldguard.WorldGuard.worldKey(world)), null)
+                    .onFailure(String.format("Failed to save region data for '%s'", com.sk89q.worldguard.WorldGuard.worldKey(world)), worldGuard.getExceptionConverter())
                     .buildAndExec(worldGuard.getExecutorService());
         } else {
             // Save for all worlds
@@ -1291,7 +1291,7 @@ public final class RegionCommands extends RegionCommandsBase {
 
                 builder.append(TextComponent.of(flag, i % 2 == 0 ? TextColor.GRAY : TextColor.WHITE)
                         .hoverEvent(clickToSet).clickEvent(ClickEvent.of(ClickEvent.Action.SUGGEST_COMMAND,
-                                "/rg flag -w \"" + world.getName() + "\" " + regionId + " " + flag + " ")));
+                                "/rg flag -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" " + regionId + " " + flag + " ")));
                 if (i < flagList.size() + 1) {
                     builder.append(TextComponent.of(", "));
                 }
@@ -1304,7 +1304,7 @@ public final class RegionCommands extends RegionCommandsBase {
                 return ret.append(TextComponent.of("Or use the command ", TextColor.LIGHT_PURPLE)
                                 .append(TextComponent.of("/rg flags " + regionId, TextColor.AQUA)
                                     .clickEvent(ClickEvent.of(ClickEvent.Action.RUN_COMMAND,
-                                        "/rg flags -w \"" + world.getName() + "\" " + regionId))));
+                                        "/rg flags -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" " + regionId))));
             }
             return ret;
         }

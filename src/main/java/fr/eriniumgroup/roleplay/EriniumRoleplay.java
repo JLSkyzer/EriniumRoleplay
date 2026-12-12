@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay;
 
 import fr.eriniumgroup.roleplay.core.Reference;
+import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -18,6 +19,7 @@ public final class EriniumRoleplay {
         modBus.addListener(this::onCommonSetup);
 
         // Brancher ici, une ligne par fonctionnalite : Xxx.register(modBus);
+        ProtectionFeature.register(modBus);
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {

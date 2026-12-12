@@ -92,6 +92,17 @@ public final class WorldGuard {
         return platform;
     }
 
+    /**
+     * Erinium : cle d'un monde pour les regions. WorldEdit Forge donne le meme nom a toutes les dimensions.
+     *
+     * @param world le monde
+     * @return la cle donnee par la plateforme, ou le nom du monde sans plateforme
+     */
+    public static String worldKey(com.sk89q.worldedit.world.World world) {
+        WorldGuardPlatform current = instance.platform;
+        return current == null ? world.getName() : current.getWorldKey(world);
+    }
+
     public void setPlatform(WorldGuardPlatform platform) {
         checkNotNull(platform);
         this.platform = platform;

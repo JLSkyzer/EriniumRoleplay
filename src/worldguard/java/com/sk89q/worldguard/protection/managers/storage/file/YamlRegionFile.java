@@ -200,6 +200,9 @@ public class YamlRegionFile implements RegionDatabase {
 
             config.clear();
 
+            // Erinium : numero de version du format (ARCHITECTURE.md, persistance).
+            config.setProperty("format-version", 1);
+
             YAMLNode regionsNode = config.addNode("regions");
             Map<String, Object> map = regionsNode.getMap();
 

@@ -15,3 +15,8 @@ Fichiers retouches (et pourquoi) :
 - util/formatting/component/BlacklistNotify.java : supprime (liste noire non reprise).
 - YamlConfigurationManager.java : retrait du pilote SQL, seul le pilote YAML reste.
 - WorldGuard.java : cache des profils en memoire (pas de SQLite embarque).
+- Cle de monde (WorldGuard.worldKey, WorldGuardPlatform.getWorldKey) : WorldEdit Forge donne le meme nom a toutes les
+  dimensions. Tous les world.getName() du coeur passent par cette cle (commands/region/*, RegionPermissionModel,
+  LocationFlag, WorldHeightMigration, RegionContainer, AbstractSessionManager). Un appel repris de l'amont plus tard
+  doit suivre la meme regle.
+- YamlRegionFile.java : ecrit "format-version: 1" en tete de regions.yml.

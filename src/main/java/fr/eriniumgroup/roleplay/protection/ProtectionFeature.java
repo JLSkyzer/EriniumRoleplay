@@ -1,0 +1,88 @@
+package fr.eriniumgroup.roleplay.protection;
+
+import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.protection.managers.RegionManager;
+import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
+import fr.eriniumgroup.roleplay.protection.logic.JulBridge;
+import fr.eriniumgroup.roleplay.protection.platform.ForgePlatform;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.annotation.Nullable;
+import java.util.logging.Level;
+
+/** Protection des zones (WorldGuard pour Forge) : branchement et cycle de vie avec le serveur. */
+public final class ProtectionFeature {
+
+    /** Non nul entre le demarrage et l'arret d'un serveur. */
+    @Nullable
+    private static ForgePlatform platform;
+
+    private ProtectionFeature() {
+    }
+
+    public static void register(IEventBus modBus) {
+        bridgeWorldGuardLogs();
+        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerStarting);
+        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelLoad);
+        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelUnload);
+        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerTick);
+    }
+
+    private static void bridgeWorldGuardLogs() {
+        Logger logger = LoggerFactory.getLogger("WorldGuard");
+        JulBridge.install("com.sk89q.worldguard", (level, message, cause) -> {
+            if (level.intValue() >= Level.SEVERE.intValue()) {
+                logger.error(message, cause);
+            } else if (level.intValue() >= Level.WARNING.intValue()) {
+                logger.warn(message, cause);
+            } else if (level.intValue() >= Level.INFO.intValue()) {
+                logger.info(message, cause);
+            }
+        });
+    }
+
+    @Nullable
+    public static RegionManager regions(ServerLevel level) {
+        return platform == null ? null : platform.getRegionContainer().get(ForgeWorlds.world(level));
+    }
+
+    private static void onServerStarting(ServerStartingEvent event) {
+        platform = new ForgePlatform(event.getServer());
+        WorldGuard.getInstance().setPlatform(platform);
+        WorldGuard.getInstance().setup();
+    }
+
+    private static void onServerStopping(ServerStoppingEvent event) {
+        if (platform != null) {
+            WorldGuard.getInstance().disable();
+            platform = null;
+        }
+    }
+
+    private static void onLevelLoad(LevelEvent.Load event) {
+        if (platform != null && event.getLevel() instanceof ServerLevel level) {
+            platform.forgeRegions().loadLevel(level);
+        }
+    }
+
+    private static void onLevelUnload(LevelEvent.Unload event) {
+        if (platform != null && event.getLevel() instanceof ServerLevel level) {
+            platform.forgeRegions().unloadLevel(level);
+        }
+    }
+
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (platform != null && event.phase == TickEvent.Phase.END) {
+            platform.forgeRegions().tick();
+        }
+    }
+}
