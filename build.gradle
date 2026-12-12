@@ -270,3 +270,7 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// Le monde des GameTests est jetable : les regions laissees par la passe precedente fausseraient la suivante.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst { delete 'run-gametest/world' }
+}
