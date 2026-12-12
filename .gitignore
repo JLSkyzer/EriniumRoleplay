@@ -1,0 +1,36 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+eclipse
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# vscode
+.vscode
+
+# gradle
+build
+.gradle
+
+# minecraft : dossiers de lancement (mondes, configs, logs)
+run
+run-*
+logs
+
+# jars exportes pour le serveur et les joueurs
+export/
+
+# carte decompressee localement (voir ARCHITECTURE.md, section Carte)
+maps/
+
+# etat local de Claude Code
+.claude/settings.local.json

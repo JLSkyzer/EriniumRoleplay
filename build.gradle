@@ -1,0 +1,169 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.spongepowered.mixin' version '0.7-SNAPSHOT'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// Minecraft 1.20.1 tourne sous Java 17.
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+
+    // Requis : les ressources du mod sont recopiees avant un lancement depuis l'IDE.
+    copyIdeResources = true
+
+    // Access transformers : decommenter quand src/main/resources/META-INF/accesstransformer.cfg existe.
+    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+
+            // Les mixins des mods tiers remappes par fg.deobf retrouvent leurs cibles sous les noms de developpement.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            // `-PjvmXmx=2G` : plafond du tas du jeu lance (serveur et clients de developpement cote a cote sur ce PC).
+            if (project.hasProperty('jvmXmx')) {
+                jvmArg "-Xmx${project.jvmXmx}"
+            }
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            // `-PgameArgs="--width 1280 --height 720"` : arguments de lancement de Minecraft.
+            if (project.hasProperty('gameArgs')) {
+                args project.gameArgs.trim().split(/\s+/).toList()
+            }
+        }
+
+        // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
+        client2 {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-client2')
+            args '--username', project.findProperty('client2Nom') ?: 'Dev2'
+        }
+
+        server {
+            // Un dossier a part : un client lance en meme temps tourne dans `run`.
+            workingDirectory project.file('run-server')
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        // Lance les GameTests enregistres puis s'arrete. Plante s'il n'y en a aucun.
+        gameTestServer {
+            workingDirectory project.file('run-gametest')
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        data {
+            workingDirectory project.file('run-data')
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+// Ressources generees par les data generators.
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+// Mixins du mod. La refmap est produite par MixinGradle ; reobfJar la remappe pour le jar livre.
+// Le plugin ajoute `--mixin.config` a chaque lancement de `minecraft.runs`, GameTests et clients compris.
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+repositories {
+    // Ajouter ici les depots des mods/API tiers, un `content { includeGroup ... }` par depot (voir ARCHITECTURE.md).
+    // Pas d'exclusiveContent : les versions remappees par fg.deobf, du meme groupe, viennent du depot local de ForgeGradle.
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Processeur d'annotations des mixins : ecrit la refmap du mod.
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // Tests unitaires (logique pure, sans classe de Minecraft chargee).
+    testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+// Les proprietes sont injectees dans mods.toml et pack.mcmeta ; une propriete absente fait echouer le build.
+// Attention : ne jamais ecrire `${` dans un commentaire de mods.toml, il serait interprete.
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            forge_version: forge_version, forge_version_range: forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                // Forge lit la configuration des mixins dans le manifeste du jar livre.
+                'MixinConfigs'            : "${mod_id}.mixins.json"
+        ])
+    }
+
+    // Methode recommandee pour reobfusquer le jar.
+    finalizedBy 'reobfJar'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifact jar
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/mcmodsrepo"
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

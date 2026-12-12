@@ -1,0 +1,155 @@
+# Architecture d'Erinium Roleplay
+
+Mod Forge pour **Minecraft 1.20.1** (Forge 47.4.x, Java 17, mappings `official`). Ce document décrit l'organisation du code
+et les règles qui la protègent. Il décrit **ce qui existe** ; les fonctionnalités à venir y entrent quand elles sont
+décidées avec Killian, pas avant. Les sections marquées *(à définir)* sont volontairement ouvertes.
+
+## 1. Principes
+
+1. **Une fonctionnalité = un paquet.** Tout ce qui concerne les métiers, l'économie, le logement… vit dans son propre
+   paquet, avec ses données, son réseau et son côté client. Supprimer une fonctionnalité = supprimer un dossier et une ligne
+   dans `EriniumRoleplay`.
+2. **Les dépendances vont dans un seul sens** (voir §3). Une fonctionnalité ne connaît pas les autres ; elles passent par
+   `core` ou par des événements Forge.
+3. **Serveur autoritaire.** Toute décision de jeu (droits, argent, inventaire, zones) est prise côté serveur. Le client
+   affiche et envoie des demandes ; il ne décide jamais.
+4. **Mixin en dernier recours.** On passe par un événement Forge, une capacité, une `SavedData` ou un registre quand il
+   existe. Un mixin se justifie par écrit (commentaire en tête de la classe : quel hook manque, quelle version de Forge).
+5. **Une classe, une responsabilité.** Une règle métier (ex. résolution d'un droit) vit dans une seule classe, testable sans
+   lancer Minecraft.
+
+## 2. Arborescence
+
+```
+EriniumRoleplay/
+├── build.gradle · settings.gradle · gradle.properties   build Forge 1.20.1 + Mixin
+├── gradlew · gradlew.bat · gradle/wrapper/              Gradle 8.8 (wrapper versionné)
+├── CLAUDE.md · ARCHITECTURE.md                          instructions agent · ce document
+├── tasks/        todo.md · lessons.md                   suivi et leçons du dépôt
+├── tools/        scripts de développement (PowerShell, Python)
+├── src/
+│   ├── main/java/fr/eriniumgroup/roleplay/
+│   │   ├── EriniumRoleplay.java    @Mod : branche les fonctionnalités, aucune logique
+│   │   ├── core/                   Reference (MOD_ID, LOGGER), configuration, utilitaires communs
+│   │   ├── client/                 initialisation client (ne se charge jamais sur serveur dédié)
+│   │   ├── mixin/                  mixins et accessors (+ mixin/client/)
+│   │   └── <fonctionnalité>/       un paquet par fonctionnalité (voir §4)
+│   ├── main/resources/             mods.toml, pack.mcmeta, erinium_roleplay.mixins.json, assets/, data/
+│   ├── generated/resources/        sortie de `runData` (versionnée)
+│   └── test/java/                  tests unitaires JUnit 5 (logique pure)
+├── sourcemodforintegration/        mods tiers à intégrer : jar + documentation d'API (WorldEdit 7.2.15)
+└── toreworkandaddtothemod/         sources tierces à retravailler puis intégrer (WorldGuard 7.0.x)
+```
+
+Dossiers de lancement, non versionnés : `run/` (client), `run-client2/`, `run-server/`, `run-gametest/`, `run-data/`.
+`maps/` (carte décompressée) n'est pas versionné non plus.
+
+## 3. Couches et sens des dépendances
+
+```
+EriniumRoleplay  ──►  <fonctionnalité>  ──►  core  ──►  Minecraft / Forge
+                          │
+                          └─►  client   (jamais l'inverse : le serveur ne charge pas client)
+```
+
+- `core` ne dépend d'aucune fonctionnalité.
+- Une fonctionnalité ne dépend pas d'une autre. Besoin partagé → il monte dans `core`, ou la fonctionnalité publie un
+  **événement Forge** que l'autre écoute.
+- Tout code qui touche à `net.minecraft.client.*` est sous `client/` (ou `<fonctionnalité>/client/`) et n'est référencé que
+  depuis un abonné `Dist.CLIENT` ou `DistExecutor`. Une référence directe depuis du code commun plante le serveur dédié.
+- Le jour où une partie doit être utilisable par des mods tiers, elle va dans un paquet `api/` stable (interfaces, événements),
+  sans dépendance vers l'implémentation. Ce paquet n'existe pas encore.
+
+## 4. Gabarit d'une fonctionnalité
+
+Une fonctionnalité `exemple` est créée ainsi (seuls les dossiers utiles sont créés) :
+
+```
+exemple/
+├── ExempleFeature.java      point d'entrée : register(IEventBus) — registres, config, événements
+├── ExempleRegistry.java     DeferredRegister : blocs, items, entités, types de menu…
+├── ExempleConfig.java       ForgeConfigSpec (COMMON ou SERVER), valeurs lues à un seul endroit
+├── data/                    modèle de données + SavedData (persistance serveur)
+├── logic/                   règles métier pures, sans accès à Minecraft quand c'est possible (testables)
+├── network/                 paquets de la fonctionnalité
+├── command/                 commandes Brigadier
+├── event/                   abonnés aux événements Forge
+└── client/                  écrans, rendu, touches (Dist.CLIENT)
+```
+
+Branchement : une ligne dans le constructeur de `EriniumRoleplay` (`ExempleFeature.register(modBus)`). Les fichiers
+de ressources de la fonctionnalité sont préfixés par son nom quand ils partagent un dossier (`lang/`, `tags/`).
+
+## 5. Réseau
+
+*(à définir au premier paquet)* Règle déjà fixée : un seul `SimpleChannel` pour le mod, déclaré dans `core/network/`,
+chaque fonctionnalité y enregistre ses paquets avec un identifiant de bloc réservé. Un paquet client → serveur est toujours
+revalidé côté serveur (distance, droits, état).
+
+## 6. Persistance
+
+- État du monde (argent, propriétés, zones…) : `SavedData` du niveau concerné, un fichier par fonctionnalité.
+- État d'un joueur : capacité (`Capability`) synchronisée, ou `SavedData` indexée par UUID quand le joueur est hors ligne.
+- Toute donnée persistante porte un **numéro de version** pour pouvoir migrer ; ne jamais écrire un format sans lui.
+- Ne pas garder d'objets sortis d'un inventaire dans une `SavedData` sans les playerdata de leur propriétaire : un arrêt brutal
+  les double (piège documenté dans la base de connaissances).
+
+## 7. Mixins
+
+- Configuration : `src/main/resources/erinium_roleplay.mixins.json`, paquet `fr.eriniumgroup.roleplay.mixin`
+  (`client` pour ceux qui visent des classes client). La liste est vide aujourd'hui.
+- `compatibilityLevel` = **`JAVA_16`** (Mixin embarqué par Forge 47 ; `JAVA_17` produit un avertissement).
+- La refmap est produite par MixinGradle ; `reobfJar` la remappe. Le manifeste du jar déclare `MixinConfigs`.
+- Un mixin ajouté se valide **en lançant** `runServer` (et `runClient` s'il est client) : la compilation passe même quand
+  la cible n'existe pas ou n'est pas transformable.
+- Un mixin sur une classe d'une bibliothèque chargée hors du jeu (ex. Brigadier) ne s'applique pas : réflexion à la place.
+
+## 8. Dépendances et API tierces
+
+Aucune dépendance tierce n'est câblée aujourd'hui. Pour en ajouter une :
+
+1. Déclarer son dépôt dans `repositories {}` avec `content { includeGroup '…' }` (jamais `exclusiveContent`).
+2. La déclarer dans `dependencies {}` : `compileOnly fg.deobf(…)` si le mod reste facultatif, `implementation fg.deobf(…)`
+   si elle est obligatoire ; noter la version dans `gradle.properties` (ASCII seulement).
+3. Si obligatoire, l'ajouter dans `mods.toml` (`[[dependencies.${mod_id}]]`, plage de versions lue sur le jar réel).
+4. Isoler son usage dans un seul paquet (`<fonctionnalité>/compat/<mod>/`) pour que le reste ne la nomme jamais.
+
+Candidats déjà identifiés (non décidés) :
+
+| Besoin | Piste |
+|---|---|
+| Rangs et permissions | `erinium_rank_renewed` (projet frère, API publique prévue) |
+| Édition du monde, extension de la carte | WorldEdit 7.2.15 (`sourcemodforintegration/worldedit/`, API : https://worldedit.enginehub.org/en/latest/api/) |
+| Protection de zones | refonte de WorldGuard 7.0.x (`toreworkandaddtothemod/`) |
+| Entités et véhicules animés | GeckoLib 4 |
+
+### Licences des sources tierces
+
+- **WorldEdit** : GPL-3 (indiqué dans le jar). **WorldGuard** : LGPL-3 (`LICENSE.txt` du dépôt). Reprendre ou adapter leur code
+  rend la partie reprise soumise à ces licences ; la licence du mod (`All Rights Reserved` dans `gradle.properties`) est à
+  réexaminer avant toute distribution à des joueurs. Décision à prendre avec Killian quand on y touchera.
+
+## 9. Carte
+
+Carte retenue : **Colorado River v1.0** (ville moderne, 1.7.10, convertie en 1.20.1 par Killian). Zip source :
+`C:\Users\killi\OneDrive\Map minecraft\Colorado River\`. Seule l'île de la ville existe ; l'extension se fait à la main.
+La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/world`, jamais dans `src/`.
+
+## 10. Build, lancement, tests
+
+| Besoin | Commande |
+|---|---|
+| Compiler + tests + jar remappé (`build/libs`) | `.\gradlew build` |
+| Tests unitaires seuls | `.\gradlew test` |
+| Client de développement | `.\gradlew runClient` |
+| Second client (multijoueur) | `.\gradlew runClient2` |
+| Serveur de développement | `.\gradlew runServer` |
+| GameTests | `.\gradlew runGameTestServer` |
+| Génération de données | `.\gradlew runData` |
+
+Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
+Le daemon Gradle est désactivé : les builds sont lents, c'est normal. Ne pas recompiler pendant qu'un Minecraft de
+développement tourne (il plante plus tard sur un `NoClassDefFoundError`).
+
+Pyramide de preuve : tests unitaires (logique pure) → GameTests (comportement dans un monde) → `runServer` / `runClient`
+(chargement réel, mixins, affichage). Une compilation seule ne prouve rien pour un mod Forge.

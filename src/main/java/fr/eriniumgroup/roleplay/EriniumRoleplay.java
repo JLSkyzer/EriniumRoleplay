@@ -1,0 +1,26 @@
+package fr.eriniumgroup.roleplay;
+
+import fr.eriniumgroup.roleplay.core.Reference;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+/**
+ * Point d'entree du mod. Il ne contient aucune logique de jeu : il branche les fonctionnalites sur les bus
+ * d'evenements, dans l'ordre. Voir ARCHITECTURE.md pour le decoupage.
+ */
+@Mod(Reference.MOD_ID)
+public final class EriniumRoleplay {
+
+    public EriniumRoleplay(FMLJavaModLoadingContext context) {
+        IEventBus modBus = context.getModEventBus();
+        modBus.addListener(this::onCommonSetup);
+
+        // Brancher ici, une ligne par fonctionnalite : Xxx.register(modBus);
+    }
+
+    private void onCommonSetup(FMLCommonSetupEvent event) {
+        Reference.LOGGER.info("Erinium Roleplay : initialisation commune terminee");
+    }
+}

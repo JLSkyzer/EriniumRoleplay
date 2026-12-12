@@ -1,0 +1,84 @@
+# Erinium Roleplay
+
+Mod **Forge 1.20.1** (Forge 47.4.29, Java 17, mappings `official`, Mixin 0.8.5 via MixinGradle) pour un **serveur roleplay
+Minecraft** sur une ville moderne : la carte **Colorado River** (île + océan, extension à la main).
+Propriétaire : Killian. Langue de travail : **français**, y compris commentaires, messages de commit et documentation.
+
+## Démarrage de session
+
+1. Lire `tasks/lessons.md` puis `tasks/todo.md`.
+2. Lire `ARCHITECTURE.md` avant de créer ou déplacer une classe : il fixe l'arborescence, le sens des dépendances et le gabarit
+   d'une fonctionnalité. Une décision qui le contredit se prend avec Killian, puis le document est mis à jour **dans le même travail**.
+3. Consulter la base de connaissances `D:\BDC` (voir plus bas) avant de toucher Mixin, ForgeGradle, réseau, GameTests,
+   rendu, ou un mod tiers : beaucoup de pièges Forge 47 y sont déjà documentés.
+
+## Stack (état réel du dépôt)
+
+- `mod_id` = `erinium_roleplay`, groupe `fr.eriniumgroup`, paquet racine `fr.eriniumgroup.roleplay`, classe `@Mod` : `EriniumRoleplay`.
+- Aucune fonctionnalité n'existe encore : le dépôt est un **socle** (build, mixins câblés mais liste vide, client/serveur,
+  GameTests, tests unitaires). Aucune dépendance tierce n'est câblée.
+- `sourcemodforintegration/` (jar + doc d'API de WorldEdit 7.2.15) et `toreworkandaddtothemod/` (sources de WorldGuard 7.0.x)
+  sont des **matériaux voulus par Killian** : ne pas les supprimer, ne pas les compiler, ne pas y modifier de fichier.
+  Licences : WorldEdit GPL-3, WorldGuard LGPL-3 (voir `ARCHITECTURE.md` §8).
+
+## Commandes (PowerShell, depuis la racine)
+
+```powershell
+.\gradlew build              # compile, tests, jar remappé dans build/libs
+.\gradlew test               # tests unitaires seuls
+.\gradlew runServer          # serveur de développement (dossier run-server/)
+.\gradlew runClient          # client de développement (dossier run/)
+.\gradlew runClient2         # second joueur (dossier run-client2/)
+.\gradlew runGameTestServer  # GameTests
+.\gradlew runData            # data generators -> src/generated/resources
+```
+
+- `.\gradlew`, pas `gradlew` : le dossier courant n'est pas dans le PATH.
+- Le daemon est désactivé : les builds sont lents, c'est normal.
+- `runServer` ne lit pas l'entrée standard de gradlew : un `stop` passé par un pipe n'arrête rien. Le lancer en arrière-plan,
+  lire le log, arrêter la JVM de ce projet par son identifiant.
+- Ne pas recompiler pendant qu'un Minecraft de développement de ce projet tourne.
+- `gradle.properties` est lu en ISO-8859-1 : **ASCII seulement**, aucun accent.
+- Ne jamais écrire `${` dans un commentaire de `mods.toml` (il est interprété et casse `processResources`).
+
+## Règles de code
+
+- Français pour les commentaires et la documentation ; identifiants en anglais.
+- Serveur autoritaire ; code client sous `client/` seulement ; jamais de référence à `net.minecraft.client.*` depuis du code commun.
+- Mixin en dernier recours, justifié en tête de classe. `compatibilityLevel` = `JAVA_16` (pas `JAVA_17`).
+- Un mixin ou un hook réseau se valide en **lançant** le jeu, pas en compilant.
+- Toute donnée persistante a un numéro de version.
+- Pas d'abstraction sans besoin concret ; pas de fonctionnalité ajoutée « au cas où ».
+
+## Vérification avant de dire « terminé »
+
+Proportionnée au changement, du plus léger au plus lourd : `.\gradlew build` (compilation + tests) → GameTests →
+`runServer` / `runClient` (chargement réel). Dire précisément ce qui a été vérifié et ce qui ne l'a pas été.
+
+## Lancer Minecraft : le verrou partagé
+
+Plusieurs sessions lancent Minecraft sur ce PC et deux lancements simultanés peuvent le figer. Avant **tout** `runClient`,
+`runClient2`, `runServer`, `runGameTestServer` : suivre la procédure du `CLAUDE.md` global (§11) — lire
+`C:\Users\killi\.claude\lancement-minecraft.txt`, s'inscrire dans la file s'il est rempli, annoncer une heure de fin et
+programmer un rappel, **vider** le verrou à la fin. Ne jamais arrêter la JVM d'un autre projet. Donner cette procédure à
+tout sous-agent qui lance le jeu. Un `build` ou un `test` ne lance pas Minecraft : pas de verrou.
+
+## Git
+
+- Dépôt local ; **aucun remote configuré** à ce jour (le dire si on parle de « poussé »).
+- Commiter ce qu'on a soi-même modifié, pas `git add -A` en aveugle ; vérifier le diff ; jamais `--no-verify` ni `--force`.
+- Messages en français, à l'impératif court (`Ajoute…`, `Corrige…`), un sujet par commit.
+- Ne pas versionner : dossiers `run*`, `build`, `.gradle`, `maps/`, jars exportés, état local.
+
+## Base de connaissances `D:\BDC`
+
+Coffre Obsidian partagé. Lire `Accueil.md` puis `Conventions.md` avant d'y écrire. Entrées utiles pour ce projet :
+`Minecraft\ForgeGradle et build`, `Minecraft\Mixin, ModLauncher et chargement`, `Minecraft\Événements et API Forge`,
+`Minecraft\GameTests`, `Minecraft\Client, serveur et réseau`, `Minecraft\Projets Minecraft\OneForAllSurvival`
+(mod roleplay 1.20.1 voisin, même pile technique). Ce qui ne vaut que pour ce dépôt va dans `tasks/lessons.md` ;
+la forme générale d'un piège va dans la BDC.
+
+## Projets voisins (même pile, à consulter avant de réinventer)
+
+Dans `D:\Mods Minecraft\` : `OneForAllSurvival` (mod roleplay 1.20.1, le plus proche), `erinium_rank_renewed` (rangs et
+permissions avec API publique), `EriniumFaction`. Lire, ne pas modifier.
