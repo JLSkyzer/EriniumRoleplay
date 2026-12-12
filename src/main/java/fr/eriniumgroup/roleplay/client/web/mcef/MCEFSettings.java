@@ -47,7 +47,8 @@ public class MCEFSettings {
 
     public MCEFSettings() {
         skipDownload = false;
-        downloadMirror = "https://mcef-download.cinemamod.com";
+        // Erinium : Releases GitHub de notre fork de java-cef (un tag par commit du fork, un asset par plateforme).
+        downloadMirror = "https://github.com/JLSkyzer/erinium-java-cef/releases/download";
         userAgent = null;
         useCache = true;
         guiFrameRate = GuiFrameRate.DEFAULT;

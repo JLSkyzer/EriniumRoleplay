@@ -67,7 +67,7 @@ public class ModScheme implements CefResourceHandler {
 
         // TODO: this may or may not require forge/fabric specific code?
 //        is = ModList.get().getModContainerById(mod).get().getMod().getClass().getResourceAsStream("/assets/" + mod.toLowerCase(Locale.US) + "/html/" + loc.toLowerCase());
-        is = ModScheme.class.getClassLoader().getResourceAsStream("/assets/" + mod.toLowerCase(Locale.US) + "/html/" + loc.toLowerCase(Locale.US));
+        is = ModScheme.class.getClassLoader().getResourceAsStream(ModSchemePaths.resourcePath(mod, loc));
         if (is == null) {
             LOGGER.warn("Resource " + url + " NOT found!");
             cefCallback.cancel();

@@ -171,7 +171,6 @@ public final class MCEF {
         MCEFBrowser browser = new MCEFBrowser(client, url, transparent);
         browser.setCloseAllowed();
         browser.createImmediately();
-        browser.applyGuiFrameRate(getGuiFrameRate());
         return browser;
     }
 
@@ -186,7 +185,6 @@ public final class MCEF {
         MCEFBrowser browser = new MCEFBrowser(client, url, transparent);
         browser.setCloseAllowed();
         browser.createImmediately();
-        browser.applyGuiFrameRate(getGuiFrameRate());
         browser.resize(width, height);
         return browser;
     }

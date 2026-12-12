@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Banc de cadence (MCEF)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #ff0000; }
+  #carre { position: absolute; top: 0; left: 0; width: 48px; height: 48px; background: #ffffff; }
+</style>
+</head>
+<body>
+<!-- Fond rouge uni et un carre qui bouge a chaque requestAnimationFrame : Chromium repeint en continu.
+     Aucun reseau, aucun script externe. -->
+<div id="carre"></div>
+<script>
+  const carre = document.getElementById('carre');
+  function image(t) {
+    const x = (t / 2) % 440;
+    carre.style.transform = 'translate(' + x + 'px,' + (200 + 100 * Math.sin(t / 300)) + 'px)';
+    requestAnimationFrame(image);
+  }
+  requestAnimationFrame(image);
+</script>
+</body>
+</html>

@@ -26,10 +26,16 @@ sourceSets {
             srcDir 'src/jcef/java'
         }
     }
+    // Contenu d'essai : banc de cadence des pages MCEF. Charge par les lancements de developpement, jamais empaquete.
+    devcontent
     main {
         compileClasspath += jcef.output
         runtimeClasspath += jcef.output
     }
+}
+
+configurations {
+    devcontentImplementation.extendsFrom implementation
 }
 
 // Mixins du mod. La refmap est produite par MixinGradle ; reobfJar la remappe pour le jar livre.
@@ -80,6 +86,20 @@ minecraft {
             }
         }
 
+        // Banc de cadence des pages MCEF (tools/Lancer-Probe.ps1) : client sans joueur, sans monde, qui ecrit
+        // run-probe/probe.json puis s'arrete. Le contenu d'essai (devcontent) n'existe que dans ce lancement.
+        clientProbe {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-probe')
+            property 'erinium.probe', 'mcef-fps'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
         client2 {
             parent minecraft.runs.client
@@ -121,7 +141,12 @@ dependencies {
     // Processeur d'annotations des mixins : ecrit la refmap du mod.
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
+    // Le contenu d'essai voit le mod et les classes de java-cef.
+    devcontentImplementation sourceSets.main.output
+    devcontentImplementation sourceSets.jcef.output
+
     // Tests unitaires (logique pure, sans classe de Minecraft chargee).
+    testImplementation sourceSets.devcontent.output
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

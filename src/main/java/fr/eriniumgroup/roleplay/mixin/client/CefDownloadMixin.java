@@ -94,6 +94,16 @@ public class CefDownloadMixin {
             MCEF.getLogger().info("java-cef commit: " + javaCefCommit);
 
             MCEFSettings settings = MCEF.getSettings();
+
+            // Erinium : « skip-download » ne touche plus au reseau. L'original telechargeait quand meme la somme de
+            // controle et declarait MCEF en echec sans reseau ni miroir ; or ce reglage sert justement aux lancements
+            // hors ligne (banc de cadence, essais) dont les natifs sont deja dans mcef-libraries.
+            if (settings.isSkipDownload()) {
+                MCEF.getLogger().info("skip-download : aucun telechargement de JCEF");
+                MCEFDownloadListener.INSTANCE.setDone(true);
+                return;
+            }
+
             MCEFDownloader downloader = new MCEFDownloader(settings.getDownloadMirror(), javaCefCommit, MCEFPlatform.getPlatform());
 
             boolean downloadJcefBuild;

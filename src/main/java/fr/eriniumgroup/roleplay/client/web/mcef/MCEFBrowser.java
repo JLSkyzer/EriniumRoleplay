@@ -78,6 +78,7 @@ public class MCEFBrowser extends CefBrowserOsr {
     private int btnMask = 0;
     /** Peintures de la page sur la dernière seconde (Erinium : mesure de la cadence réelle). */
     private final PaintRateMeter paintMeter = new PaintRateMeter();
+    private boolean guiFrameRateApplied = false;
 
     // Data relating to popups and graphics
     // Marked as protected in-case a mod wants to extend MCEFBrowser and override the repaint logic
@@ -170,6 +171,14 @@ public class MCEFBrowser extends CefBrowserOsr {
 
         // Erinium : on ne compte que les vraies peintures de la page (pas les fenêtres de menu déroulant).
         if (!popup) paintMeter.onPaint(System.nanoTime());
+
+        // Erinium : la cadence ne se pose pas à la création (le rendu hors écran de CEF n'existe pas encore : un appel
+        // juste après createImmediately() ou dans onAfterCreated reste sans effet, mesuré en jeu le 2026-12-12). La
+        // première peinture prouve qu'il existe : la cadence choisie par le joueur se pose ici, une seule fois.
+        if (!popup && !guiFrameRateApplied) {
+            guiFrameRateApplied = true;
+            applyGuiFrameRate(MCEF.getGuiFrameRate());
+        }
 
         if (!popup) {
             if (lastWidth != width || lastHeight != height) {

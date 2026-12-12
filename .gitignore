@@ -34,3 +34,6 @@ maps/
 
 # etat local de Claude Code
 .claude/settings.local.json
+
+# Films produits par les bancs (tools\Lancer-Probe.ps1)
+videos/
