@@ -38,8 +38,8 @@ import java.net.URL;
  * Email ds58@mailbox.org for any questions or concerns regarding the file hosting.
  */
 public class MCEFDownloader {
-    private static final String JAVA_CEF_DOWNLOAD_URL = "${host}/${java-cef-commit}/${platform}.tar.gz";
-    private static final String JAVA_CEF_CHECKSUM_DOWNLOAD_URL = "${host}/${java-cef-commit}/${platform}.tar.gz.sha256";
+    private static final String JAVA_CEF_DOWNLOAD_URL = "${host}/natifs-${java-cef-commit}/${platform}.tar.gz";
+    private static final String JAVA_CEF_CHECKSUM_DOWNLOAD_URL = "${host}/natifs-${java-cef-commit}/${platform}.tar.gz.sha256";
 
     private final String host;
     private final String javaCefCommitHash;
