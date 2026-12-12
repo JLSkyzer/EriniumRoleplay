@@ -25,7 +25,6 @@ import com.sk89q.worldedit.util.report.DataReport;
 import com.sk89q.worldedit.util.report.HierarchyObjectReport;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.WorldGuard;
-import com.sk89q.worldguard.blacklist.Blacklist;
 import com.sk89q.worldguard.config.WorldConfiguration;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
@@ -46,16 +45,6 @@ public class ConfigReport extends DataReport {
 
             DataReport report = new DataReport("World: " + world.getName());
             report.append("Configuration", new HierarchyObjectReport("Configuration", config));
-
-            Blacklist blacklist = config.getBlacklist();
-            if (blacklist != null) {
-                DataReport section = new DataReport("Blacklist");
-                section.append("Rule Count", blacklist.getItemCount());
-                section.append("Whitelist Mode?", blacklist.isWhitelist());
-                report.append(section.getTitle(), section);
-            } else {
-                report.append("Blacklist", "<Disabled>");
-            }
 
             RegionManager regions = WorldGuard.getInstance().getPlatform().getRegionContainer().get(world);
             if (regions != null) {

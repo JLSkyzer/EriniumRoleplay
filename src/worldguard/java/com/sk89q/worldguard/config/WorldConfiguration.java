@@ -28,7 +28,6 @@ import com.sk89q.worldedit.world.item.ItemType;
 import com.sk89q.worldedit.world.item.ItemTypes;
 import com.sk89q.worldedit.world.registry.LegacyMapper;
 import com.sk89q.worldguard.LocalPlayer;
-import com.sk89q.worldguard.blacklist.Blacklist;
 
 import java.io.File;
 import java.util.List;
@@ -60,9 +59,6 @@ public abstract class WorldConfiguration {
             "#\r\n";
 
     protected File blacklistFile;
-
-    @Unreported
-    protected Blacklist blacklist;
 
     public boolean boundedLocationFlags;
     public boolean useRegions;
@@ -190,10 +186,6 @@ public abstract class WorldConfiguration {
      */
     public abstract void loadConfiguration();
 
-    public Blacklist getBlacklist() {
-        return this.blacklist;
-    }
-
     public List<String> convertLegacyItems(List<String> legacyItems) {
         return legacyItems.stream().map(this::convertLegacyItem).filter(Objects::nonNull).collect(Collectors.toList());
     }
@@ -212,13 +204,13 @@ public abstract class WorldConfiguration {
             }
             ItemType legacyItem = LegacyMapper.getInstance().getItemFromLegacy(id, data);
             if (legacyItem != null) {
-                return legacyItem.id();
+                return legacyItem.getId();
             }
         } catch (NumberFormatException ignored) {
         }
         final ItemType itemType = ItemTypes.get(legacy);
         if (itemType != null) {
-            return itemType.id();
+            return itemType.getId();
         }
 
         return null;
@@ -242,13 +234,13 @@ public abstract class WorldConfiguration {
             }
             BlockState legacyBlock = LegacyMapper.getInstance().getBlockFromLegacy(id, data);
             if (legacyBlock != null) {
-                return legacyBlock.getBlockType().id();
+                return legacyBlock.getBlockType().getId();
             }
         } catch (NumberFormatException ignored) {
         }
         final BlockType blockType = BlockTypes.get(legacy);
         if (blockType != null) {
-            return blockType.id();
+            return blockType.getId();
         }
 
         return null;

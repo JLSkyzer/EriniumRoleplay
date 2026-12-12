@@ -25,9 +25,7 @@ import com.sk89q.util.yaml.YAMLProcessor;
 import com.sk89q.worldguard.protection.managers.storage.DriverType;
 import com.sk89q.worldguard.protection.managers.storage.RegionDriver;
 import com.sk89q.worldguard.protection.managers.storage.file.DirectoryYamlDriver;
-import com.sk89q.worldguard.protection.managers.storage.sql.SQLDriver;
 import com.sk89q.worldedit.util.report.Unreported;
-import com.sk89q.worldguard.util.sql.DataSourceConfig;
 
 import java.io.File;
 import java.io.IOException;
@@ -45,7 +43,7 @@ public abstract class YamlConfigurationManager extends ConfigurationManager {
     public void load() {
         copyDefaults();
 
-        config = new YAMLProcessor(new File(getDataFolder(), "config.yml").toPath(), true, YAMLFormat.EXTENDED);
+        config = new YAMLProcessor(new File(getDataFolder(), "config.yml"), true, YAMLFormat.EXTENDED);
         try {
             config.load();
         } catch (IOException e) {
@@ -91,27 +89,13 @@ public abstract class YamlConfigurationManager extends ConfigurationManager {
         // Region store drivers
         // ====================================================================
 
-        boolean useSqlDatabase = config.getBoolean("regions.sql.use", false);
-        String sqlDsn = config.getString("regions.sql.dsn", "jdbc:mysql://localhost/worldguard");
-        String sqlUsername = config.getString("regions.sql.username", "worldguard");
-        String sqlPassword = config.getString("regions.sql.password", "worldguard");
-        String sqlTablePrefix = config.getString("regions.sql.table-prefix", "");
-        if (!useSqlDatabase) {
-            config.removeProperty("regions.sql");
-        } else {
-            log.warning("SQL support for WorldGuard region storage is deprecated for removal in a future version. Please migrate to YAML storage.");
-            log.warning("For details, see https://worldguard.enginehub.org/en/latest/regions/storage/");
-        }
-
-        DataSourceConfig dataSourceConfig = new DataSourceConfig(sqlDsn, sqlUsername, sqlPassword, sqlTablePrefix);
-        SQLDriver sqlDriver = new SQLDriver(dataSourceConfig);
+        // Erinium : le stockage SQL n'est pas repris, seul le pilote YAML existe.
         DirectoryYamlDriver yamlDriver = new DirectoryYamlDriver(getWorldsDataFolder(), "regions.yml");
 
         this.regionStoreDriverMap = ImmutableMap.<DriverType, RegionDriver>builder()
-                .put(DriverType.MYSQL, sqlDriver)
                 .put(DriverType.YAML, yamlDriver)
                 .build();
-        this.selectedRegionStoreDriver = useSqlDatabase ? sqlDriver : yamlDriver;
+        this.selectedRegionStoreDriver = yamlDriver;
 
         postLoad();
 

@@ -24,10 +24,9 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import com.google.common.util.concurrent.ListeningExecutorService;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.sk89q.minecraft.util.commands.CommandException;
-import com.sk89q.worldguard.util.profile.cache.HashMapCache;
-import com.sk89q.worldguard.util.profile.cache.ProfileCache;
-import com.sk89q.worldguard.util.profile.cache.SQLiteCache;
-import com.sk89q.worldguard.util.profile.resolver.ProfileService;
+import org.enginehub.squirrelid.cache.HashMapCache;
+import org.enginehub.squirrelid.cache.ProfileCache;
+import org.enginehub.squirrelid.resolver.ProfileService;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.util.task.SimpleSupervisor;
 import com.sk89q.worldedit.util.task.Supervisor;
@@ -39,8 +38,6 @@ import com.sk89q.worldguard.protection.flags.registry.SimpleFlagRegistry;
 import com.sk89q.worldguard.util.WorldGuardExceptionConverter;
 import com.sk89q.worldguard.util.concurrent.EvenMoreExecutors;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -76,15 +73,8 @@ public final class WorldGuard {
         executorService = MoreExecutors.listeningDecorator(EvenMoreExecutors.newBoundedCachedThreadPool(0, 1, 20,
                 "WorldGuard Task Executor - %s"));
 
-        File cacheDir = new File(getPlatform().getConfigDir().toFile(), "cache");
-        cacheDir.mkdirs();
-
-        try {
-            profileCache = new SQLiteCache(new File(cacheDir, "profiles.sqlite"));
-        } catch (IOException | UnsatisfiedLinkError ignored) {
-            logger.log(Level.WARNING, "Failed to initialize SQLite profile cache. Cache is memory-only.");
-            profileCache = new HashMapCache();
-        }
+        // Erinium : pas de SQLite embarque, le cache des profils reste en memoire (les noms viennent du serveur).
+        profileCache = new HashMapCache();
 
         profileService = getPlatform().createProfileService(profileCache);
 

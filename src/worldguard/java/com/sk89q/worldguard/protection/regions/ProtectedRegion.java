@@ -92,17 +92,17 @@ public abstract class ProtectedRegion implements ChangeTracked, Comparable<Prote
      * @param points the points to set with at least one entry
      */
     protected void setMinMaxPoints(List<BlockVector3> points) {
-        int minX = points.get(0).x();
-        int minY = points.get(0).y();
-        int minZ = points.get(0).z();
+        int minX = points.get(0).getX();
+        int minY = points.get(0).getY();
+        int minZ = points.get(0).getZ();
         int maxX = minX;
         int maxY = minY;
         int maxZ = minZ;
 
         for (BlockVector3 v : points) {
-            int x = v.x();
-            int y = v.y();
-            int z = v.z();
+            int x = v.getX();
+            int y = v.getY();
+            int z = v.getZ();
 
             if (x < minX) minX = x;
             if (y < minY) minY = y;
@@ -514,7 +514,7 @@ public abstract class ProtectedRegion implements ChangeTracked, Comparable<Prote
      */
     public boolean contains(BlockVector2 position) {
         checkNotNull(position);
-        return contains(BlockVector3.at(position.x(), min.y(), position.z()));
+        return contains(BlockVector3.at(position.getX(), min.getY(), position.getZ()));
     }
 
     /**
@@ -607,16 +607,16 @@ public abstract class ProtectedRegion implements ChangeTracked, Comparable<Prote
         BlockVector3 rMaxPoint = region.getMaximumPoint();
         BlockVector3 min = getMinimumPoint();
 
-        if (rMaxPoint.x() < min.x()) return false;
-        if (rMaxPoint.y() < min.y()) return false;
-        if (rMaxPoint.z() < min.z()) return false;
+        if (rMaxPoint.getX() < min.getX()) return false;
+        if (rMaxPoint.getY() < min.getY()) return false;
+        if (rMaxPoint.getZ() < min.getZ()) return false;
 
         BlockVector3 rMinPoint = region.getMinimumPoint();
         BlockVector3 max = getMaximumPoint();
 
-        if (rMinPoint.x() > max.x()) return false;
-        if (rMinPoint.y() > max.y()) return false;
-        if (rMinPoint.z() > max.z()) return false;
+        if (rMinPoint.getX() > max.getX()) return false;
+        if (rMinPoint.getY() > max.getY()) return false;
+        if (rMinPoint.getZ() > max.getZ()) return false;
 
         return true;
     }
@@ -636,16 +636,16 @@ public abstract class ProtectedRegion implements ChangeTracked, Comparable<Prote
             for (BlockVector2 aPts2 : pts2) {
 
                 Line2D line1 = new Line2D.Double(
-                        lastPt1.x(),
-                        lastPt1.z(),
-                        aPts1.x(),
-                        aPts1.z());
+                        lastPt1.getX(),
+                        lastPt1.getZ(),
+                        aPts1.getX(),
+                        aPts1.getZ());
 
                 if (line1.intersectsLine(
-                        lastPt2.x(),
-                        lastPt2.z(),
-                        aPts2.x(),
-                        aPts2.z())) {
+                        lastPt2.getX(),
+                        lastPt2.getZ(),
+                        aPts2.getX(),
+                        aPts2.getZ())) {
                     return true;
                 }
                 lastPt2 = aPts2;

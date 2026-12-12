@@ -31,9 +31,9 @@ public class ProtectedRegionMBRConverter implements MBRConverter<ProtectedRegion
     @Override
     public double getMax(int dimension, ProtectedRegion region) {
         return switch (dimension) {
-            case 0 -> region.getMaximumPoint().x();
-            case 1 -> region.getMaximumPoint().y();
-            case 2 -> region.getMaximumPoint().z();
+            case 0 -> region.getMaximumPoint().getX();
+            case 1 -> region.getMaximumPoint().getY();
+            case 2 -> region.getMaximumPoint().getZ();
             default -> 0;
         };
     }
@@ -41,9 +41,9 @@ public class ProtectedRegionMBRConverter implements MBRConverter<ProtectedRegion
     @Override
     public double getMin(int dimension, ProtectedRegion region) {
         return switch (dimension) {
-            case 0 -> region.getMinimumPoint().x();
-            case 1 -> region.getMinimumPoint().y();
-            case 2 -> region.getMinimumPoint().z();
+            case 0 -> region.getMinimumPoint().getX();
+            case 1 -> region.getMinimumPoint().getY();
+            case 2 -> region.getMinimumPoint().getZ();
             default -> 0;
         };
     }

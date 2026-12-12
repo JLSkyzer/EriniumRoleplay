@@ -6,3 +6,12 @@ Import : tools/Importer-WorldGuard.ps1. Les paquets com.sk89q.worldguard.* sont 
 Non repris : blacklist/, chest/, protection/managers/storage/sql/.
 
 Fichiers retouches (et pourquoi) :
+- Imports com.sk89q.worldguard.util.profile.* -> org.enginehub.squirrelid.* : la bibliotheque est reprise sans
+  relocalisation (WorldGuard.java, WorldGuardPlatform.java, DefaultDomain.java, DomainInputResolver.java et autres).
+- Accesseurs de WorldEdit 7.2.15 : x()/y()/z() -> getX()/getY()/getZ(), id() -> getId() (regions, index, flags,
+  commandes, convertisseurs).
+- YamlRegionFile.java, YamlConfigurationManager.java : YAMLProcessor de WorldEdit 7.2.15 prend un File, pas un Path.
+- WorldConfiguration.java, ConfigReport.java : retrait de la liste noire.
+- util/formatting/component/BlacklistNotify.java : supprime (liste noire non reprise).
+- YamlConfigurationManager.java : retrait du pilote SQL, seul le pilote YAML reste.
+- WorldGuard.java : cache des profils en memoire (pas de SQLite embarque).

@@ -216,14 +216,14 @@ public class YamlRegionFile implements RegionDatabase {
                 } else if (region instanceof ProtectedPolygonalRegion) {
                     ProtectedPolygonalRegion poly = (ProtectedPolygonalRegion) region;
                     node.setProperty("type", "poly2d");
-                    node.setProperty("min-y", poly.getMinimumPoint().y());
-                    node.setProperty("max-y", poly.getMaximumPoint().y());
+                    node.setProperty("min-y", poly.getMinimumPoint().getY());
+                    node.setProperty("max-y", poly.getMaximumPoint().getY());
 
                     List<Map<String, Object>> points = new ArrayList<>();
                     for (BlockVector2 point : poly.getPoints()) {
                         Map<String, Object> data = new HashMap<>();
-                        data.put("x", point.x());
-                        data.put("z", point.z());
+                        data.put("x", point.getX());
+                        data.put("z", point.getZ());
                         points.add(data);
                     }
 
@@ -333,7 +333,7 @@ public class YamlRegionFile implements RegionDatabase {
      */
     private YAMLProcessor createYamlProcessor(File file) {
         checkNotNull(file);
-        return new YAMLProcessor(file.toPath(), false, YAMLFormat.COMPACT);
+        return new YAMLProcessor(file, false, YAMLFormat.COMPACT);
     }
 
     /**

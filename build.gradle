@@ -26,16 +26,33 @@ sourceSets {
             srcDir 'src/jcef/java'
         }
     }
+    // Coeur de WorldGuard (LGPL-3), copie par tools/Importer-WorldGuard.ps1 ; retouches dans src/worldguard/UPSTREAM.txt.
+    worldguard {
+        java {
+            srcDir 'src/worldguard/java'
+        }
+    }
     // Contenu d'essai : banc de cadence des pages MCEF. Charge par les lancements de developpement, jamais empaquete.
     devcontent
     main {
-        compileClasspath += jcef.output
-        runtimeClasspath += jcef.output
+        compileClasspath += jcef.output + worldguard.output
+        runtimeClasspath += jcef.output + worldguard.output
     }
 }
 
 configurations {
+    // Bibliotheques du coeur de WorldGuard : presentes au lancement de developpement et fusionnees dans le jar.
+    embed
+    minecraftLibrary.extendsFrom embed
+    implementation.extendsFrom embed
+    worldguardImplementation.extendsFrom implementation
     devcontentImplementation.extendsFrom implementation
+}
+
+// WorldEdit est fourni par Killian et non versionne : le dire clairement plutot que d'echouer sur la resolution.
+def worldeditJar = file("sourcemodforintegration/worldedit/worldedit-mod-${worldedit_version}.jar")
+if (!worldeditJar.exists()) {
+    throw new GradleException("Jar WorldEdit introuvable : ${worldeditJar}. Le deposer a cet endroit (mod Forge 1.20.1).")
 }
 
 // Mixins du mod. La refmap est produite par MixinGradle ; reobfJar la remappe pour le jar livre.
@@ -74,6 +91,7 @@ minecraft {
                 "${mod_id}" {
                     source sourceSets.main
                     source sourceSets.jcef
+                    source sourceSets.worldguard
                 }
             }
         }
@@ -135,6 +153,19 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 repositories {
     // Ajouter ici les depots des mods/API tiers, un `content { includeGroup ... }` par depot (voir ARCHITECTURE.md).
     // Pas d'exclusiveContent : les versions remappees par fg.deobf, du meme groupe, viennent du depot local de ForgeGradle.
+    flatDir {
+        dirs 'sourcemodforintegration/worldedit'
+    }
+    maven {
+        url 'https://maven.enginehub.org/repo/'
+        content {
+            includeGroup 'org.enginehub'
+            includeGroup 'org.khelekore'
+        }
+    }
+    mavenCentral {
+        content { includeGroup 'org.yaml' }
+    }
 }
 
 dependencies {
@@ -142,6 +173,13 @@ dependencies {
 
     // Processeur d'annotations des mixins : ecrit la refmap du mod.
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // WorldEdit : mod separe et obligatoire (jamais dans notre jar).
+    implementation fg.deobf("blank:worldedit-mod:${worldedit_version}")
+
+    embed('org.enginehub:squirrelid:0.3.2') { transitive = false }
+    embed 'org.khelekore:prtree:1.5.0'
+    embed 'org.yaml:snakeyaml:2.0'
 
     // Le contenu d'essai voit le mod et les classes de java-cef.
     devcontentImplementation sourceSets.main.output
@@ -195,6 +233,14 @@ tasks.named('jar', Jar).configure {
     // Les classes org.cef.* vont dans le jar du mod.
     from sourceSets.jcef.output
 
+    // Le coeur de WorldGuard, sa licence et ses bibliotheques aussi.
+    from sourceSets.worldguard.output
+    from('src/worldguard/LICENSE.txt') { into 'META-INF/licenses/worldguard' }
+    from {
+        configurations.embed.collect { zipTree(it) }
+    }
+    exclude 'module-info.class', 'META-INF/versions/**', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+
     // Methode recommandee pour reobfusquer le jar.
     finalizedBy 'reobfJar'
 }
@@ -215,3 +261,4 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+

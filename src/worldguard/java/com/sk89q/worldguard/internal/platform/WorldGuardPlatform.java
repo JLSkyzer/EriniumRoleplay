@@ -29,8 +29,8 @@ import com.sk89q.worldguard.protection.flags.FlagContext;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.RegionContainer;
 import com.sk89q.worldguard.session.SessionManager;
-import com.sk89q.worldguard.util.profile.cache.ProfileCache;
-import com.sk89q.worldguard.util.profile.resolver.ProfileService;
+import org.enginehub.squirrelid.cache.ProfileCache;
+import org.enginehub.squirrelid.resolver.ProfileService;
 
 import javax.annotation.Nullable;
 import java.nio.file.Path;

@@ -65,8 +65,8 @@ public class ProtectedPolygonalRegion extends ProtectedRegion {
         ImmutableList<BlockVector2> immutablePoints = ImmutableList.copyOf(points);
         setMinMaxPoints(immutablePoints, minY, maxY);
         this.points = immutablePoints;
-        this.minY = min.y();
-        this.maxY = max.y();
+        this.minY = min.getY();
+        this.maxY = max.getY();
     }
 
     /**
@@ -82,7 +82,7 @@ public class ProtectedPolygonalRegion extends ProtectedRegion {
         List<BlockVector3> points = new ArrayList<>();
         int y = minY;
         for (BlockVector2 point2D : points2D) {
-            points.add(BlockVector3.at(point2D.x(), y, point2D.z()));
+            points.add(BlockVector3.at(point2D.getX(), y, point2D.getZ()));
             y = maxY;
         }
         setMinMaxPoints(points);
@@ -102,15 +102,15 @@ public class ProtectedPolygonalRegion extends ProtectedRegion {
     public boolean contains(BlockVector3 position) {
         checkNotNull(position);
 
-        int targetX = position.x(); // Width
-        int targetY = position.y(); // Height
-        int targetZ = position.z(); // Depth
+        int targetX = position.getX(); // Width
+        int targetY = position.getY(); // Height
+        int targetZ = position.getZ(); // Depth
 
         if (targetY < minY || targetY > maxY) {
             return false;
         }
         //Quick and dirty check.
-        if (targetX < min.x() || targetX > max.x() || targetZ < min.z() || targetZ > max.z()) {
+        if (targetX < min.getX() || targetX > max.getX() || targetZ < min.getZ() || targetZ > max.getZ()) {
             return false;
         }
         boolean inside = false;
@@ -122,12 +122,12 @@ public class ProtectedPolygonalRegion extends ProtectedRegion {
         long crossproduct;
         int i;
 
-        xOld = points.get(npoints - 1).x();
-        zOld = points.get(npoints - 1).z();
+        xOld = points.get(npoints - 1).getX();
+        zOld = points.get(npoints - 1).getZ();
 
         for (i = 0; i < npoints; i++) {
-            xNew = points.get(i).x();
-            zNew = points.get(i).z();
+            xNew = points.get(i).getX();
+            zNew = points.get(i).getZ();
             //Check for corner
             if (xNew == targetX && zNew == targetZ) {
                 return true;
@@ -173,8 +173,8 @@ public class ProtectedPolygonalRegion extends ProtectedRegion {
 
         int i = 0;
         for (BlockVector2 point : points) {
-            xCoords[i] = point.x();
-            yCoords[i] = point.z();
+            xCoords[i] = point.getX();
+            yCoords[i] = point.getZ();
             i++;
         }
 
