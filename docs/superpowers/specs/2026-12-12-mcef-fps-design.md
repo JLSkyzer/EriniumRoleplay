@@ -117,9 +117,12 @@ Issues de la relecture par un constructeur indépendant ; Killian peut les chang
 1. **Si l'essai jetable infirme A** (modifié par Killian le 2026-12-12, après l'approbation) : **on ne s'arrête pas** et on ne l'attend pas.
    Claude travaille en autonomie, hypothèse mesurée après hypothèse mesurée (coût de l'envoi à la texture §6.4, cadence réelle de
    la boucle de messages CEF, option externe de rendu, versions de CEF, B/C du §5), jusqu'à obtenir **60 images par seconde mesurées**.
-   Garde-fous : chaque tentative est consignée avec ses chiffres (`docs/etudes/`), le plan ne change pas de cible, et si une
-   décision irréversible ou hors du dépôt (changer de version de CEF, publier) devient nécessaire, Claude la pose à Killian au réveil
-   plutôt que de la prendre seul.
+   Garde-fous : chaque tentative est consignée avec ses chiffres (`docs/etudes/`) et le plan ne change pas de cible.
+   **Killian autorise d'avance (2026-12-12) d'explorer une version plus récente de CEF, en dernier recours**, si la cause mesurée est
+   la version 116 : après l'épuisement des pistes sur CEF 116 (coût d'envoi, boucle de messages, rendu externe), et seulement si
+   une version plus récente permet réellement le 60. Cette autorisation couvre l'exploration (recompiler le fork, mesurer) ; elle
+   ne couvre pas de publier sur autre chose que le dépôt public `JLSkyzer/erinium-java-cef`, ni de toucher aux autres projets.
+   Tout autre choix irréversible ou hors du dépôt reste posé à Killian au réveil.
 2. **Où vit le code** : les sources MCEF sont **intégrées au mod EriniumRoleplay** (dossier de Killian nommé « toreworkandaddtothemod »), dans un
    paquet dédié du côté client, **sans mod MCEF séparé** : un seul mod, le launcher contrôle ce qui est installé, pas de conflit de `modid`.
    Seul **java-cef** (jar + natifs) reste un fork séparé, publié par sa CI. Le build `common/fabric/neoforge` d'origine est abandonné : on ne garde
