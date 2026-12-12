@@ -37,7 +37,8 @@ EriniumRoleplay/
 │   │   └── <fonctionnalité>/       un paquet par fonctionnalité (voir §4)
 │   ├── main/resources/             mods.toml, pack.mcmeta, erinium_roleplay.mixins.json, assets/, data/
 │   ├── jcef/java/                  classes org.cef.* de notre fork de java-cef (copiées, voir §11)
-│   ├── devcontent/                 contenu d'essai (banc de cadence), jamais dans le jar
+│   ├── worldguard/                 cœur de WorldGuard 7.0.x repris (LGPL-3), écarts dans UPSTREAM.txt (voir §12)
+│   ├── devcontent/                 contenu d'essai (banc de cadence, GameTests), jamais dans le jar
 │   ├── generated/resources/        sortie de `runData` (versionnée)
 │   └── test/java/                  tests unitaires JUnit 5 (logique pure)
 ├── sourcemodforintegration/        mods tiers à intégrer : jar + documentation d'API (WorldEdit 7.2.15)
@@ -91,7 +92,10 @@ revalidé côté serveur (distance, droits, état).
 
 ## 6. Persistance
 
-- État du monde (argent, propriétés, zones…) : `SavedData` du niveau concerné, un fichier par fonctionnalité.
+- État du monde (argent, propriétés…) : `SavedData` du niveau concerné, un fichier par fonctionnalité.
+- **Exception : les régions protégées** sont en YAML, comme sous Bukkit, dans
+  `<monde>/erinium_roleplay/worldguard/worlds/<monde ou monde_dimension>/regions.yml` (`format-version: 1` en tête). Motif :
+  lisible et corrigeable à la main, outils d'import et parité avec le plugin. Un fichier illisible n'est pas écrasé.
 - État d'un joueur : capacité (`Capability`) synchronisée, ou `SavedData` indexée par UUID quand le joueur est hors ligne.
 - Toute donnée persistante porte un **numéro de version** pour pouvoir migrer ; ne jamais écrire un format sans lui.
 - Ne pas garder d'objets sortis d'un inventaire dans une `SavedData` sans les playerdata de leur propriétaire : un arrêt brutal
@@ -112,7 +116,18 @@ revalidé côté serveur (distance, droits, état).
 
 ## 8. Dépendances et API tierces
 
-Aucune dépendance tierce n'est câblée aujourd'hui. Pour en ajouter une :
+Dépendances câblées :
+
+| Dépendance | Comment | Licence |
+|---|---|---|
+| **WorldEdit 7.2.15** (mod) | obligatoire, **jamais dans notre jar** : jar lu dans `sourcemodforintegration/worldedit/`, déclaré dans `mods.toml` | GPL-3 |
+| Cœur de **WorldGuard** 7.0.x | sources copiées dans `src/worldguard/`, compilées dans le jar (voir §12) | LGPL-3 |
+| SquirrelID 0.3.2, SnakeYAML 2.0 | fusionnés dans le jar (`embed`) | LGPL-3, Apache-2.0 |
+
+Usage de `com.sk89q.worldedit.forge` : limité à la protection des zones (`protection/adapter/`, `protection/platform/`,
+`protection/command/`). Ailleurs, seule l'API neutre de WorldEdit (`com.sk89q.worldedit.*`) est permise.
+
+Pour en ajouter une :
 
 1. Déclarer son dépôt dans `repositories {}` avec `content { includeGroup '…' }` (jamais `exclusiveContent`).
 2. La déclarer dans `dependencies {}` : `compileOnly fg.deobf(…)` si le mod reste facultatif, `implementation fg.deobf(…)`
@@ -126,14 +141,15 @@ Candidats déjà identifiés (non décidés) :
 |---|---|
 | Rangs et permissions | `erinium_rank_renewed` (projet frère, API publique prévue) |
 | Édition du monde, extension de la carte | WorldEdit 7.2.15 (`sourcemodforintegration/worldedit/`, API : https://worldedit.enginehub.org/en/latest/api/) |
-| Protection de zones | refonte de WorldGuard 7.0.x (`toreworkandaddtothemod/`) |
 | Entités et véhicules animés | GeckoLib 4 |
 
 ### Licences des sources tierces
 
-- **WorldEdit** : GPL-3 (indiqué dans le jar). **WorldGuard** : LGPL-3 (`LICENSE.txt` du dépôt). Reprendre ou adapter leur code
-  rend la partie reprise soumise à ces licences ; la licence du mod (`All Rights Reserved` dans `gradle.properties`) est à
-  réexaminer avant toute distribution à des joueurs. Décision à prendre avec Killian quand on y touchera.
+- **WorldGuard** (LGPL-3) est repris : ses sources modifiées doivent rester disponibles à qui reçoit le jar, avec la
+  licence (`META-INF/licenses/worldguard/`) et la liste des écarts (`src/worldguard/UPSTREAM.txt`).
+- **WorldEdit** (GPL-3) reste un mod séparé, mais le nôtre se lie à lui. La licence du mod (`All Rights Reserved` dans
+  `gradle.properties`) et la façon de remplir ces deux obligations sont **à trancher avec Killian avant toute
+  distribution à des joueurs**.
 
 ## 9. Carte
 
@@ -187,4 +203,28 @@ Tous les GUI du mod seront des pages Chromium (décision de Killian, 2026-12-12 
   exige un redémarrage, `MCEF.needsRestartForGuiFrameRate()`) et coûte environ 1,5 cœur de plus (mesuré sur une petite page). La cadence d'un navigateur se pose à sa première
   peinture, quand le rendu hors écran existe à coup sûr (mesuré : 60,0 peintures/s à 60). Mesure réelle : `MCEFBrowser#getPaintsPerSecond()`.
 - **Preuve** : `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) écrit `probe.json` et un film `videos/`.
+
+## 12. Protection des zones
+
+WorldGuard porté sur Forge : le cœur de WorldGuard (régions, priorités, flags, propriétaires, commandes `/rg`) est repris tel
+quel ; tout ce que le plugin demandait à Bukkit est réécrit dans `protection/`.
+
+```
+protection/
+├── ProtectionFeature.java   branchement, cycle de vie avec le serveur
+├── platform/                ce que le cœur attend d'une plateforme (mondes, sauvegarde, réglages, sessions)
+├── adapter/                 joueurs, permissions, profils, clés de monde
+├── command/                 /rg : les commandes du cœur raccordées à Brigadier
+├── logic/                   ProtectionGuard (la question « est-ce permis ici ? »), familles de blocs, FlagStatus
+└── event/                   un gestionnaire par famille : construction, explosions, entités et pistons
+```
+
+- Tout gestionnaire passe par `ProtectionGuard` : `canBuild` (appartenance + flags, les opérateurs passent outre), `allows`
+  (flags seuls), `canPvp` (les opérateurs n'y échappent pas), `allowsFrom` (geste d'une machine depuis sa zone).
+- Une région vaut pour **une dimension** : WorldEdit Forge donne le même nom à toutes, la clé passe par `WorldKeys`.
+- Les joueurs fictifs (machines) sont soumis aux régions (`regions.fake-player-build-override: false`, contrairement au plugin).
+- Droits : `worldguard.*` et opérateur de niveau 2 en attendant `erinium_rank_renewed` (une seule classe : `Permissions`).
+- Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire (partie 2) : environnement,
+  entrées et sorties, météo, chat ; puis sélection visuelle (CUI) et page MCEF de gestion.
+- Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur.
 

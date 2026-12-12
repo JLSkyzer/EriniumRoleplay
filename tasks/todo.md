@@ -49,8 +49,15 @@ plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF touj
 - [ ] Définir les premières fonctionnalités (voir `ARCHITECTURE.md` §4 pour le gabarit)
 - [ ] Configurer un dépôt distant (aucun remote aujourd'hui)
 
-## Protection des zones (WorldGuard pour Forge) — plan écrit, pas encore exécuté
+## Protection des zones (WorldGuard pour Forge) — partie 1 faite
 Design approuvé par Killian (2026-12-12) : `docs/superpowers/specs/2026-12-12-protection-regions-design.md`.
 Plan de la partie 1 (socle + construction, interaction, explosions, combat) :
 `docs/superpowers/plans/2026-12-12-protection-regions-socle.md`. Partie 2 (environnement, entrées/sorties) à planifier ensuite.
 Puis chantier 2 (CUI) et chantier 3 (page MCEF de gestion des régions).
+
+- [x] Partie 1 (2026-12-12) : stockage des régions, `/rg`, construction et interaction, explosions, combat, entités, objets,
+  pistons ; 34 flags appliqués sur 103, les autres signalés par `/rg flag` (`docs/protection-flags.md`). Preuve : tests
+  unitaires et GameTests. Registre d'exécution : `.superpowers/sdd/2026-12-12-protection-regions-socle/progress.md`.
+- [ ] Partie 2 : environnement (feu, fluides, neige, glace, cultures, monstres), entrées et sorties, météo, chat.
+- [ ] À trancher avec Killian avant distribution : licences (WorldGuard LGPL-3 repris, WorldEdit GPL-3 requis).
+- [ ] Essai en jeu par Killian avec un vrai client (seuls des joueurs fictifs ont été essayés).

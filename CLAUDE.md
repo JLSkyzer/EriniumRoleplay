@@ -15,8 +15,11 @@ Propriétaire : Killian. Langue de travail : **français**, y compris commentair
 ## Stack (état réel du dépôt)
 
 - `mod_id` = `erinium_roleplay`, groupe `fr.eriniumgroup`, paquet racine `fr.eriniumgroup.roleplay`, classe `@Mod` : `EriniumRoleplay`.
-- Aucune fonctionnalité n'existe encore : le dépôt est un **socle** (build, mixins câblés mais liste vide, client/serveur,
-  GameTests, tests unitaires). Aucune dépendance tierce n'est câblée.
+- Fonctionnalités : pages web MCEF (`client/web/mcef/`) et **protection des zones** (`protection/`, cœur de WorldGuard dans
+  `src/worldguard/`, voir `ARCHITECTURE.md` §12). Dépendance obligatoire : **WorldEdit 7.2.15**, jar lu dans
+  `sourcemodforintegration/worldedit/` (sans lui le build s'arrête), jamais fusionné dans le nôtre.
+- Les GameTests sont dans `src/devcontent/java/.../dev/gametest/` (jamais dans le jar), avec leur structure vide
+  générée par `tools/Generer-StructureVide.py`.
 - `sourcemodforintegration/` (jar + doc d'API de WorldEdit 7.2.15) et `toreworkandaddtothemod/` (sources de WorldGuard 7.0.x)
   sont des **matériaux voulus par Killian** : ne pas les supprimer, ne pas les compiler, ne pas y modifier de fichier.
   Licences : WorldEdit GPL-3, WorldGuard LGPL-3 (voir `ARCHITECTURE.md` §8).
