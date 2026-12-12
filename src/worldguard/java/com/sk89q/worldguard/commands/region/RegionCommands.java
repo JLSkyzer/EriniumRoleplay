@@ -605,8 +605,9 @@ public final class RegionCommands extends RegionCommandsBase {
         }
 
         if (value != null) {
-            if (!args.hasFlag('h')) {
-                sender.print("Region flag " + foundFlag.getName() + " set on '" + regionId + "' to '" + value + "'.");
+            String notice = WorldGuard.getInstance().getPlatform().getFlagNotice(foundFlag);
+            if (!args.hasFlag('h') || !notice.isEmpty()) {
+                sender.print("Region flag " + foundFlag.getName() + " set on '" + regionId + "' to '" + value + "'." + notice);
             }
 
         // No value? Clear the flag, if -g isn't specified

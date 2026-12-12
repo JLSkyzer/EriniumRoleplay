@@ -178,4 +178,11 @@ public interface WorldGuardPlatform {
         return world.getName();
     }
 
+    /**
+     * Ce qu'il faut ajouter au message de pose d'un flag qui n'agit pas sur cette plateforme, ou une chaine vide.
+     */
+    default String getFlagNotice(com.sk89q.worldguard.protection.flags.Flag<?> flag) {
+        return "";
+    }
+
 }

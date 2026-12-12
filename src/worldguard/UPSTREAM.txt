@@ -20,3 +20,5 @@ Fichiers retouches (et pourquoi) :
   LocationFlag, WorldHeightMigration, RegionContainer, AbstractSessionManager). Un appel repris de l'amont plus tard
   doit suivre la meme regle.
 - YamlRegionFile.java : ecrit "format-version: 1" en tete de regions.yml.
+- Avis des flags sans effet (WorldGuardPlatform.getFlagNotice, commands/region/RegionCommands) : /rg flag le dit au
+  moment de la pose.

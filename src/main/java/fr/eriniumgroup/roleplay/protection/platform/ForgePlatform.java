@@ -6,6 +6,8 @@ import com.sk89q.worldedit.forge.ForgeAdapter;
 import com.sk89q.worldedit.util.formatting.text.TextComponent;
 import com.sk89q.worldedit.util.report.ReportList;
 import com.sk89q.worldedit.world.World;
+import com.sk89q.worldguard.protection.flags.Flag;
+import fr.eriniumgroup.roleplay.protection.logic.FlagStatus;
 import com.sk89q.worldedit.world.gamemode.GameMode;
 import com.sk89q.worldedit.world.gamemode.GameModes;
 import com.sk89q.worldguard.LocalPlayer;
@@ -180,6 +182,15 @@ public final class ForgePlatform implements WorldGuardPlatform {
 
     public ForgeProfileService profiles() {
         return profiles;
+    }
+
+    @Override
+    public String getFlagNotice(Flag<?> flag) {
+        return switch (FlagStatus.of(flag)) {
+            case ENFORCED -> "";
+            case PENDING -> " (pas encore appliqu\u00e9)";
+            case NOT_APPLICABLE -> " (sans effet en 1.20.1)";
+        };
     }
 
     @Override
