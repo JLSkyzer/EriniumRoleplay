@@ -6,12 +6,15 @@ import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import fr.eriniumgroup.roleplay.protection.logic.JulBridge;
 import fr.eriniumgroup.roleplay.protection.platform.ForgePlatform;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import org.enginehub.squirrelid.Profile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +38,7 @@ public final class ProtectionFeature {
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelUnload);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onPlayerLoggedIn);
     }
 
     private static void bridgeWorldGuardLogs() {
@@ -77,6 +81,14 @@ public final class ProtectionFeature {
     private static void onLevelUnload(LevelEvent.Unload event) {
         if (platform != null && event.getLevel() instanceof ServerLevel level) {
             platform.forgeRegions().unloadLevel(level);
+        }
+    }
+
+    private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (platform != null && event.getEntity() instanceof ServerPlayer player) {
+            String name = player.getGameProfile().getName();
+            platform.profiles().remember(player.getUUID(), name);
+            WorldGuard.getInstance().getProfileCache().put(new Profile(player.getUUID(), name));
         }
     }
 

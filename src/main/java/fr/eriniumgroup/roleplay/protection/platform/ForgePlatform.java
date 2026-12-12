@@ -16,13 +16,13 @@ import com.sk89q.worldguard.internal.platform.WorldGuardPlatform;
 import com.sk89q.worldguard.protection.flags.FlagContext;
 import com.sk89q.worldguard.protection.regions.RegionContainer;
 import com.sk89q.worldguard.session.SessionManager;
+import fr.eriniumgroup.roleplay.protection.adapter.ForgeProfileService;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.versions.forge.ForgeVersion;
 import org.enginehub.squirrelid.cache.ProfileCache;
-import org.enginehub.squirrelid.resolver.HashMapService;
 import org.enginehub.squirrelid.resolver.ProfileService;
 
 import java.nio.file.Path;
@@ -35,12 +35,16 @@ public final class ForgePlatform implements WorldGuardPlatform {
     private final ForgeConfigurationManager configuration;
     private final ForgeRegionContainer regions;
     private final ForgeSessionManager sessions = new ForgeSessionManager();
+    private final ForgeProfileService profiles;
 
     public ForgePlatform(MinecraftServer server) {
         this.server = server;
         this.directory = server.getWorldPath(LevelResource.ROOT).resolve("erinium_roleplay").resolve("worldguard");
         this.configuration = new ForgeConfigurationManager(server, directory);
         this.regions = new ForgeRegionContainer(server);
+        this.profiles = new ForgeProfileService(
+                // Nom du fichier : net.minecraft.server.Services.USERID_CACHE_FILE, qui est prive.
+                server.getServerDirectory().toPath().resolve("usercache.json"));
     }
 
     @Override
@@ -167,7 +171,13 @@ public final class ForgePlatform implements WorldGuardPlatform {
 
     @Override
     public ProfileService createProfileService(ProfileCache profileCache) {
-        return new HashMapService();
+        // Les noms des joueurs deja venus sont connus des le demarrage (affichage des proprietaires).
+        profiles.known().forEach(profileCache::put);
+        return profiles;
+    }
+
+    public ForgeProfileService profiles() {
+        return profiles;
     }
 
     @Override
