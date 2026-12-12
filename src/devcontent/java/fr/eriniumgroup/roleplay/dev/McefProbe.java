@@ -195,6 +195,8 @@ public final class McefProbe {
             }
             filmDossier.mkdirs();
             filmEcriture = Executors.newFixedThreadPool(2);
+            // L'etape 3 a laisse la cadence globale a 30 : le film repart du choix 60, A est ramene a 30 explicitement.
+            MCEF.setGuiFrameRate(GuiFrameRate.FPS_60);
             filmA = MCEF.createBrowser(URL, false, 512, 512);
             filmB = MCEF.createBrowser(URL, false, 512, 512);
             phase = Phase.FILM_CHAUFFE;
