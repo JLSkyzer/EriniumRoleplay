@@ -22,6 +22,7 @@ package fr.eriniumgroup.roleplay.client.web.mcef;
 
 import net.minecraft.client.Minecraft;
 import org.cef.CefApp;
+import org.cef.browser.CefBrowser_N;
 import org.cef.CefClient;
 import org.cef.CefSettings;
 
@@ -92,8 +93,24 @@ final class CefUtil {
                 //       but that shouldn't be done on all devices, so either we need to figure out a pattern and setup code to add the switch based off that, or add it as a config, if that is the case
         };
 
+        // Cadence 120 : pilotage externe des images + composition logicielle (CEF plafonne a 60 en composition GPU,
+        // docs/etudes/mcef-120fps.md). Decide ici, une fois : un changement de mode exige un redemarrage du jeu.
+        boolean externalFrames = MCEF.getGuiFrameRate().needsExternalFrames();
+        if (externalFrames) {
+            java.util.List<String> all = new java.util.ArrayList<>(java.util.Arrays.asList(cefSwitches));
+            all.add("--disable-gpu");
+            all.add("--disable-gpu-compositing");
+            all.add("--disable-frame-rate-limit");
+            cefSwitches = all.toArray(new String[0]);
+        }
+
         if (!CefApp.startup(cefSwitches)) {
             return false;
+        }
+
+        MCEF.setExternalFrames(externalFrames && CefBrowser_N.setExternalBeginFrameForNewBrowsers(true));
+        if (externalFrames && !MCEF.isExternalFrames()) {
+            MCEF.getLogger().warn("Natif sans pilotage externe des images : cadence 120 indisponible, 60 applique.");
         }
 
         MCEFSettings settings = MCEF.getSettings();

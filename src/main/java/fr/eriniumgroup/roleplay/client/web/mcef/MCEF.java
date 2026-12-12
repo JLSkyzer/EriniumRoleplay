@@ -49,6 +49,8 @@ public final class MCEF {
 
     // Erinium : navigateurs vivants, pour appliquer la cadence des GUI à chaud.
     private static final Set<MCEFBrowser> LIVE_BROWSERS = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    /** Vrai si le jeu a démarré en pilotage externe des images (cadence 120) ; décidé une fois, à l'initialisation de CEF. */
+    private static volatile boolean externalFrames;
 
     public static void scheduleForInit(MCEFInitListener task) {
         awaitingInit.add(task);
@@ -147,9 +149,39 @@ public final class MCEF {
     public static void setGuiFrameRate(GuiFrameRate rate) {
         Objects.requireNonNull(rate, "rate");
         getSettings().setGuiFrameRate(rate);
+        if (needsRestartForGuiFrameRate()) {
+            getLogger().info("GUI frame rate " + rate.fps() + " : redemarrage du jeu requis pour changer de mode ; "
+                    + GuiFrameRate.effective(rate, externalFrames).fps() + " applique en attendant");
+        }
         // Copie : un navigateur peut se fermer (donc se retirer du registre) pendant l'application.
         for (MCEFBrowser browser : new ArrayList<>(LIVE_BROWSERS)) {
-            browser.applyGuiFrameRate(rate);
+            browser.applyGuiFrameRate(GuiFrameRate.effective(rate, externalFrames));
+        }
+    }
+
+    static void setExternalFrames(boolean value) {
+        externalFrames = value;
+    }
+
+    /** @return vrai si les images des pages sont demandées par le jeu (cadence 120), faux si CEF les cadence seul. */
+    public static boolean isExternalFrames() {
+        return externalFrames;
+    }
+
+    /**
+     * @return vrai si la cadence enregistrée demande un autre mode que celui du démarrage : le 120 n'est tenu qu'après
+     * un redémarrage du jeu, et repasser de 120 à 60 ne rend le processeur qu'après un redémarrage.
+     */
+    public static boolean needsRestartForGuiFrameRate() {
+        return getGuiFrameRate().needsExternalFrames() != externalFrames;
+    }
+
+    /** À appeler à chaque rendu du jeu (mixin) : demande une image à chaque page vivante en pilotage externe. */
+    public static void pumpExternalFrames(long nowNanos) {
+        if (!externalFrames) return;
+        int fps = getGuiFrameRate().fps();
+        for (MCEFBrowser browser : LIVE_BROWSERS) {
+            browser.pumpExternalFrame(nowNanos, fps);
         }
     }
 

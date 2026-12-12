@@ -508,6 +508,33 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
         }
     }
 
+    /**
+     * Les navigateurs crees apres cet appel sont en pilotage externe : Chromium ne peint qu'a chaque
+     * {@link #sendExternalBeginFrame()} (CEF ignore alors la cadence de {@link #setWindowlessFrameRate(int)}).
+     * A appeler apres le chargement du natif et avant la creation du premier navigateur.
+     * @return false si le natif ne fournit pas la methode
+     */
+    public static boolean setExternalBeginFrameForNewBrowsers(boolean enabled) {
+        try {
+            N_SetExternalBeginFrameForNewBrowsers(enabled);
+            return true;
+        } catch (UnsatisfiedLinkError ule) {
+            logFrameRateNativeMissing(ule);
+            return false;
+        }
+    }
+
+    /** Demande une image a Chromium (pilotage externe seulement). */
+    public boolean sendExternalBeginFrame() {
+        try {
+            N_SendExternalBeginFrame();
+            return true;
+        } catch (UnsatisfiedLinkError ule) {
+            logFrameRateNativeMissing(ule);
+            return false;
+        }
+    }
+
     private static void logFrameRateNativeMissing(UnsatisfiedLinkError ule) {
         if (frameRateNativeMissingLogged) return;
         frameRateNativeMissingLogged = true;
@@ -805,6 +832,8 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
     private final native void N_SetZoomLevel(double zoomLevel);
     private final native void N_SetWindowlessFrameRate(int fps);
     private final native int N_GetWindowlessFrameRate();
+    private final native void N_SendExternalBeginFrame();
+    private static native void N_SetExternalBeginFrameForNewBrowsers(boolean enabled);
     private final native void N_RunFileDialog(FileDialogMode mode, String title,
             String defaultFilePath, Vector<String> acceptFilters, int selectedAcceptFilter,
             CefRunFileDialogCallback callback);

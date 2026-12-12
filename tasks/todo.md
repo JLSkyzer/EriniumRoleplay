@@ -26,7 +26,11 @@ Porte décidée par Killian : si le 60 n'est pas tenu, on continue en autonomie 
   téléchargement et somme SHA-256 vérifiés pour Windows amd64. Seul Windows amd64 est vérifié en jeu.
 - [x] Reconfirmé au 3e run (07:42) : création 60,0 ; 30 → 30,0 ; 60 → 60,0 ; 30 → 30,0 ; film `videos\mcef-cadence-30-contre-60.mp4` vérifié (page 30 et page 60 côte à côte)
 - [x] `runServer` avec le mod (2026-12-12 08:03) : `Done (5.125s)`, aucune classe client chargée, aucune erreur ; seul avertissement : refmap Mixin absente (attendu en développement)
-- [ ] Étude du 120 (`docs/etudes/mcef-120fps.md`, ≤ 3 tentatives) — bonus
+- [x] Étude du 120 (`docs/etudes/mcef-120fps.md`) : **tenable**. Composition GPU : plafond de 60 quelles que soient les demandes
+  (3 tentatives bornées : 120→60,0 ; 60/120/240→60,0 avec options ; composition logicielle : 120→119,0 et 240→239,0 peintures/s,
+  118,9 et 238,9 images distinctes/s). Coût : ≈ +1,5 cœur (petite page). Livré : `FPS_120`, pilotage externe, mode décidé au démarrage.
+- [x] **Banc en mode 120** (`Lancer-Probe.ps1 -Cadence 120`, 2026-12-12 08:45, Windows amd64) : création 120,0 ; 60 → 60,0 ; 30 → 30,0 ;
+  retour 120 → 120,0 (jeu 1 100 à 1 400 im/s, pilotage externe actif). Mode 60 inchangé : 60,0 / 30,0 / 60,0 / 30,0, film vérifié.
 - [ ] Relecture finale par un reviewer neuf, puis finition de branche
 
 Limites connues : `MCEFDownloader` ne vérifie que l'égalité du fichier `.sha256` distant avec le local, pas le hachage de l'archive

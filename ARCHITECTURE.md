@@ -175,8 +175,11 @@ Tous les GUI du mod seront des pages Chromium (décision de Killian, 2026-12-12 
   seconde des pages était le défaut de CEF, jamais modifié par java-cef.
 - **Natifs** : compilés par la CI du fork (Release GitHub, un asset par plateforme, tag = commit ; copie sur
   `maven.eriniumlab.com`). Le mod les télécharge (`download-mirror`) ; `skip-download=true` coupe tout réseau (essais).
-- **Cadence** : `GuiFrameRate` (30 ou 60, défaut 60), clé `gui-frame-rate` de `config/mcef/mcef.properties`,
-  `MCEF.setGuiFrameRate(...)` à chaud pour tous les navigateurs vivants. La cadence d'un navigateur se pose à sa première
+- **Cadence** : `GuiFrameRate` (30, 60 ou 120, défaut 60), clé `gui-frame-rate` de `config/mcef/mcef.properties`,
+  `MCEF.setGuiFrameRate(...)` à chaud pour 30 et 60. **Le 120** passe par le pilotage externe des images (le jeu demande une
+  image à Chromium à chaque 1/120 s, `ExternalFramePacer` + `CefRenderUpdateMixin`) et la composition logicielle de Chromium
+  (CEF plafonne à 60 en composition GPU, `docs/etudes/mcef-120fps.md`) : il se décide au démarrage du jeu (changer de mode
+  exige un redémarrage, `MCEF.needsRestartForGuiFrameRate()`) et coûte environ 1,5 cœur de plus (mesuré sur une petite page). La cadence d'un navigateur se pose à sa première
   peinture, quand le rendu hors écran existe à coup sûr (mesuré : 60,0 peintures/s à 60). Mesure réelle : `MCEFBrowser#getPaintsPerSecond()`.
 - **Preuve** : `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) écrit `probe.json` et un film `videos/`.
 

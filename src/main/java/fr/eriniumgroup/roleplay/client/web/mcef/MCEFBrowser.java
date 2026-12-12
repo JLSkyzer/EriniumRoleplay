@@ -79,6 +79,7 @@ public class MCEFBrowser extends CefBrowserOsr {
     /** Peintures de la page sur la dernière seconde (Erinium : mesure de la cadence réelle). */
     private final PaintRateMeter paintMeter = new PaintRateMeter();
     private boolean guiFrameRateApplied = false;
+    private final ExternalFramePacer externalFramePacer = new ExternalFramePacer();
 
     // Data relating to popups and graphics
     // Marked as protected in-case a mod wants to extend MCEFBrowser and override the repaint logic
@@ -101,16 +102,36 @@ public class MCEFBrowser extends CefBrowserOsr {
      * fermeture ou un natif ancien laisse simplement la cadence inchangée.
      */
     public void applyGuiFrameRate(GuiFrameRate rate) {
+        // En pilotage externe des images, CEF ignore cette cadence : le métronome (pumpExternalFrame) la porte.
+        if (MCEF.isExternalFrames()) return;
         try {
-            setWindowlessFrameRate(rate.fps());
+            setWindowlessFrameRate(GuiFrameRate.effective(rate, false).fps());
         } catch (RuntimeException e) {
             MCEF.getLogger().warn("Could not set the GUI frame rate to " + rate.fps(), e);
+        }
+    }
+
+    /**
+     * Pilotage externe des images : à appeler à chaque rendu du jeu ; demande une image à Chromium quand la cadence
+     * voulue l'exige. Ne lève jamais (un navigateur en cours de fermeture ignore la demande).
+     */
+    void pumpExternalFrame(long nowNanos, int fps) {
+        if (!externalFramePacer.tick(nowNanos, fps)) return;
+        try {
+            sendExternalBeginFrame();
+        } catch (RuntimeException e) {
+            MCEF.getLogger().warn("Could not send an external begin frame", e);
         }
     }
 
     /** @return le nombre de peintures reçues de Chromium sur la dernière seconde. */
     public double getPaintsPerSecond() {
         return paintMeter.paintsPerSecond(System.nanoTime());
+    }
+
+    /** @return le nombre de peintures reçues de Chromium depuis la création du navigateur. */
+    public long getTotalPaints() {
+        return paintMeter.totalPaints();
     }
 
     public MCEFRenderer getRenderer() {

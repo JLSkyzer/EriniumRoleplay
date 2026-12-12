@@ -12,6 +12,7 @@ param(
     [int]$MaxMinutes = 10,
     [int]$AttenteMaxMinutes = 120,
     [string]$Xmx = '3G',
+    [ValidateSet(30, 60, 120)][int]$Cadence = 60,
     [string]$Natifs = 'D:\Mods Minecraft\erinium-java-cef\jcef_build\native\Release'
 )
 $ErrorActionPreference = 'Stop'
@@ -45,7 +46,7 @@ Write-Lignes $options $lignes
 # La fenetre anticipee de Forge se montre avec le focus : coupee pour ce dossier de jeu.
 Write-Lignes (Join-Path $run 'config\fml.toml') @('earlyWindowControl = false')
 # MCEF hors ligne : aucun telechargement, les natifs sont ceux du fork compiles ici (tools\Compiler-Windows.ps1 du fork).
-Write-Lignes (Join-Path $run 'config\mcef\mcef.properties') @('skip-download=true', 'use-cache=false')
+Write-Lignes (Join-Path $run 'config\mcef\mcef.properties') @('skip-download=true', 'use-cache=false', "gui-frame-rate=$Cadence")
 
 # Natifs : ../build/mcef-libraries/<plateforme> depuis le dossier de jeu (CefDownloadMixin, environnement de developpement).
 $cible = Join-Path $racine 'build\mcef-libraries\windows_amd64'
@@ -122,7 +123,7 @@ finally {
 
 # Film : les images prises par le banc (deux pages cote a cote, 30 contre 60) deviennent un MP4 par l'encodeur de Windows.
 $images = Join-Path $run 'film\frames'
-if ((Test-Path $images) -and (Get-ChildItem $images -Filter 'f*.png' -ErrorAction SilentlyContinue)) {
+if ($Cadence -ne 120 -and (Test-Path $images) -and (Get-ChildItem $images -Filter 'f*.png' -ErrorAction SilentlyContinue)) {
     $enc = Join-Path $racine 'build\film\MfEncoder.exe'
     if (-not (Test-Path $enc)) {
         $fw = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'

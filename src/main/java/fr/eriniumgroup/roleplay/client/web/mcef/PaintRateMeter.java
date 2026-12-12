@@ -10,8 +10,10 @@ public final class PaintRateMeter {
     private static final long FENETRE_NANOS = 1_000_000_000L;
 
     private final ArrayDeque<Long> peintures = new ArrayDeque<>();
+    private long total;
 
     public void onPaint(long nowNanos) {
+        total++;
         peintures.addLast(nowNanos);
         purger(nowNanos);
     }
@@ -20,6 +22,11 @@ public final class PaintRateMeter {
     public double paintsPerSecond(long nowNanos) {
         purger(nowNanos);
         return peintures.size();
+    }
+
+    /** @return le nombre de peintures reçues depuis la création, sans fenêtre. */
+    public long totalPaints() {
+        return total;
     }
 
     private void purger(long nowNanos) {

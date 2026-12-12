@@ -48,7 +48,7 @@ powershell -File tools\Lancer-Probe.ps1   # banc de cadence des pages web (verro
 
 Tous les GUI du mod seront des pages Chromium (MCEF intégré dans `client/web/mcef/`, voir `ARCHITECTURE.md` §11). Le fork de
 java-cef est `github.com/JLSkyzer/erinium-java-cef`, branche `erinium/2.1.6` (clone local : `D:\Mods Minecraft\erinium-java-cef`) ;
-après un commit du fork : `tools\Synchroniser-JavaCef.ps1`. Cadence des pages : `GuiFrameRate` (30/60).
+après un commit du fork : `tools\Synchroniser-JavaCef.ps1`. Cadence des pages : `GuiFrameRate` (30/60/120) ; banc : `tools\Lancer-Probe.ps1 [-Cadence 60|120]`.
 
 ## Règles de code
 

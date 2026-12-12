@@ -36,6 +36,9 @@ import org.apache.logging.log4j.Logger;
  * <p>Sequence : (0) page ouverte apres {@code setGuiFrameRate(60)} fait AVANT toute page, sans autre appel ; (1) passage a
  * 30 pendant que le second navigateur se ferme ; (2) retour a 60 ; (3) retour a 30. Chaque etape : 3 s de chauffe puis
  * 5 s de mesure, valeur = mediane des releves pris chaque seconde.
+ *
+ * <p>Mode 120 (le jeu demarre avec {@code gui-frame-rate=120}, voir {@code Lancer-Probe.ps1 -Cadence 120}) : creation a
+ * 120 (lu dans la configuration), puis 60, 30, retour a 120 ; pas de film.
  */
 @Mod.EventBusSubscriber(modid = "erinium_roleplay", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class McefProbe {
@@ -51,12 +54,23 @@ public final class McefProbe {
     private record Etape(String nom, GuiFrameRate demande, int cible) {
     }
 
-    private static final Etape[] ETAPES = {
+    private static final Etape[] ETAPES_60 = {
             new Etape("creation (60 posee avant toute page)", null, 60),
             new Etape("passage a 30 pendant la fermeture du second navigateur", GuiFrameRate.FPS_30, 30),
             new Etape("retour a 60", GuiFrameRate.FPS_60, 60),
             new Etape("retour a 30", GuiFrameRate.FPS_30, 30),
     };
+
+    /** Mode 120 (jeu demarre avec gui-frame-rate=120 : pilotage externe des images, composition logicielle). */
+    private static final Etape[] ETAPES_120 = {
+            new Etape("creation (120 lu dans la configuration, avant toute page)", null, 120),
+            new Etape("passage a 60 pendant la fermeture du second navigateur", GuiFrameRate.FPS_60, 60),
+            new Etape("passage a 30", GuiFrameRate.FPS_30, 30),
+            new Etape("retour a 120", GuiFrameRate.FPS_120, 120),
+    };
+
+    private static Etape[] etapes = ETAPES_60;
+    private static boolean mode120;
 
     private enum Phase { ATTENTE_MCEF, CHAUFFE, MESURE, FILM_CHAUFFE, FILM_REGLAGE, FILM, FINI }
 
@@ -151,8 +165,11 @@ public final class McefProbe {
                             peintures.get(peintures.size() - 1), imagesJeu.get(imagesJeu.size() - 1));
                     if (peintures.size() == RELEVES) {
                         cloreEtape();
-                        if (etape + 1 < ETAPES.length) {
+                        if (etape + 1 < etapes.length) {
                             commencer(etape + 1, now);
+                        } else if (mode120) {
+                            // Le film est pris a 60 images par seconde : il ne montrerait pas le 120.
+                            terminer(null, null);
                         } else {
                             commencerFilm(now);
                         }
@@ -259,8 +276,18 @@ public final class McefProbe {
     }
 
     private static void demarrer(long now) {
-        // Cas « avant toute page » : la cadence est posee alors qu'aucun navigateur n'existe.
-        MCEF.setGuiFrameRate(GuiFrameRate.FPS_60);
+        mode120 = MCEF.getGuiFrameRate() == GuiFrameRate.FPS_120;
+        if (mode120) {
+            // Le 120 se decide au demarrage (configuration) : le banc verifie que CEF est bien en pilotage externe.
+            etapes = ETAPES_120;
+            if (!MCEF.isExternalFrames()) {
+                terminer("gui-frame-rate=120 mais MCEF n'est pas en pilotage externe des images (natif ancien ?)", null);
+                return;
+            }
+        } else {
+            // Cas « avant toute page » : la cadence est posee alors qu'aucun navigateur n'existe.
+            MCEF.setGuiFrameRate(GuiFrameRate.FPS_60);
+        }
         premier = MCEF.createBrowser(URL, false, 512, 512);
         second = MCEF.createBrowser(URL, false, 512, 512);
         // -1 = le natif ne fournit pas la methode (natif d'origine de MCEF) ; tout autre nombre = disponible.
@@ -271,7 +298,7 @@ public final class McefProbe {
 
     private static void commencer(int i, long now) {
         etape = i;
-        Etape e = ETAPES[i];
+        Etape e = etapes[i];
         if (e.demande() != null) {
             MCEF.setGuiFrameRate(e.demande());
             if (i == 1 && second != null) {
@@ -289,7 +316,7 @@ public final class McefProbe {
     }
 
     private static void cloreEtape() {
-        Etape e = ETAPES[etape];
+        Etape e = etapes[etape];
         double mesure = ProbeVerdict.median(peintures);
         double jeu = ProbeVerdict.median(imagesJeu);
         boolean limite = ProbeVerdict.limitedByGame(jeu, e.cible());
@@ -328,6 +355,8 @@ public final class McefProbe {
         }
         JsonObject json = new JsonObject();
         json.addProperty("nativeAvailable", nativeAvailable);
+        json.addProperty("mode", mode120 ? "120" : "60");
+        json.addProperty("externalFrames", MCEF.isExternalFrames());
         json.add("results", resultats);
         json.addProperty("filmFrames", filmIndex);
         json.addProperty("filmError", filmErreur);

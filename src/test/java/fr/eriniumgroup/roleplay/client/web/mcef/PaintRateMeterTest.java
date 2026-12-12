@@ -30,4 +30,14 @@ class PaintRateMeterTest {
         }
         assertEquals(0.0, meter.paintsPerSecond(2 * SECONDE), 0.0);
     }
+
+    @Test
+    void leTotalNOubliePasLesPeinturesSorties() {
+        PaintRateMeter meter = new PaintRateMeter();
+        for (int i = 0; i < 30; i++) {
+            meter.onPaint(i * 1000L);
+        }
+        meter.paintsPerSecond(2 * SECONDE);
+        assertEquals(30L, meter.totalPaints());
+    }
 }
