@@ -114,8 +114,12 @@ Nom exact des classes et méthodes ajoutées, forme du compteur, mise en page de
 
 Issues de la relecture par un constructeur indépendant ; Killian peut les changer.
 
-1. **Si l'essai jetable infirme A** : on **s'arrête et on revient vers Killian avec les chiffres**. On ne bascule pas seul sur B pour le 30/60.
-   Cas particulier : si seul le coût de la recopie `glTexImage2D` empêche d'atteindre 60, on optimise l'envoi à la texture (§6.4) et on remesure.
+1. **Si l'essai jetable infirme A** (modifié par Killian le 2026-12-12, après l'approbation) : **on ne s'arrête pas** et on ne l'attend pas.
+   Claude travaille en autonomie, hypothèse mesurée après hypothèse mesurée (coût de l'envoi à la texture §6.4, cadence réelle de
+   la boucle de messages CEF, option externe de rendu, versions de CEF, B/C du §5), jusqu'à obtenir **60 images par seconde mesurées**.
+   Garde-fous : chaque tentative est consignée avec ses chiffres (`docs/etudes/`), le plan ne change pas de cible, et si une
+   décision irréversible ou hors du dépôt (changer de version de CEF, publier) devient nécessaire, Claude la pose à Killian au réveil
+   plutôt que de la prendre seul.
 2. **Où vit le code** : les sources MCEF sont **intégrées au mod EriniumRoleplay** (dossier de Killian nommé « toreworkandaddtothemod »), dans un
    paquet dédié du côté client, **sans mod MCEF séparé** : un seul mod, le launcher contrôle ce qui est installé, pas de conflit de `modid`.
    Seul **java-cef** (jar + natifs) reste un fork séparé, publié par sa CI. Le build `common/fabric/neoforge` d'origine est abandonné : on ne garde
