@@ -177,6 +177,6 @@ Tous les GUI du mod seront des pages Chromium (décision de Killian, 2026-12-12 
   `maven.eriniumlab.com`). Le mod les télécharge (`download-mirror`) ; `skip-download=true` coupe tout réseau (essais).
 - **Cadence** : `GuiFrameRate` (30 ou 60, défaut 60), clé `gui-frame-rate` de `config/mcef/mcef.properties`,
   `MCEF.setGuiFrameRate(...)` à chaud pour tous les navigateurs vivants. La cadence d'un navigateur se pose à sa première
-  peinture (elle reste sans effet avant). Mesure réelle : `MCEFBrowser#getPaintsPerSecond()`.
+  peinture, quand le rendu hors écran existe à coup sûr (mesuré : 60,0 peintures/s à 60). Mesure réelle : `MCEFBrowser#getPaintsPerSecond()`.
 - **Preuve** : `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) écrit `probe.json` et un film `videos/`.
 

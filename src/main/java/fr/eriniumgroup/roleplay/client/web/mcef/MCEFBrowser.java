@@ -172,9 +172,10 @@ public class MCEFBrowser extends CefBrowserOsr {
         // Erinium : on ne compte que les vraies peintures de la page (pas les fenêtres de menu déroulant).
         if (!popup) paintMeter.onPaint(System.nanoTime());
 
-        // Erinium : la cadence ne se pose pas à la création (le rendu hors écran de CEF n'existe pas encore : un appel
-        // juste après createImmediately() ou dans onAfterCreated reste sans effet, mesuré en jeu le 2026-12-12). La
-        // première peinture prouve qu'il existe : la cadence choisie par le joueur se pose ici, une seule fois.
+        // Erinium : la cadence choisie par le joueur se pose à la première peinture, une seule fois : le rendu hors écran
+        // existe alors à coup sûr (la création du navigateur natif est asynchrone). Mesuré le 2026-12-12 : posée ici, la
+        // cadence est tenue (60,0 peintures/s à 60). Un appel plus tôt (createImmediately, onAfterCreated) n'a pas été
+        // comparé : on ne prétend pas qu'il échoue.
         if (!popup && !guiFrameRateApplied) {
             guiFrameRateApplied = true;
             applyGuiFrameRate(MCEF.getGuiFrameRate());
