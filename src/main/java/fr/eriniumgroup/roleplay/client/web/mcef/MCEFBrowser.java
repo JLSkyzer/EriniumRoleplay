@@ -76,6 +76,8 @@ public class MCEFBrowser extends CefBrowserOsr {
      * CEF is a bit odd and implements mouse buttons as a part of modifier flags.
      */
     private int btnMask = 0;
+    /** Peintures de la page sur la dernière seconde (Erinium : mesure de la cadence réelle). */
+    private final PaintRateMeter paintMeter = new PaintRateMeter();
 
     // Data relating to popups and graphics
     // Marked as protected in-case a mod wants to extend MCEFBrowser and override the repaint logic
@@ -90,6 +92,24 @@ public class MCEFBrowser extends CefBrowserOsr {
         cursorChangeListener = (cefCursorID) -> setCursor(CefCursorType.fromId(cefCursorID));
 
         Minecraft.getInstance().submit(renderer::initialize);
+        MCEF.register(this);
+    }
+
+    /**
+     * Applique la cadence maximale des peintures de ce navigateur. Ne lève jamais : un navigateur en cours de
+     * fermeture ou un natif ancien laisse simplement la cadence inchangée.
+     */
+    public void applyGuiFrameRate(GuiFrameRate rate) {
+        try {
+            setWindowlessFrameRate(rate.fps());
+        } catch (RuntimeException e) {
+            MCEF.getLogger().warn("Could not set the GUI frame rate to " + rate.fps(), e);
+        }
+    }
+
+    /** @return le nombre de peintures reçues de Chromium sur la dernière seconde. */
+    public double getPaintsPerSecond() {
+        return paintMeter.paintsPerSecond(System.nanoTime());
     }
 
     public MCEFRenderer getRenderer() {
@@ -147,6 +167,9 @@ public class MCEFBrowser extends CefBrowserOsr {
         // nothing to update
         if (dirtyRects.length == 0)
             return;
+
+        // Erinium : on ne compte que les vraies peintures de la page (pas les fenêtres de menu déroulant).
+        if (!popup) paintMeter.onPaint(System.nanoTime());
 
         if (!popup) {
             if (lastWidth != width || lastHeight != height) {
@@ -403,6 +426,7 @@ public class MCEFBrowser extends CefBrowserOsr {
 
     // Closing
     public void close() {
+        MCEF.unregister(this);
         renderer.cleanup();
         cursorChangeListener.onCursorChange(0);
         super.close(true);

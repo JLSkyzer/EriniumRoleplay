@@ -42,12 +42,15 @@ public class MCEFSettings {
     private String downloadMirror;
     private String userAgent;
     private boolean useCache;
+    // Erinium : cadence maximale des pages web des GUI (clé gui-frame-rate).
+    private GuiFrameRate guiFrameRate;
 
     public MCEFSettings() {
         skipDownload = false;
         downloadMirror = "https://mcef-download.cinemamod.com";
         userAgent = null;
         useCache = true;
+        guiFrameRate = GuiFrameRate.DEFAULT;
     }
 
     public boolean isSkipDownload() {
@@ -86,6 +89,15 @@ public class MCEFSettings {
         saveAsync();
     }
 
+    public GuiFrameRate getGuiFrameRate() {
+        return guiFrameRate;
+    }
+
+    public void setGuiFrameRate(GuiFrameRate guiFrameRate) {
+        this.guiFrameRate = guiFrameRate;
+        saveAsync();
+    }
+
     public void saveAsync() {
         CompletableFuture.runAsync(() -> {
             try {
@@ -110,6 +122,7 @@ public class MCEFSettings {
         properties.setProperty("download-mirror", String.valueOf(downloadMirror));
         properties.setProperty("user-agent", String.valueOf(userAgent));
         properties.setProperty("use-cache", String.valueOf(useCache));
+        properties.setProperty("gui-frame-rate", String.valueOf(guiFrameRate.fps()));
 
         try (FileOutputStream output = new FileOutputStream(file)) {
             properties.store(output, null);
@@ -134,6 +147,8 @@ public class MCEFSettings {
             downloadMirror = properties.getProperty("download-mirror");
             userAgent = properties.getProperty("user-agent");
             useCache = Boolean.parseBoolean(properties.getProperty("use-cache"));
+            // Clé absente ou illisible : cadence par défaut, sans exception (elle sera écrite à la prochaine sauvegarde).
+            guiFrameRate = GuiFrameRate.parse(properties.getProperty("gui-frame-rate"));
         } catch (Exception e) {
             // Delete and re-create the file if there was a parsing error
             if (deleteRetries++ > 20)

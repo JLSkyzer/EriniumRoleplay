@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URL;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * An API to create Chromium web browsers in Minecraft. Uses
@@ -45,6 +46,9 @@ public final class MCEF {
     private static MCEFClient client;
 
     private static final ArrayList<MCEFInitListener> awaitingInit = new ArrayList<>();
+
+    // Erinium : navigateurs vivants, pour appliquer la cadence des GUI à chaud.
+    private static final Set<MCEFBrowser> LIVE_BROWSERS = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     public static void scheduleForInit(MCEFInitListener task) {
         awaitingInit.add(task);
@@ -129,6 +133,35 @@ public final class MCEF {
     }
 
     /**
+     * Cadence maximale des pages web des GUI. Valable avant l'initialisation de MCEF : la valeur est
+     * enregistrée dans la configuration et appliquée aux navigateurs créés ensuite.
+     */
+    public static GuiFrameRate getGuiFrameRate() {
+        return getSettings().getGuiFrameRate();
+    }
+
+    /**
+     * Change la cadence des pages web des GUI, à chaud pour tous les navigateurs vivants.
+     * Sans effet sur un navigateur dont le natif ne fournit pas la méthode (il reste à 30).
+     */
+    public static void setGuiFrameRate(GuiFrameRate rate) {
+        Objects.requireNonNull(rate, "rate");
+        getSettings().setGuiFrameRate(rate);
+        // Copie : un navigateur peut se fermer (donc se retirer du registre) pendant l'application.
+        for (MCEFBrowser browser : new ArrayList<>(LIVE_BROWSERS)) {
+            browser.applyGuiFrameRate(rate);
+        }
+    }
+
+    static void register(MCEFBrowser browser) {
+        LIVE_BROWSERS.add(browser);
+    }
+
+    static void unregister(MCEFBrowser browser) {
+        LIVE_BROWSERS.remove(browser);
+    }
+
+    /**
      * Will assert that MCEF has been initialized; throws a {@link RuntimeException} if not.
      * Creates a new Chromium web browser with some starting URL. Can set it to be transparent rendering.
      * @return the {@link MCEFBrowser} web browser instance
@@ -138,6 +171,7 @@ public final class MCEF {
         MCEFBrowser browser = new MCEFBrowser(client, url, transparent);
         browser.setCloseAllowed();
         browser.createImmediately();
+        browser.applyGuiFrameRate(getGuiFrameRate());
         return browser;
     }
 
@@ -152,6 +186,7 @@ public final class MCEF {
         MCEFBrowser browser = new MCEFBrowser(client, url, transparent);
         browser.setCloseAllowed();
         browser.createImmediately();
+        browser.applyGuiFrameRate(getGuiFrameRate());
         browser.resize(width, height);
         return browser;
     }
