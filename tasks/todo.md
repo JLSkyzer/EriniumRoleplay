@@ -25,7 +25,7 @@ Porte décidée par Killian : si le 60 n'est pas tenu, on continue en autonomie 
 - [x] CI des natifs du fork : 6 plateformes vertes (Windows/Linux/macOS × amd64/arm64), Release `natifs-<commit>` avec 12 assets ;
   téléchargement et somme SHA-256 vérifiés pour Windows amd64. Seul Windows amd64 est vérifié en jeu.
 - [x] Reconfirmé au 3e run (07:42) : création 60,0 ; 30 → 30,0 ; 60 → 60,0 ; 30 → 30,0 ; film `videos\mcef-cadence-30-contre-60.mp4` vérifié (page 30 et page 60 côte à côte)
-- [ ] `runServer` avec le mod (aucune classe client chargée)
+- [x] `runServer` avec le mod (2026-12-12 08:03) : `Done (5.125s)`, aucune classe client chargée, aucune erreur ; seul avertissement : refmap Mixin absente (attendu en développement)
 - [ ] Étude du 120 (`docs/etudes/mcef-120fps.md`, ≤ 3 tentatives) — bonus
 - [ ] Relecture finale par un reviewer neuf, puis finition de branche
 
