@@ -6,7 +6,7 @@
 trous de la partie 1.
 
 **Architecture :** mêmes paquets qu'en partie 1 (`protection/event`, `protection/logic`, `protection/adapter`,
-`protection/platform`), plus `protection/mixin` (mixins **communs**, les premiers du mod hors client) là où Forge n'a pas
+`protection/platform`), plus `mixin/protection` (mixins **communs**, les premiers du mod hors client) là où Forge n'a pas
 d'événement. Les règles de joueur passent par les gestionnaires de session **déjà portés** dans le cœur.
 
 **Tech Stack :** Forge 47.4.29, Minecraft 1.20.1, Java 17, Mixin 0.8.5 (`JAVA_16`), GameTests.
@@ -33,7 +33,7 @@ d'événement. Les règles de joueur passent par les gestionnaires de session **
 | Choix | Raison | Coût si faux |
 |---|---|---|
 | `high-frequency-flags` et `protect-against-liquid-flow` à `true` par défaut | sinon `water-flow deny` ne fait rien et l'eau de dehors entre (demande explicite de Killian) | un peu de CPU ; une ligne de `config.yml` |
-| Règles de monde (`mobs.`, `fire.`, `dynamics.`, `weather.`…) chargées, défauts du plugin | le code porté les lit | aucun |
+| Options « règles de monde » du plugin (`mobs.`, `fire.`, `dynamics.`, `weather.`…) **non reprises** : les flags seuls | non demandées ; une option affichée dans `config.yml` sans effet tromperait | à ajouter option par option |
 | Messages **vus par les joueurs** en français ; sorties de `/rg` laissées en anglais | serveur RP francophone | des chaînes à remettre |
 | `send-chat`/`receive-chat` : chat public seul (ni `/me`, `/say`, `/msg`) | parité | un muet parle par `/msg` (`blocked-cmds` le bloque) |
 | `/gamemode` non bloqué dans une région `game-mode` | parité (le blocage du plugin est du code mort) | un opérateur change de mode |
@@ -52,14 +52,13 @@ d'événement. Les règles de joueur passent par les gestionnaires de session **
 
 ---
 
-### Task 1 : Chargement des régions et configuration des règles de monde
+### Task 1 : Chargement des régions et défauts des liquides
 
 **Files :** `protection/ProtectionFeature.java`, `protection/platform/ForgeWorldConfiguration.java`, essai du jar (script).
 
 - [ ] Reproduire : sur serveur dédié, `rg flag -w world __global__ deny-spawn pig`, redémarrer, `rg flag -w world __global__` ; attendu avant correctif : ensemble vide (E §0.1).
 - [ ] Faire le chargement des mondes à `ServerStartedEvent` priorité `LOWEST` (après le registre de WorldEdit), la plateforme restant créée à `ServerStartingEvent` ; les gestionnaires qui lisent les régions restent sûrs avant (plateforme non prête = laisser passer).
-- [ ] Charger les clés de E §4 avec leurs défauts ; `high-frequency-flags` et `protect-against-liquid-flow` à `true`.
-- [ ] GameTest `worldRulesAreLoaded` : chaque `Set` de la configuration du monde est non nul ; rouge avant.
+- [ ] `high-frequency-flags` et `protect-against-liquid-flow` à `true` par défaut ; GameTest `liquidRulesAreOnByDefault`, rouge avant.
 - [ ] Vérifier : serveur dédié, `deny-spawn` relu après redémarrage. Commit.
 
 ### Task 2 : Environnement par événements Forge
@@ -70,34 +69,34 @@ d'événement. Les règles de joueur passent par les gestionnaires de session **
 - [ ] `LivingDestroyBlockEvent` : `enderdragon-block-damage`, wither au corps à corps (`wither-damage`). Pose par enderman (`EntityPlaceEvent`, `enderman-grief`).
 - [ ] `BlockEvent.CropGrowEvent.Pre` : `crop-growth`, `vine-growth` des lianes à tête.
 - [ ] `FluidPlaceBlockEvent` : `lava-fire`, `lava-harden` (refus = `setNewState(getOriginalState())`).
-- [ ] `EntityJoinLevelEvent` (hors disque, hors joueur, hors changement de dimension) : `mob-spawning`, `deny-spawn`, `lightning`, `exp-drops`, options `mobs.*`.
+- [ ] `EntityJoinLevelEvent` (hors disque, hors joueur, hors changement de dimension) : `mob-spawning`, `deny-spawn`, `lightning`, `exp-drops`.
 - [ ] Essais (rouges d'abord) : un par flag, plus `travellingEntityIsKept` (Review Focus 4). Commit.
 
 ### Task 3 : Croissance, fonte et dégradation (mixins simples)
 
-**Files :** créer `protection/mixin/**`, inscrire dans `erinium_roleplay.mixins.json` (`mixins`) ; test `DynamicsGameTests.java`.
+**Files :** créer `mixin/protection/**`, inscrire dans `erinium_roleplay.mixins.json` (`mixins`) ; test `DynamicsGameTests.java`.
 
 - [ ] Cibles E §2.3 : `IceBlock.melt` (`ice-melt`, `frosted-ice-melt`), `SnowLayerBlock.randomTick` (`snow-melt`), `ServerLevel.tickChunk` (`snow-fall`, `ice-form`), `LeavesBlock` (`leaf-decay`), `SpreadingSnowyDirtBlock` (`grass-growth`, `mycelium-spread`), `MushroomBlock`, `VineBlock`, amethyste et stalactite (`rock-growth`), sculk (`sculk-growth`), coraux, cuivre, `FarmBlock` (`soil-dry`, `moisture-change`), `PitcherCropBlock` et `BambooSaplingBlock` (`crop-growth`).
 - [ ] Un essai par flag avec témoin ; gel et neige dans un `batch` à part. Commit.
 
 ### Task 4 : Créatures qui abîment le décor (mixins)
 
-**Files :** `protection/mixin/` ; test `GriefGameTests.java`.
+**Files :** `mixin/protection/` ; test `GriefGameTests.java`.
 
 - [ ] `enderman-grief` (prise : rediriger le test de position, jamais `removeBlock`), `snowman-trails`, `ravager-grief` (feuilles et cultures).
 - [ ] Essais : le bloc reste sous `deny`, change sans. Commit.
 
 ### Task 5 : Feu et écoulements
 
-**Files :** `protection/mixin/FireBlockMixin.java`, `FlowingFluidMixin.java` ; test `FluidFireGameTests.java`.
+**Files :** `mixin/protection/FireBlockMixin.java`, `FlowingFluidMixin.java` ; test `FluidFireGameTests.java`.
 
-- [ ] `fire-spread` (règle pure et règle de construction depuis le feu source ; options `fire.*`).
+- [ ] `fire-spread` (règle pure et règle de construction depuis le feu source).
 - [ ] `water-flow`, `lava-flow` (jugés à la source) et liquide entrant jugé comme une construction depuis la source (`FlowingFluid.canSpreadTo`, sortie immédiate si les deux options sont coupées).
 - [ ] Essais : propagation refusée et permise ; `outsideLiquidStopsAtBorder` (Review Focus 2) ; liquide d'une région qui coule en elle-même. Commit.
 
 ### Task 6 : Distributeurs et origine des projectiles
 
-**Files :** `protection/mixin/DispenserBlockMixin.java`, `event/DispenserProtectionHandler.java`, `ExplosionProtectionHandler.java` ; test `DispenserGameTests.java`.
+**Files :** `mixin/protection/DispenserBlockMixin.java`, `event/DispenserProtectionHandler.java`, `ExplosionProtectionHandler.java` ; test `DispenserGameTests.java`.
 **Produces :** une entité créée par un distributeur porte la position de ce distributeur dans ses données persistantes ;
 `ProtectionGuard.originOf(Entity)` la rend, sinon la position de l'entité.
 
