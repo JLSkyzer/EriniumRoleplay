@@ -31,11 +31,14 @@ import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 
 public class MCEFSettings {
-    private static final Path PATH = Minecraft.getInstance().gameDirectory
-            .toPath()
-            .resolve("config")
-            .resolve("mcef")
-            .resolve("mcef.properties");
+    // Erinium : calcule a l'usage (et non a l'initialisation de la classe) pour que les reglages se testent sans client.
+    private static Path path() {
+        return Minecraft.getInstance().gameDirectory
+                .toPath()
+                .resolve("config")
+                .resolve("mcef")
+                .resolve("mcef.properties");
+    }
     private static int deleteRetries = 0;
 
     private boolean skipDownload;
@@ -110,7 +113,7 @@ public class MCEFSettings {
     }
 
     public void save() throws IOException {
-        File file = PATH.toFile();
+        File file = path().toFile();
 
         file.getParentFile().mkdirs();
 
@@ -130,8 +133,26 @@ public class MCEFSettings {
         }
     }
 
+    /**
+     * Applique les cles presentes ; une cle absente (fichier vide, tronque par un arret pendant la sauvegarde, ou ecrit
+     * par une version plus ancienne) laisse la valeur par defaut. Avant, un miroir absent devenait {@code null} et
+     * faisait echouer le telechargement des natifs par une NullPointerException.
+     */
+    void applyProperties(Properties properties) {
+        String valeur = properties.getProperty("skip-download");
+        if (valeur != null) skipDownload = Boolean.parseBoolean(valeur);
+        valeur = properties.getProperty("download-mirror");
+        if (valeur != null && !valeur.isBlank() && !valeur.equals("null")) downloadMirror = valeur;
+        valeur = properties.getProperty("user-agent");
+        if (valeur != null && !valeur.equals("null")) userAgent = valeur;
+        valeur = properties.getProperty("use-cache");
+        if (valeur != null) useCache = Boolean.parseBoolean(valeur);
+        // Clé absente ou illisible : cadence par défaut, sans exception (elle sera écrite à la prochaine sauvegarde).
+        guiFrameRate = GuiFrameRate.parse(properties.getProperty("gui-frame-rate"));
+    }
+
     public void load() throws IOException {
-        File file = PATH.toFile();
+        File file = path().toFile();
 
         if (!file.exists()) {
             save();
@@ -144,12 +165,7 @@ public class MCEFSettings {
         }
 
         try {
-            skipDownload = Boolean.parseBoolean(properties.getProperty("skip-download"));
-            downloadMirror = properties.getProperty("download-mirror");
-            userAgent = properties.getProperty("user-agent");
-            useCache = Boolean.parseBoolean(properties.getProperty("use-cache"));
-            // Clé absente ou illisible : cadence par défaut, sans exception (elle sera écrite à la prochaine sauvegarde).
-            guiFrameRate = GuiFrameRate.parse(properties.getProperty("gui-frame-rate"));
+            applyProperties(properties);
         } catch (Exception e) {
             // Delete and re-create the file if there was a parsing error
             if (deleteRetries++ > 20)

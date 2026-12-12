@@ -28,6 +28,12 @@ import org.apache.commons.io.FileUtils;
 
 import java.io.*;
 import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.net.URL;
 
 /**
@@ -46,6 +52,8 @@ public class MCEFDownloader {
     private final MCEFPlatform platform;
 
     public MCEFDownloader(String host, String javaCefCommitHash, MCEFPlatform platform) {
+        if (host == null) throw new IllegalArgumentException("miroir de telechargement inconnu");
+        if (javaCefCommitHash == null) throw new IllegalArgumentException("commit java-cef inconnu");
         this.host = host;
         this.javaCefCommitHash = javaCefCommitHash;
         this.platform = platform;
@@ -101,19 +109,67 @@ public class MCEFDownloader {
             MCEF.getLogger().warn("Failed to download JCEF hash.");
         }
 
-        jcefBuildHashFileTemp.renameTo(jcefBuildHashFile);
-
+        // Erinium : la somme distante reste en « .temp » tant que l'installation n'est pas complete. L'original la
+        // posait ici, avant le telechargement : un arret pendant les ~120 Mo, ou une extraction echouee, laissait une
+        // somme « a jour » sur des natifs absents, et rien n'etait plus jamais retelecharge.
         return false;
     }
 
-    public void extractJavaCefBuild(boolean delete) {
+    /**
+     * Verifie l'archive telechargee, l'extrait, puis seulement alors enregistre la somme de controle : l'installation
+     * est complete ou elle n'est pas marquee comme telle. Echec : l'archive est supprimee et l'erreur remonte.
+     */
+    public void extractJavaCefBuild(boolean delete) throws IOException {
         File mcefLibrariesPath = new File(System.getProperty("mcef.libraries.path"));
         File tarGzArchive = new File(mcefLibrariesPath, platform.getNormalizedName() + ".tar.gz");
-        extractTarGz(tarGzArchive, mcefLibrariesPath);
+        File jcefBuildHashFileTemp = new File(mcefLibrariesPath, platform.getNormalizedName() + ".tar.gz.sha256.temp");
+        File jcefBuildHashFile = new File(mcefLibrariesPath, platform.getNormalizedName() + ".tar.gz.sha256");
+        File attendue = jcefBuildHashFileTemp.exists() ? jcefBuildHashFileTemp : jcefBuildHashFile;
+        try {
+            verifyArchive(tarGzArchive, attendue);
+            extractTarGz(tarGzArchive, mcefLibrariesPath);
+        } catch (IOException e) {
+            tarGzArchive.delete();
+            throw e;
+        }
+        if (jcefBuildHashFileTemp.exists()) {
+            Files.move(jcefBuildHashFileTemp.toPath(), jcefBuildHashFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
         if (delete) {
             if (tarGzArchive.exists()) {
                 tarGzArchive.delete();
             }
+        }
+    }
+
+    /**
+     * Des natifs sont installes quand la somme enregistree existe ET que le dossier de la plateforme contient quelque
+     * chose. Sert a repartir hors ligne avec ce qui est deja la, et a ne pas croire installee une installation
+     * interrompue (le dossier racine, lui, existe toujours : il est cree au demarrage).
+     */
+    public static boolean nativesInstalled(File mcefLibrariesPath, String platformName) {
+        File somme = new File(mcefLibrariesPath, platformName + ".tar.gz.sha256");
+        String[] contenu = new File(mcefLibrariesPath, platformName).list();
+        return somme.isFile() && contenu != null && contenu.length > 0;
+    }
+
+    /** Compare le SHA-256 reel de l'archive a la somme publiee (premier mot du fichier, casse indifferente). */
+    static void verifyArchive(File archive, File sha256File) throws IOException {
+        String publiee = Files.readString(sha256File.toPath(), StandardCharsets.UTF_8).trim().split("\\s+")[0];
+        String reelle;
+        try (InputStream in = new FileInputStream(archive)) {
+            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            byte[] tampon = new byte[65536];
+            int n;
+            while ((n = in.read(tampon)) != -1) {
+                sha.update(tampon, 0, n);
+            }
+            reelle = HexFormat.of().formatHex(sha.digest());
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+        if (!reelle.equalsIgnoreCase(publiee)) {
+            throw new IOException("Somme SHA-256 de " + archive.getName() + " differente de celle publiee");
         }
     }
 
@@ -151,7 +207,7 @@ public class MCEFDownloader {
         }
     }
 
-    private static void extractTarGz(File tarGzFile, File outputDirectory) {
+    static void extractTarGz(File tarGzFile, File outputDirectory) throws IOException {
         MCEFDownloadListener.INSTANCE.setTask("Extracting");
 
         outputDirectory.mkdirs();
@@ -181,8 +237,6 @@ public class MCEFDownloader {
                     }
                 }
             }
-        } catch (IOException e) {
-            MCEF.getLogger().error("Failed to extract gzip file to " + outputDirectory, e);
         }
 
         MCEFDownloadListener.INSTANCE.setProgress(1.0f);

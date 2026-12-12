@@ -82,62 +82,88 @@ public class CefDownloadMixin {
         }
 
         Thread downloadThread = new Thread(() -> {
-            String javaCefCommit;
-
+            // Erinium : toute exception declare le telechargement en echec. L'original n'attrapait que IOException ;
+            // une autre erreur tuait le fil sans poser ni « fini » ni « echec », et le jeu restait sur l'ecran de
+            // telechargement sans issue.
             try {
-                javaCefCommit = MCEF.getJavaCefCommit();
-            } catch (IOException e) {
-                e.printStackTrace();
-                return;
+                installerLesNatifs();
+            } catch (Throwable t) {
+                MCEF.getLogger().error("Echec de l'installation de JCEF.", t);
+                MCEFDownloadListener.INSTANCE.setFailed(true);
             }
+        });
+        downloadThread.start();
+    }
 
-            MCEF.getLogger().info("java-cef commit: " + javaCefCommit);
+    @Unique
+    private static void installerLesNatifs() {
+        String javaCefCommit;
 
-            MCEFSettings settings = MCEF.getSettings();
+        try {
+            javaCefCommit = MCEF.getJavaCefCommit();
+        } catch (IOException e) {
+            MCEF.getLogger().error("Commit java-cef introuvable.", e);
+            MCEFDownloadListener.INSTANCE.setFailed(true);
+            return;
+        }
 
-            // Erinium : « skip-download » ne touche plus au reseau. L'original telechargeait quand meme la somme de
-            // controle et declarait MCEF en echec sans reseau ni miroir ; or ce reglage sert justement aux lancements
-            // hors ligne (banc de cadence, essais) dont les natifs sont deja dans mcef-libraries.
-            if (settings.isSkipDownload()) {
-                MCEF.getLogger().info("skip-download : aucun telechargement de JCEF");
+        MCEF.getLogger().info("java-cef commit: " + javaCefCommit);
+
+        MCEFSettings settings = MCEF.getSettings();
+
+        // Erinium : « skip-download » ne touche plus au reseau. L'original telechargeait quand meme la somme de
+        // controle et declarait MCEF en echec sans reseau ni miroir ; or ce reglage sert justement aux lancements
+        // hors ligne (banc de cadence, essais) dont les natifs sont deja dans mcef-libraries.
+        if (settings.isSkipDownload()) {
+            MCEF.getLogger().info("skip-download : aucun telechargement de JCEF");
+            MCEFDownloadListener.INSTANCE.setDone(true);
+            return;
+        }
+
+        MCEFDownloader downloader = new MCEFDownloader(settings.getDownloadMirror(), javaCefCommit, MCEFPlatform.getPlatform());
+
+        boolean downloadJcefBuild;
+
+        // We always download the checksum for the java-cef build
+        // We will compare this with mcef-libraries/<platform>.tar.gz.sha256
+        // If the contents of the files differ (or it doesn't exist locally), we know we need to redownload JCEF
+        try {
+            downloadJcefBuild = !downloader.downloadJavaCefChecksum();
+        } catch (IOException e) {
+            File libs = new File(System.getProperty("mcef.libraries.path"));
+            // Erinium : sans reseau (ou GitHub indisponible), des natifs deja installes servent quand meme.
+            if (MCEFDownloader.nativesInstalled(libs, MCEFPlatform.getPlatform().getNormalizedName())) {
+                MCEF.getLogger().warn("Somme de controle de JCEF injoignable : on garde les natifs deja installes.", e);
                 MCEFDownloadListener.INSTANCE.setDone(true);
-                return;
-            }
-
-            MCEFDownloader downloader = new MCEFDownloader(settings.getDownloadMirror(), javaCefCommit, MCEFPlatform.getPlatform());
-
-            boolean downloadJcefBuild;
-
-            // We always download the checksum for the java-cef build
-            // We will compare this with mcef-libraries/<platform>.tar.gz.sha256
-            // If the contents of the files differ (or it doesn't exist locally), we know we need to redownload JCEF
-            try {
-                downloadJcefBuild = !downloader.downloadJavaCefChecksum();
-            } catch (IOException e) {
+            } else {
                 MCEF.getLogger().error("Failed to download JCEF checksum.", e);
+                MCEFDownloadListener.INSTANCE.setFailed(true);
+            }
+            return;
+        }
+
+        // Erinium : le dossier racine existe toujours (cree au demarrage) ; ce qui compte est la presence des natifs.
+        File mcefLibrariesDir = new File(System.getProperty("mcef.libraries.path"));
+        downloadJcefBuild |= !MCEFDownloader.nativesInstalled(mcefLibrariesDir, MCEFPlatform.getPlatform().getNormalizedName());
+
+        if (downloadJcefBuild && !settings.isSkipDownload()) {
+            try {
+                downloader.downloadJavaCefBuild();
+            } catch (IOException e) {
+                MCEF.getLogger().error("Failed to download JCEF.", e);
                 MCEFDownloadListener.INSTANCE.setFailed(true);
                 return;
             }
 
-            // Ensure the mcef-libraries directory exists
-            // If not, we want to try redownloading
-            File mcefLibrariesDir = new File(System.getProperty("mcef.libraries.path"));
-            downloadJcefBuild |= !mcefLibrariesDir.exists();
-
-            if (downloadJcefBuild && !settings.isSkipDownload()) {
-                try {
-                    downloader.downloadJavaCefBuild();
-                } catch (IOException e) {
-                    MCEF.getLogger().error("Failed to download JCEF.", e);
-                    MCEFDownloadListener.INSTANCE.setFailed(true);
-                    return;
-                }
-
+            try {
                 downloader.extractJavaCefBuild(true);
+            } catch (IOException e) {
+                MCEF.getLogger().error("Failed to install JCEF.", e);
+                MCEFDownloadListener.INSTANCE.setFailed(true);
+                return;
             }
+        }
 
-            MCEFDownloadListener.INSTANCE.setDone(true);
-        });
-        downloadThread.start();
+        MCEFDownloadListener.INSTANCE.setDone(true);
     }
 }

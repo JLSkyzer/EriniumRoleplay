@@ -13,6 +13,8 @@ param(
     [int]$AttenteMaxMinutes = 120,
     [string]$Xmx = '3G',
     [ValidateSet(30, 60, 120)][int]$Cadence = 60,
+    # Essai du vrai chemin joueur : natifs telecharges depuis la Release GitHub (sauvegarde de mcef-libraries restauree ensuite).
+    [switch]$Telecharger,
     [string]$Natifs = 'D:\Mods Minecraft\erinium-java-cef\jcef_build\native\Release'
 )
 $ErrorActionPreference = 'Stop'
@@ -46,14 +48,22 @@ Write-Lignes $options $lignes
 # La fenetre anticipee de Forge se montre avec le focus : coupee pour ce dossier de jeu.
 Write-Lignes (Join-Path $run 'config\fml.toml') @('earlyWindowControl = false')
 # MCEF hors ligne : aucun telechargement, les natifs sont ceux du fork compiles ici (tools\Compiler-Windows.ps1 du fork).
-Write-Lignes (Join-Path $run 'config\mcef\mcef.properties') @('skip-download=true', 'use-cache=false', "gui-frame-rate=$Cadence")
+$skip = if ($Telecharger) { 'false' } else { 'true' }
+Write-Lignes (Join-Path $run 'config\mcef\mcef.properties') @("skip-download=$skip", 'use-cache=false', "gui-frame-rate=$Cadence")
 
 # Natifs : ../build/mcef-libraries/<plateforme> depuis le dossier de jeu (CefDownloadMixin, environnement de developpement).
 $cible = Join-Path $racine 'build\mcef-libraries\windows_amd64'
 $dll = Join-Path $Natifs 'jcef.dll'
 if (-not (Test-Path $dll)) { throw "Natifs introuvables : $dll (compiler le fork avec tools\Compiler-Windows.ps1)" }
-$aCopier = -not (Test-Path (Join-Path $cible 'jcef.dll')) -or
-    (Get-FileHash $dll).Hash -ne (Get-FileHash (Join-Path $cible 'jcef.dll')).Hash
+$aCopier = -not $Telecharger -and (-not (Test-Path (Join-Path $cible 'jcef.dll')) -or
+    (Get-FileHash $dll).Hash -ne (Get-FileHash (Join-Path $cible 'jcef.dll')).Hash)
+$sauvegarde = Join-Path $racine 'build\mcef-libraries.sauvegarde'
+if ($Telecharger) {
+    # Dossier vide : tout vient du reseau. Les natifs locaux sont mis de cote puis remis en place a la fin.
+    if (Test-Path $sauvegarde) { throw "$sauvegarde existe deja : restaurer ou supprimer a la main avant de relancer" }
+    $libs = Join-Path $racine 'build\mcef-libraries'
+    if (Test-Path $libs) { Move-Item $libs $sauvegarde }
+}
 if ($aCopier) {
     New-Item -ItemType Directory -Force $cible | Out-Null
     Copy-Item (Join-Path $Natifs '*') $cible -Recurse -Force
@@ -117,8 +127,21 @@ try {
     if (-not $gradle.HasExited) { & taskkill /T /F /PID $gradle.Id | Out-Null }
 }
 finally {
-    # Une seule liberation, et seulement si la ligne porte encore MON pid.
-    if ($aPris -and ((Read-Lignes $verrou) -join '' ).Contains($marque)) { [IO.File]::WriteAllText($verrou, '', $utf8) }
+    # Une seule liberation : on ne retire QUE ma ligne (une ligne « EN PARALLELE » d'une autre session reste).
+    if ($aPris) {
+        $restantes = @(Read-Lignes $verrou | Where-Object { -not (Test-MaLigne $_) })
+        if ($restantes.Count -ne @(Read-Lignes $verrou).Count) { Write-Lignes $verrou $restantes }
+    }
+    if ($Telecharger -and (Test-Path $sauvegarde)) {
+        # Trace de ce qui a ete telecharge, puis retour aux natifs locaux.
+        $libs = Join-Path $racine 'build\mcef-libraries'
+        if (Test-Path $libs) {
+            Get-ChildItem $libs -Recurse -File | ForEach-Object { "{0}`t{1}" -f $_.FullName.Substring($libs.Length), $_.Length } |
+                Set-Content (Join-Path $run 'telechargement.txt') -Encoding utf8
+            Remove-Item $libs -Recurse -Force
+        }
+        Move-Item $sauvegarde $libs
+    }
 }
 
 # Film : les images prises par le banc (deux pages cote a cote, 30 contre 60) deviennent un MP4 par l'encodeur de Windows.

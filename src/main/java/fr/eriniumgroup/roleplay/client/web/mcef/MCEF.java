@@ -291,7 +291,8 @@ public final class MCEF {
             return parts[0].replace("+", "");
         }
 
-        return null;
+        // Erinium : une erreur claire plutot que null (qui finissait en NullPointerException dans le telechargement).
+        throw new IOException("commit java-cef introuvable : ni propriete mcef.java.cef.commit, ni manifeste du jar");
     }
 
     /**

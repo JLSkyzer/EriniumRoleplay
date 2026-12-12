@@ -31,10 +31,14 @@ Porte décidée par Killian : si le 60 n'est pas tenu, on continue en autonomie 
   118,9 et 238,9 images distinctes/s). Coût : ≈ +1,5 cœur (petite page). Livré : `FPS_120`, pilotage externe, mode décidé au démarrage.
 - [x] **Banc en mode 120** (`Lancer-Probe.ps1 -Cadence 120`, 2026-12-12 08:45, Windows amd64) : création 120,0 ; 60 → 60,0 ; 30 → 30,0 ;
   retour 120 → 120,0 (jeu 1 100 à 1 400 im/s, pilotage externe actif). Mode 60 inchangé : 60,0 / 30,0 / 60,0 / 30,0, film vérifié.
-- [ ] Relecture finale par un reviewer neuf, puis finition de branche
+- [x] Relecture finale par un reviewer neuf (modèle le plus capable, lecture seule, 2ccede6..194efaa) : aucun critique, 4 importants
+  corrigés dans une passe (installation des natifs : exception non contrôlée, hors ligne, installation interrompue, doc), tests rouges puis verts.
+- [x] **Chemin joueur vérifié en jeu** (`Lancer-Probe.ps1 -Telecharger`, 2026-12-12 09:00, Windows amd64) : dossier `mcef-libraries` vide, natifs
+  téléchargés depuis la Release `natifs-c4773259…` (somme, archive, extraction : 72 fichiers), puis banc 60,0 / 30,0 / 60,0 / 30,0. Les natifs locaux ont été remis ensuite.
+- [ ] Finition de branche (le dépôt n'a pas de remote : rien à pousser, dire « non poussé »)
 
-Limites connues : `MCEFDownloader` ne vérifie que l'égalité du fichier `.sha256` distant avec le local, pas le hachage de l'archive
-téléchargée (comportement d'origine de MCEF).
+Limites connues : seul Windows amd64 a été exécuté en jeu (macOS, Linux, arm64 : CI vert, natifs non essayés) ; coût d'une page
+plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF toujours actif.
 
 ## À faire (rien n'est décidé : à définir avec Killian)
 - [ ] Valider le client en jeu : `runClient` (log de chargement du mod)

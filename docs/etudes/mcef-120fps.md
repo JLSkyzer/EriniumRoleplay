@@ -1,6 +1,6 @@
 # Étude du 120 images par seconde pour les pages MCEF
 
-Statut : **en cours** (2026-12-12). Borne fixée par le plan : au plus trois tentatives, puis conclusion.
+Statut : **terminée** (2026-12-12) : critère atteint en trois tentatives, conclusion en bas de page. Borne fixée par le plan : au plus trois tentatives.
 Critère d'acceptation : 120 ± 10 % mesurés par le banc (`tools\Lancer-Probe.ps1`) avec un fond de page qui reste `#ff0000`.
 
 Contexte : la cadence ordinaire (30 ou 60) passe par `CefBrowserHost::SetWindowlessFrameRate` (CEF 116, documenté

@@ -80,6 +80,8 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Commit du fork de java-cef dont les natifs sont telecharges (en dev il n'y a pas de manifeste de jar).
+            property 'mcef.java.cef.commit', file('src/jcef/java-cef-commit.txt').text.trim()
             // `-PgameArgs="--width 1280 --height 720"` : arguments de lancement de Minecraft.
             if (project.hasProperty('gameArgs')) {
                 args project.gameArgs.trim().split(/\s+/).toList()

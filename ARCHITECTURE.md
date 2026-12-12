@@ -172,9 +172,14 @@ Tous les GUI du mod seront des pages Chromium (décision de Killian, 2026-12-12 
   (`github.com/JLSkyzer/erinium-java-cef`, branche `erinium/2.1.6`, issu de CinemaMod/java-cef) dans le source set `jcef`
   par `tools/Synchroniser-JavaCef.ps1`, qui note le commit du fork dans `src/jcef/java-cef-commit.txt` (lu par MCEF pour
   choisir les natifs). Le fork ajoute `setWindowlessFrameRate`/`getWindowlessFrameRate` (JNI) : le plafond de 30 images par
-  seconde des pages était le défaut de CEF, jamais modifié par java-cef.
-- **Natifs** : compilés par la CI du fork (Release GitHub, un asset par plateforme, tag = commit ; copie sur
-  `maven.eriniumlab.com`). Le mod les télécharge (`download-mirror`) ; `skip-download=true` coupe tout réseau (essais).
+  seconde des pages était le défaut de CEF, jamais modifié par java-cef. Il ajoute aussi `sendExternalBeginFrame` et
+  `setExternalBeginFrameForNewBrowsers` (pilotage externe des images, utilisé par le mode 120).
+- **Natifs** : compilés par la CI du fork (Release GitHub, un asset par plateforme, tag `natifs-<commit du fork>` : GitHub refuse un
+  tag de 40 caractères hexadécimaux ; pas de copie Maven, un envoi de plus de 100 Mo y échoue en 413). Le mod les télécharge
+  (`download-mirror`) ; `skip-download=true` coupe tout réseau (essais). Installation tout ou rien : le SHA-256 réel de
+  l'archive est comparé à la somme publiée, la somme n'est enregistrée qu'après une extraction réussie, et sans réseau des
+  natifs déjà installés servent quand même (`MCEFDownloader.nativesInstalled`). Toute erreur du fil d'installation déclare
+  MCEF en échec au lieu de laisser le jeu sur l'écran de téléchargement.
 - **Cadence** : `GuiFrameRate` (30, 60 ou 120, défaut 60), clé `gui-frame-rate` de `config/mcef/mcef.properties`,
   `MCEF.setGuiFrameRate(...)` à chaud pour 30 et 60. **Le 120** passe par le pilotage externe des images (le jeu demande une
   image à Chromium à chaque 1/120 s, `ExternalFramePacer` + `CefRenderUpdateMixin`) et la composition logicielle de Chromium
