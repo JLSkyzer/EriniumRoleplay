@@ -19,14 +19,17 @@ Le 120 est donc un **bonus à tenter**, pas une exigence.
   le jeu (`SendExternalBeginFrame`), **non vérifié** sur CEF 116 (les en-têtes CEF ne sont pas dans le dépôt, ils arrivent au configure).
 - MCEF n'avance la boucle de messages de Chromium qu'**une fois par image du jeu** (`CefRenderUpdateMixin` → `N_DoMessageLoopWork`
   au début de `GameRenderer.render`). Conséquence : la cadence effective de la page est **au plus celle du jeu** (≈ min(réglage, fps du jeu)).
-- `MCEFRenderer.onPaint` recopie l'image entière dans la texture (`glTexImage2D`) à chaque peinture. Coût à mesurer à 60.
+- **Correction (relecture du code, 2026-12-12)** : `MCEFBrowser.onPaint` ne recopie l'image entière (`glTexImage2D`) qu'au redimensionnement ;
+  sinon il n'envoie que les **zones modifiées** (`glTexSubImage2D`, `dirtyRects`). L'optimisation de l'envoi à la texture existe donc déjà ;
+  on ne la retouche que si la mesure à 60 montre un coût.
 - Ajouter une méthode native à java-cef suit un patron simple (lu dans `CefBrowser_N.cpp`) : déclaration dans `CefBrowser_N.java`
   (`private final native void N_…`), implémentation `Java_org_cef_browser_CefBrowser_1N_N_1…` avec `JNI_GET_BROWSER_OR_RETURN`,
   prototype dans `CefBrowser_N.h` (fichier « généré » mais édité à la main), et ajout éventuel à l'interface `CefBrowser`.
 - Le workflow CI de java-cef (`.github/workflows/build-jcef.yml`) compile linux/windows/macos × amd64/arm64 par CMake + Ninja, mais **publie
   vers un bucket S3 privé** (secrets) et non en artefacts GitHub : un fork doit avoir **son propre workflow de publication**.
 - Poste de Killian : Visual Studio Build Tools (MSVC 14.51, SDK 10.0.26100), CMake et Ninja livrés avec Build Tools sont présents ;
-  **Python réel absent** (seul le raccourci du Microsoft Store), Ant absent. `gh` est connecté (compte `JLSkyzer`). Le projet n'a aucun remote.
+  **Python 3.14.7 présent** (`C:\Users\killi\AppData\Local\Python\bin\python.exe`, dans le PATH ; le Bash de l'outil tombe d'abord sur le raccourci
+  du Store, d'où une première erreur d'inventaire corrigée), Ant absent. `gh` est connecté (compte `JLSkyzer`). Le projet n'a aucun remote.
 
 ## 3. Objectifs, non-objectifs, anti-objectifs
 
@@ -93,17 +96,15 @@ Toute modification de `toreworkandaddtothemod/` demande l'accord de Killian (ce 
 
 Le 120 peut être impossible avec Chromium 116. La cadence réelle dépend du fps du jeu (§2). Les natifs dépendent du miroir
 `mcef-download.cinemamod.com` pour télécharger la distribution CEF à la configuration (à copier chez nous si on veut être indépendant).
-Python réel requis par CMake de java-cef : à installer (action sur le poste de Killian). Un fork qui pousse sur `master` déclenche le workflow
+CMake de java-cef exige un Python (présent sur le poste). Un fork qui pousse sur `master` déclenche le workflow
 d'origine, qui échoue sans les secrets S3 : on le remplace.
 
-## 10. À trancher par Killian (bloque une partie du plan)
+## 10. Questions tranchées par Killian (2026-12-12)
 
-- **Dépôts GitHub** : propriétaire et nom du fork de java-cef (compte `JLSkyzer` ? organisation Erinium ?), **public ou privé**. Un dépôt privé
-  empêche le launcher et MCEF de télécharger les assets sans jeton ; la LGPL impose de publier les sources modifiées dès qu'on distribue.
-  Sans réponse : on avance sur des copies locales (étapes 0, 2, 3) et la CI/publication (étape 1) attend.
-- **Python réel** : CMake de java-cef en exige un pour compiler en local. Le poste n'a que le gestionnaire Python du Store, aucun interpréteur installé.
-  Il faut l'accord de Killian pour en installer un (soit installation normale, soit version portable dans un dossier de travail du projet).
-  Sans accord : l'essai jetable (étape 0) passe par la CI GitHub, donc dépend de la réponse précédente.
+- **Dépôt GitHub** : **public, sur le compte `JLSkyzer`**. Créé : `https://github.com/JLSkyzer/erinium-java-cef` (fork de `CinemaMod/java-cef`),
+  cloné dans `D:\Mods Minecraft\erinium-java-cef`, branche de travail `erinium/2.1.6` posée sur le commit `a78e832` (celui de MCEF 2.1.6 ;
+  la branche `master` du dépôt a avancé depuis).
+- **Python** : aucune installation nécessaire (voir §2) ; Killian avait raison de s'en étonner.
 
 ## 11. Laissé au constructeur
 
