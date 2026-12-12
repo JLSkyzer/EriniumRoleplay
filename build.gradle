@@ -187,6 +187,7 @@ dependencies {
 
     // Tests unitaires (logique pure, sans classe de Minecraft chargee).
     testImplementation sourceSets.devcontent.output
+    testImplementation sourceSets.worldguard.output
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
