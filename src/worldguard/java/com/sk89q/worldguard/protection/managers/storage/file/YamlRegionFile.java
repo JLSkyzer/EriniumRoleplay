@@ -19,6 +19,8 @@
 
 package com.sk89q.worldguard.protection.managers.storage.file;
 
+import org.yaml.snakeyaml.error.YAMLException;
+import java.nio.file.Files;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.sk89q.util.yaml.YAMLFormat;
@@ -44,7 +46,6 @@ import org.yaml.snakeyaml.DumperOptions.FlowStyle;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
-import org.yaml.snakeyaml.parser.ParserException;
 import org.yaml.snakeyaml.representer.Representer;
 
 import java.io.File;
@@ -121,14 +122,22 @@ public class YamlRegionFile implements RegionDatabase {
             config.load();
         } catch (FileNotFoundException | NoSuchFileException e) {
             return new HashSet<>(loaded.values());
-        } catch (IOException | ParserException e) {
+        } catch (IOException | YAMLException e) {
             throw new StorageException("Failed to load region data from '" + file + "'", e);
         }
 
+        // Erinium : un fichier retouche de travers ne doit ni planter le serveur ni passer pour un monde sans region.
+        Object table = config.getProperty("regions");
         Map<String, YAMLNode> regionData = config.getNodes("regions");
 
-        if (regionData == null) {
+        if (!(table instanceof Map)) {
+            if (hasContent()) {
+                throw new StorageException("No 'regions' table in '" + file + "'");
+            }
             return Collections.emptySet(); // No regions are even configured
+        }
+        if (regionData == null || regionData.size() != ((Map<?, ?>) table).size()) {
+            throw new StorageException("A region of '" + file + "' is not a table");
         }
 
         Map<ProtectedRegion, String> parentSets = new LinkedHashMap<>();
@@ -142,9 +151,7 @@ public class YamlRegionFile implements RegionDatabase {
 
             try {
                 if (type == null) {
-                    log.warning("Undefined region type for region '" + id + "'!\n" +
-                            "Here is what the region data looks like:\n\n" + toYamlOutput(entry.getValue().getMap()) + "\n");
-                    continue;
+                    throw new StorageException("Undefined region type for region '" + id + "' in '" + file + "'");
                 } else if (type.equals("cuboid")) {
                     Vector3 pt1 = checkNotNull(node.getVector("min"));
                     Vector3 pt2 = checkNotNull(node.getVector("max"));
@@ -159,9 +166,7 @@ public class YamlRegionFile implements RegionDatabase {
                 } else if (type.equals("global")) {
                     region = new GlobalProtectedRegion(id);
                 } else {
-                    log.warning("Unknown region type for region '" + id + "'!\n" +
-                            "Here is what the region data looks like:\n\n" + toYamlOutput(entry.getValue().getMap()) + "\n");
-                    continue;
+                    throw new StorageException("Unknown region type for region '" + id + "' in '" + file + "'");
                 }
 
                 Integer priority = checkNotNull(node.getInt("priority"));
@@ -176,11 +181,10 @@ public class YamlRegionFile implements RegionDatabase {
                 if (parentId != null) {
                     parentSets.put(region, parentId);
                 }
-            } catch (NullPointerException e) {
-                log.log(Level.WARNING,
-                        "Unexpected NullPointerException encountered during parsing for the region '" + id + "'!\n" +
-                                "Here is what the region data looks like:\n\n" + toYamlOutput(entry.getValue().getMap()) +
-                                "\n\nNote: This region will disappear as a result!", e);
+            } catch (RuntimeException e) {
+                // Erinium : ignorer la region la ferait effacer a la sauvegarde suivante.
+                throw new StorageException("Failed to read region '" + id + "' in '" + file + "':\n"
+                        + toYamlOutput(entry.getValue().getMap()), e);
             }
         }
 
@@ -188,6 +192,17 @@ public class YamlRegionFile implements RegionDatabase {
         RegionDatabaseUtils.relinkParents(loaded, parentSets);
 
         return new HashSet<>(loaded.values());
+    }
+
+    /** Autre chose que des lignes vides et des commentaires. */
+    private boolean hasContent() throws StorageException {
+        try {
+            return Files.readAllLines(file.toPath()).stream()
+                    .map(String::strip)
+                    .anyMatch(line -> !line.isEmpty() && !line.startsWith("#"));
+        } catch (IOException e) {
+            throw new StorageException("Failed to load region data from '" + file + "'", e);
+        }
     }
 
     @Override

@@ -87,7 +87,7 @@ public final class BuildProtectionHandler {
         }
         boolean allowed = event.getEntity() instanceof ServerPlayer player
                 ? ProtectionGuard.canBuild(player, level, event.getPos(), null, Flags.BLOCK_BREAK, Flags.TRAMPLE_BLOCKS)
-                : ProtectionGuard.allows(level, event.getPos(), null, Flags.TRAMPLE_BLOCKS);
+                : !ProtectionGuard.denies(level, event.getPos(), Flags.TRAMPLE_BLOCKS);
         if (!allowed) {
             event.setCanceled(true);
         }

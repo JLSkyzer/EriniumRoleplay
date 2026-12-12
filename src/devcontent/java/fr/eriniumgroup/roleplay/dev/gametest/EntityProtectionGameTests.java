@@ -1,5 +1,8 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
+import net.minecraft.world.entity.animal.horse.Donkey;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.LivingEntity;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import net.minecraft.core.BlockPos;
@@ -78,6 +81,51 @@ public final class EntityProtectionGameTests {
             DamageSource fromInside = helper.getLevel().damageSources().arrow(arrow, victim);
             helper.assertTrue(!ForgeHooks.onPlayerAttack(shooter, fromInside, 4), "fleche partie de la zone");
         }
+        helper.succeed();
+    }
+
+    /** Le familier d'un joueur est ce joueur : pvp deny vaut aussi pour ses morsures. */
+    @GameTest(template = TEMPLATE)
+    public static void petObeysPvpDeny(GameTestHelper helper) {
+        FakePlayer master = player(helper, "F_Maitre", ABOVE);
+        FakePlayer victim = player(helper, "F_Mordu", ABOVE);
+        // Les joueurs fictifs ne sont pas dans la liste du niveau : le proprietaire est donne directement.
+        Wolf wolf = new Wolf(EntityType.WOLF, helper.getLevel()) {
+            @Override
+            public LivingEntity getOwner() {
+                return master;
+            }
+        };
+        wolf.setTame(true);
+        DamageSource bite = helper.getLevel().damageSources().mobAttack(wolf);
+        try (RegionFixture fixture = RegionFixture.define(helper, "f_loup", MIN, MAX)) {
+            fixture.region().getMembers().addPlayer(master.getUUID());
+            fixture.region().getMembers().addPlayer(victim.getUUID());
+            helper.assertTrue(ForgeHooks.onPlayerAttack(victim, bite, 4), "morsure refusee sans flag");
+            fixture.region().setFlag(Flags.PVP, StateFlag.State.DENY);
+            helper.assertTrue(!ForgeHooks.onPlayerAttack(victim, bite, 4), "morsure malgre pvp deny");
+        }
+        helper.succeed();
+    }
+
+    /** Accroupi sur un animal apprivoise : c'est son coffre qu'on ouvre. */
+    @GameTest(template = TEMPLATE)
+    public static void strangerCannotLootTamedDonkey(GameTestHelper helper) {
+        helper.setBlock(FLOOR, Blocks.STONE);
+        Donkey donkey = helper.spawnWithNoFreeWill(EntityType.DONKEY, ABOVE);
+        donkey.setTamed(true);
+        FakePlayer stranger = player(helper, "F_Voleur", ABOVE);
+        try (RegionFixture fixture = RegionFixture.define(helper, "f_ane", MIN, MAX)) {
+            helper.assertTrue(ForgeHooks.onInteractEntity(stranger, donkey, InteractionHand.MAIN_HAND) != null,
+                    "clic sur l'animal d'autrui permis");
+            fixture.region().setFlag(Flags.RIDE, StateFlag.State.ALLOW);
+            helper.assertTrue(ForgeHooks.onInteractEntity(stranger, donkey, InteractionHand.MAIN_HAND) == null,
+                    "monter refuse malgre ride allow");
+            stranger.setShiftKeyDown(true);
+            helper.assertTrue(ForgeHooks.onInteractEntity(stranger, donkey, InteractionHand.MAIN_HAND) != null,
+                    "coffre de l'animal ouvert");
+        }
+        donkey.discard();
         helper.succeed();
     }
 

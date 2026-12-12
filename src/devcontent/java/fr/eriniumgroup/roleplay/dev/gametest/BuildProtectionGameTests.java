@@ -1,5 +1,8 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.EntityType;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.managers.RegionManager;
@@ -65,6 +68,34 @@ public final class BuildProtectionGameTests {
         try (RegionFixture ignored = RegionFixture.define(helper, "t6_dehors", MIN, new BlockPos(1, 4, 4))) {
             stranger.gameMode.destroyBlock(helper.absolutePos(outside));
             helper.assertBlockPresent(Blocks.AIR, outside);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void operatorBuildsInOthersRegion(GameTestHelper helper) {
+        helper.setBlock(FLOOR, Blocks.STONE);
+        FakePlayer operator = GameTestPlayers.admin(helper, "F_Operateur");
+        operator.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        try (RegionFixture ignored = RegionFixture.define(helper, "f_operateur", MIN, MAX)) {
+            operator.gameMode.destroyBlock(helper.absolutePos(FLOOR));
+            helper.assertBlockPresent(Blocks.AIR, FLOOR);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void mobTramplesWhereNoFlagForbidsIt(GameTestHelper helper) {
+        Pig pig = EntityType.PIG.create(helper.getLevel());
+        // Deux cases : la reponse d'une case est gardee deux ticks, comme dans le plugin.
+        BlockPos free = helper.absolutePos(new BlockPos(3, 1, 2));
+        BlockPos kept = helper.absolutePos(new BlockPos(0, 1, 2));
+        try (RegionFixture fixture = RegionFixture.define(helper, "f_labour", MIN, new BlockPos(1, 4, 4))) {
+            fixture.region().setFlag(Flags.TRAMPLE_BLOCKS, StateFlag.State.DENY);
+            helper.assertTrue(ForgeHooks.onFarmlandTrample(helper.getLevel(), free, Blocks.DIRT.defaultBlockState(), 10, pig),
+                    "pietinement refuse hors de toute region");
+            helper.assertTrue(!ForgeHooks.onFarmlandTrample(helper.getLevel(), kept, Blocks.DIRT.defaultBlockState(), 10, pig),
+                    "pietinement permis malgre deny");
         }
         helper.succeed();
     }

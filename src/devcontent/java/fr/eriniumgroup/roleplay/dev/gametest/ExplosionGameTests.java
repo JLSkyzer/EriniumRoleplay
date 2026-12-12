@@ -1,5 +1,7 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraft.world.entity.LivingEntity;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.managers.RegionManager;
@@ -105,6 +107,72 @@ public final class ExplosionGameTests {
             pig.discard();
         }
         helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void creeperFromOutsideDoesNotBreakRegion(GameTestHelper helper) {
+        BlockPos outside = new BlockPos(3, 1, 2);
+        helper.setBlock(FLOOR, Blocks.DIRT);
+        helper.setBlock(outside, Blocks.DIRT);
+        Creeper creeper = EntityType.CREEPER.create(helper.getLevel());
+        creeper.moveTo(helper.absoluteVec(new Vec3(3.5, 2.2, 2.5)));
+        try (RegionFixture ignored = RegionFixture.define(helper, "f_creeper", MIN, new BlockPos(2, 4, 4))) {
+            explode(helper, creeper, new Vec3(3.0, 2.2, 2.5));
+            helper.assertBlockPresent(Blocks.DIRT, FLOOR);
+            helper.assertBlockPresent(Blocks.AIR, outside);
+        }
+        helper.succeed();
+    }
+
+    /** Lit, ancre : aucune entite, le centre de l'explosion dit d'ou elle part. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void explosionFromOutsideSparesRegionContent(GameTestHelper helper) {
+        BlockPos outside = new BlockPos(3, 1, 2);
+        helper.setBlock(FLOOR, Blocks.DIRT);
+        helper.setBlock(outside, Blocks.DIRT);
+        ItemFrame frame = new ItemFrame(helper.getLevel(), helper.absolutePos(FLOOR.above()), Direction.UP);
+        helper.getLevel().addFreshEntity(frame);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 2, 2));
+        float health = pig.getHealth();
+        try (RegionFixture ignored = RegionFixture.define(helper, "f_dehors", MIN, new BlockPos(2, 4, 4))) {
+            explode(helper, null, new Vec3(3.0, 2.2, 2.5));
+            helper.assertBlockPresent(Blocks.DIRT, FLOOR);
+            helper.assertBlockPresent(Blocks.AIR, outside);
+            helper.assertTrue(frame.isAlive(), "cadre detruit");
+            helper.assertTrue(pig.getHealth() == health, "animal blesse : " + pig.getHealth());
+        }
+        frame.discard();
+        pig.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void tntExplodesWhereNoFlagForbidsIt(GameTestHelper helper) {
+        helper.setBlock(FLOOR, Blocks.DIRT);
+        explode(helper, tnt(helper, null), CENTER);
+        helper.assertBlockPresent(Blocks.AIR, FLOOR);
+        helper.succeed();
+    }
+
+    /** La TNT d'un joueur suit ses droits, pas l'endroit ou elle explose. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void playerTntObeysMembership(GameTestHelper helper) {
+        helper.setBlock(FLOOR, Blocks.DIRT);
+        FakePlayer stranger = GameTestPlayers.stranger(helper, "F_TntEtranger");
+        FakePlayer member = GameTestPlayers.stranger(helper, "F_TntMembre");
+        try (RegionFixture fixture = RegionFixture.define(helper, "f_tnt", MIN, MAX)) {
+            fixture.region().getMembers().addPlayer(member.getUUID());
+            explode(helper, tnt(helper, stranger), CENTER);
+            helper.assertBlockPresent(Blocks.DIRT, FLOOR);
+            explode(helper, tnt(helper, member), CENTER);
+            helper.assertBlockPresent(Blocks.AIR, FLOOR);
+        }
+        helper.succeed();
+    }
+
+    private static PrimedTnt tnt(GameTestHelper helper, @Nullable LivingEntity owner) {
+        Vec3 center = helper.absoluteVec(CENTER);
+        return new PrimedTnt(helper.getLevel(), center.x, center.y, center.z, owner);
     }
 
     // Lot a part : un flag global vaut pour tous les essais en cours.

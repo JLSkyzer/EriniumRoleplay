@@ -69,6 +69,15 @@ public final class ProtectionGuard {
         return query().testState(location(ForgeWorlds.world(level), pos), local, flags);
     }
 
+    /** Le flag est refuse ici ; un flag sans valeur ne refuse rien (tnt, block-trampling). */
+    public static boolean denies(ServerLevel level, BlockPos pos, StateFlag flag) {
+        if (!ProtectionFeature.isRunning()) {
+            return false;
+        }
+        return query().queryState(location(ForgeWorlds.world(level), pos), (RegionAssociable) null, flag)
+                == StateFlag.State.DENY;
+    }
+
     /** Comme le plugin : le combat entre joueurs se juge aux deux endroits, et les operateurs n'y echappent pas. */
     public static boolean canPvp(ServerPlayer attacker, ServerPlayer victim, ServerLevel level) {
         if (!ProtectionFeature.isRunning()) {

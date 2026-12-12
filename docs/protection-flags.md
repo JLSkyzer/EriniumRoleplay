@@ -120,3 +120,7 @@ Aucun mixin n'est utilisé à ce stade : tout passe par les événements Forge.
 - Les poses faites par une entité qui n'est pas un joueur (bonhomme de neige, enderman) ne sont pas encore contrôlées.
 - Les dégâts d'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.
 - Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.
+- Une explosion **partie de l'intérieur** d'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l'interdire aussi.
+- Un distributeur braqué vers une région (seau de lave, briquet, boule de feu) et l'eau, la lave ou le feu venus de dehors ne sont pas encore arrêtés (second plan).
+- Avec `ride allow`, un étranger en selle ou en bateau à coffre ouvre le coffre par la touche d'inventaire.
+- Pas encore contrôlés : tailler une citrouille, brosser un bloc suspect, entonnoir placé sous un coffre hors de la région.

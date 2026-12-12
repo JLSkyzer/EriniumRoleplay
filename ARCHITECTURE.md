@@ -223,6 +223,9 @@ protection/
   (flags seuls), `canPvp` (les opérateurs n'y échappent pas), `allowsFrom` (geste d'une machine depuis sa zone).
 - Une région vaut pour **une dimension** : WorldEdit Forge donne le même nom à toutes, la clé passe par `WorldKeys`.
 - Les joueurs fictifs (machines) sont soumis aux régions (`regions.fake-player-build-override: false`, contrairement au plugin).
+- Une explosion est jugée comme une construction (droits du joueur qui l'a provoquée, sinon zone d'où elle part), les
+  flags d'explosion l'interdisant en plus. Un `regions.yml` illisible fait refuser tout geste dans ce monde (sauf aux
+  opérateurs) et n'est jamais réécrit.
 - Droits : `worldguard.*` et opérateur de niveau 2 en attendant `erinium_rank_renewed` (une seule classe : `Permissions`).
 - Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire (partie 2) : environnement,
   entrées et sorties, météo, chat ; puis sélection visuelle (CUI) et page MCEF de gestion.

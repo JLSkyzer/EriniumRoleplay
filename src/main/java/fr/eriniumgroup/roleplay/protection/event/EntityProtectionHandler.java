@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.protection.event;
 
+import net.minecraft.world.entity.OwnableEntity;
 import com.sk89q.worldguard.protection.flags.Flags;
 import fr.eriniumgroup.roleplay.protection.logic.ProtectionGuard;
 import net.minecraft.core.BlockPos;
@@ -11,7 +12,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ambient.AmbientCreature;
 import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -61,6 +61,10 @@ public final class EntityProtectionHandler {
     public static void onLivingAttack(LivingAttackEvent event) {
         LivingEntity target = event.getEntity();
         Entity attacker = event.getSource().getEntity();
+        // Le familier d'un joueur present agit en son nom.
+        if (attacker instanceof OwnableEntity pet && pet.getOwner() instanceof ServerPlayer master) {
+            attacker = master;
+        }
         if (attacker == null || attacker == target || !(target.level() instanceof ServerLevel level)) {
             return;
         }
@@ -69,7 +73,6 @@ public final class EntityProtectionHandler {
                 event.setCanceled(true);
             }
         } else if (target instanceof ServerPlayer victim && attacker instanceof LivingEntity
-                && !(attacker instanceof TamableAnimal)
                 && !ProtectionGuard.allows(level, victim.blockPosition(), victim, Flags.MOB_DAMAGE)) {
             event.setCanceled(true);
         }
@@ -162,13 +165,23 @@ public final class EntityProtectionHandler {
             return ProtectionGuard.canBuild(player, level, pos, "open that", Flags.CHEST_ACCESS);
         }
         ItemStack held = player.getItemInHand(hand);
+        if (target instanceof AbstractHorse horse) {
+            // Accroupi sur un animal apprivoise, le clic ouvre son inventaire.
+            if (horse.isTamed() && player.isSecondaryUseActive()) {
+                return ProtectionGuard.canBuild(player, level, pos, "open that", Flags.CHEST_ACCESS);
+            }
+            // Le reste (monter, nourrir, seller) demande le droit de monter ; la laisse reste une construction.
+            return held.is(Items.LEAD)
+                    ? ProtectionGuard.canBuild(player, level, pos, "use that")
+                    : ProtectionGuard.canBuild(player, level, pos, "ride that", Flags.RIDE, Flags.INTERACT);
+        }
         if (target instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
             return ProtectionGuard.canBuild(player, level, pos, "change that", Flags.ITEM_FRAME_ROTATE);
         }
         if (isDecoration(target)) {
             return ProtectionGuard.canBuild(player, level, pos, "change that");
         }
-        if (target instanceof Boat || target instanceof AbstractMinecart || target instanceof AbstractHorse) {
+        if (target instanceof Boat || target instanceof AbstractMinecart) {
             // Monter est juge par onMount ; attacher une laisse reste une construction.
             return !held.is(Items.LEAD) || ProtectionGuard.canBuild(player, level, pos, "use that");
         }

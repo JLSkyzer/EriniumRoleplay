@@ -22,3 +22,5 @@ Fichiers retouches (et pourquoi) :
 - YamlRegionFile.java : ecrit "format-version: 1" en tete de regions.yml.
 - Avis des flags sans effet (WorldGuardPlatform.getFlagNotice, commands/region/RegionCommands) : /rg flag le dit au
   moment de la pose.
+- YamlRegionFile.loadAll : toute faute de syntaxe (YAMLException), l'absence de table 'regions' dans un fichier non vide
+  ou une region illisible font echouer le chargement. En amont : plantage, monde vide ou region effacee en silence.

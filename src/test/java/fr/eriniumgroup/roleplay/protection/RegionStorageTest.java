@@ -1,5 +1,7 @@
 package fr.eriniumgroup.roleplay.protection;
 
+import java.util.stream.Stream;
+import com.sk89q.worldguard.protection.managers.storage.StorageException;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.flags.Flags;
@@ -18,7 +20,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -78,5 +82,35 @@ class RegionStorageTest {
         }
 
         assertEquals(broken, Files.readString(file, StandardCharsets.UTF_8));
+    }
+
+    /** Fautes de frappe d'un fichier retouche a la main : un echec franc, jamais un plantage ni un monde vide. */
+    @Test
+    void handEditingMistakesFailTheLoad() throws IOException {
+        Path file = dir.resolve("world").resolve("regions.yml");
+        Files.createDirectories(file.getParent());
+        assertAll(Stream.of(
+                "regions:\n\tspawn: {}\n",
+                "regions:\n    spawn: {type: \"cuboid}\n",
+                "regions\n    spawn: 1\n",
+                "spawn:\n    type: cuboid\n",
+                "n'importe quoi\n",
+                "regions:\n    spawn: {type: cuboid, priority: 0}\n",
+                "regions:\n    spawn: {type: cubo, priority: 0}\n"
+        ).map(broken -> () -> {
+            Files.writeString(file, broken, StandardCharsets.UTF_8);
+            assertThrows(StorageException.class,
+                    () -> database().loadAll(WorldGuard.getInstance().getFlagRegistry()), broken);
+        }));
+    }
+
+    @Test
+    void emptyFilesLoadNoRegion() throws Exception {
+        Path file = dir.resolve("world").resolve("regions.yml");
+        Files.createDirectories(file.getParent());
+        for (String empty : new String[] {"", "# rien\n", "regions: {}\n", "format-version: 1\nregions: {}\n"}) {
+            Files.writeString(file, empty, StandardCharsets.UTF_8);
+            assertTrue(database().loadAll(WorldGuard.getInstance().getFlagRegistry()).isEmpty(), empty);
+        }
     }
 }
