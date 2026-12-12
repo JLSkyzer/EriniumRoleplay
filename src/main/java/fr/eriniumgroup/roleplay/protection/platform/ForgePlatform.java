@@ -21,6 +21,9 @@ import com.sk89q.worldguard.session.SessionManager;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeProfileService;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import net.minecraft.server.MinecraftServer;
+import java.util.List;
+import java.util.ArrayList;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.versions.forge.ForgeVersion;
@@ -44,7 +47,7 @@ public final class ForgePlatform implements WorldGuardPlatform {
         this.server = server;
         this.directory = server.getWorldPath(LevelResource.ROOT).resolve("erinium_roleplay").resolve("worldguard");
         this.configuration = new ForgeConfigurationManager(server, directory);
-        this.regions = new ForgeRegionContainer(server);
+        this.regions = new ForgeRegionContainer();
         this.matcher = new ForgeStringMatcher(server);
         this.profiles = new ForgeProfileService(
                 // Nom du fichier : net.minecraft.server.Services.USERID_CACHE_FILE, qui est prive.
@@ -182,6 +185,15 @@ public final class ForgePlatform implements WorldGuardPlatform {
 
     public ForgeProfileService profiles() {
         return profiles;
+    }
+
+    @Override
+    public List<World> getWorlds() {
+        List<World> worlds = new ArrayList<>();
+        for (ServerLevel level : server.getAllLevels()) {
+            worlds.add(ForgeWorlds.world(level));
+        }
+        return worlds;
     }
 
     @Override

@@ -19,6 +19,8 @@ Fichiers retouches (et pourquoi) :
   dimensions. Tous les world.getName() du coeur passent par cette cle (commands/region/*, RegionPermissionModel,
   LocationFlag, WorldHeightMigration, RegionContainer, AbstractSessionManager). Un appel repris de l'amont plus tard
   doit suivre la meme regle.
+- WorldGuardPlatform.getWorlds : remplace partout la liste des mondes de la plateforme de WorldEdit, qui echoue sur un
+  serveur dedie (RegionCommands, ToggleCommands, WorldGuardCommands, RegionContainer, ConfigReport).
 - YamlRegionFile.java : ecrit "format-version: 1" en tete de regions.yml.
 - Avis des flags sans effet (WorldGuardPlatform.getFlagNotice, commands/region/RegionCommands) : /rg flag le dit au
   moment de la pose.

@@ -78,6 +78,20 @@ public final class RegionCommandGameTests {
         });
     }
 
+    /**
+     * Les commandes qui portent sur tous les mondes. Sur un serveur dedie, la liste des mondes de WorldEdit plante
+     * (d'ou WorldGuardPlatform.getWorlds) ; le serveur de GameTests ne le reproduit pas, il la recoit bien.
+     */
+    @GameTest(template = TEMPLATE, batch = "regions_global")
+    public static void allWorldsCommandsSucceed(GameTestHelper helper) {
+        GameTestPlayers.Recorder admin = GameTestPlayers.admin(helper, "T11Mondes");
+        for (String command : new String[] {"rg save", "rg load"}) {
+            helper.assertTrue(GameTestPlayers.command(admin, command) == 1,
+                    "/" + command + " refuse : " + admin.lastMessage(""));
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = TEMPLATE)
     public static void priorityFlagAndOwnerAreApplied(GameTestHelper helper) {
         FakePlayer admin = GameTestPlayers.admin(helper, "T5Regle");

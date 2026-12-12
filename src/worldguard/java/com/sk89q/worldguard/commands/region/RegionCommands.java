@@ -30,7 +30,6 @@ import com.sk89q.minecraft.util.commands.CommandPermissionsException;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.command.util.AsyncCommandBuilder;
 import com.sk89q.worldedit.extension.platform.Actor;
-import com.sk89q.worldedit.extension.platform.Capability;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.util.formatting.component.ErrorFormat;
@@ -893,7 +892,7 @@ public final class RegionCommands extends RegionCommandsBase {
             // Load regions for all worlds
             List<RegionManager> managers = new ArrayList<>();
 
-            for (World w : WorldEdit.getInstance().getPlatformManager().queryCapability(Capability.GAME_HOOKS).getWorlds()) {
+            for (World w : WorldGuard.getInstance().getPlatform().getWorlds()) {
                 RegionManager manager = WorldGuard.getInstance().getPlatform().getRegionContainer().get(w);
                 if (manager != null) {
                     managers.add(manager);
@@ -954,7 +953,7 @@ public final class RegionCommands extends RegionCommandsBase {
             List<RegionManager> managers = new ArrayList<>();
 
             final RegionContainer regionContainer = worldGuard.getPlatform().getRegionContainer();
-            for (World w : WorldEdit.getInstance().getPlatformManager().queryCapability(Capability.GAME_HOOKS).getWorlds()) {
+            for (World w : WorldGuard.getInstance().getPlatform().getWorlds()) {
                 RegionManager manager = regionContainer.get(w);
                 if (manager != null) {
                     managers.add(manager);

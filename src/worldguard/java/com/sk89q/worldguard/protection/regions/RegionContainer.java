@@ -21,8 +21,6 @@ package com.sk89q.worldguard.protection.regions;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
-import com.sk89q.worldedit.WorldEdit;
-import com.sk89q.worldedit.extension.platform.Capability;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.config.ConfigurationManager;
@@ -171,7 +169,7 @@ public abstract class RegionContainer {
     protected void loadWorlds() {
         WorldGuard.logger.info("Loading region data...");
         synchronized (lock) {
-            for (World world : WorldEdit.getInstance().getPlatformManager().queryCapability(Capability.GAME_HOOKS).getWorlds()) {
+            for (World world : WorldGuard.getInstance().getPlatform().getWorlds()) {
                 load(world);
             }
         }

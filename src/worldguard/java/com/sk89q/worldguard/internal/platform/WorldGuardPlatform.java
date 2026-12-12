@@ -179,6 +179,12 @@ public interface WorldGuardPlatform {
     }
 
     /**
+     * Les mondes charges. La plateforme Forge de WorldEdit 7.2.15 ne sait pas les donner sur un serveur dedie : elle
+     * est creee avant le serveur, et son getWorlds() echoue toujours.
+     */
+    java.util.List<World> getWorlds();
+
+    /**
      * Ce qu'il faut ajouter au message de pose d'un flag qui n'agit pas sur cette plateforme, ou une chaine vide.
      */
     default String getFlagNotice(com.sk89q.worldguard.protection.flags.Flag<?> flag) {

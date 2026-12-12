@@ -5,7 +5,6 @@ import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.RegionContainer;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -17,22 +16,7 @@ public final class ForgeRegionContainer extends RegionContainer {
     /** En ticks serveur, comme le plugin. */
     private static final int CACHE_INVALIDATION_INTERVAL = 2;
 
-    private final MinecraftServer server;
     private int ticks;
-
-    public ForgeRegionContainer(MinecraftServer server) {
-        this.server = server;
-    }
-
-    @Override
-    protected void loadWorlds() {
-        // Les mondes sont lus sur le serveur : au demarrage, WorldEdit n'a pas forcement encore publie les siens.
-        synchronized (lock) {
-            for (ServerLevel level : server.getAllLevels()) {
-                load(ForgeWorlds.world(level));
-            }
-        }
-    }
 
     @Override
     protected RegionManager load(World world) {

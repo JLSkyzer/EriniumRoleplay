@@ -19,8 +19,6 @@
 
 package com.sk89q.worldguard.util.report;
 
-import com.sk89q.worldedit.WorldEdit;
-import com.sk89q.worldedit.extension.platform.Capability;
 import com.sk89q.worldedit.util.report.DataReport;
 import com.sk89q.worldedit.util.report.HierarchyObjectReport;
 import com.sk89q.worldedit.world.World;
@@ -36,7 +34,7 @@ public class ConfigReport extends DataReport {
     public ConfigReport() {
         super("WorldGuard Configuration");
 
-        List<? extends World> worlds = WorldEdit.getInstance().getPlatformManager().queryCapability(Capability.GAME_HOOKS).getWorlds();
+        List<? extends World> worlds = WorldGuard.getInstance().getPlatform().getWorlds();
 
         append("Configuration", new HierarchyObjectReport("Configuration", WorldGuard.getInstance().getPlatform().getGlobalStateManager()));
 
