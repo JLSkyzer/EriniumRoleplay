@@ -1,0 +1,8 @@
+WorldGuard (LGPL-3, voir LICENSE.txt) - coeur "worldguard-core" repris dans le mod.
+
+Version amont : 7.0.22-SNAPSHOT (branche 7.0.x, dossier toreworkandaddtothemod/WorldGuard-version-7.0.x).
+Import : tools/Importer-WorldGuard.ps1. Les paquets com.sk89q.worldguard.* sont inchanges.
+
+Non repris : blacklist/, chest/, protection/managers/storage/sql/.
+
+Fichiers retouches (et pourquoi) :
