@@ -13,6 +13,8 @@ Mis à jour : 2026-12-12
 ## En cours : mission 1 — refaire l'API MCEF (GUI à 30 / 60 / 120 fps au choix du client)
 Décision de Killian (2026-12-12) : tous les GUI du mod seront des GUI MCEF (exceptions possibles si trop pénibles) ;
 launcher propre, seul accès, multiplateforme via GitHub CI (force Chromium) ; tests en jeu et serveur en autonomie.
+**Précision de Killian (2026-12-12) : le launcher n'est PAS une prochaine étape — il vient dans les toutes dernières étapes du projet,
+quand le mod existera. Ne pas le démarrer ni le proposer avant.**
 Plan : `docs/superpowers/plans/2026-12-12-mcef-fps.md` ; registre d'exécution : `.superpowers/sdd/2026-12-12-mcef-fps/progress.md`.
 Porte décidée par Killian : si le 60 n'est pas tenu, on continue en autonomie jusqu'à le mesurer (CEF plus récent en dernier recours).
 
@@ -46,3 +48,9 @@ plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF touj
 - [ ] Décider de l'intégration de WorldEdit (`sourcemodforintegration/`) et de la refonte de WorldGuard (`toreworkandaddtothemod/`), licences comprises
 - [ ] Définir les premières fonctionnalités (voir `ARCHITECTURE.md` §4 pour le gabarit)
 - [ ] Configurer un dépôt distant (aucun remote aujourd'hui)
+
+## Protection des zones (WorldGuard pour Forge) — plan écrit, pas encore exécuté
+Design approuvé par Killian (2026-12-12) : `docs/superpowers/specs/2026-12-12-protection-regions-design.md`.
+Plan de la partie 1 (socle + construction, interaction, explosions, combat) :
+`docs/superpowers/plans/2026-12-12-protection-regions-socle.md`. Partie 2 (environnement, entrées/sorties) à planifier ensuite.
+Puis chantier 2 (CUI) et chantier 3 (page MCEF de gestion des régions).
