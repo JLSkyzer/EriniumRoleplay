@@ -4,6 +4,7 @@ import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import fr.eriniumgroup.roleplay.protection.command.RegionCommandBridge;
+import fr.eriniumgroup.roleplay.protection.event.BuildProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.logic.JulBridge;
 import fr.eriniumgroup.roleplay.protection.platform.ForgePlatform;
 import com.mojang.authlib.GameProfile;
@@ -43,6 +44,7 @@ public final class ProtectionFeature {
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onRegisterCommands);
+        MinecraftForge.EVENT_BUS.register(BuildProtectionHandler.class);
     }
 
     private static void bridgeWorldGuardLogs() {
@@ -56,6 +58,11 @@ public final class ProtectionFeature {
                 logger.info(message, cause);
             }
         });
+    }
+
+    /** Vrai entre le demarrage et l'arret d'un serveur ; en dehors, rien n'est protege. */
+    public static boolean isRunning() {
+        return platform != null;
     }
 
     @Nullable
