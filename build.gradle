@@ -18,6 +18,27 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
+// Classes Java de java-cef (org.cef.*), copiees de notre fork par tools/Synchroniser-JavaCef.ps1.
+// Leur nom de paquet est lie aux symboles JNI du natif : elles ne se renomment pas, d'ou un source set a part.
+sourceSets {
+    jcef {
+        java {
+            srcDir 'src/jcef/java'
+        }
+    }
+    main {
+        compileClasspath += jcef.output
+        runtimeClasspath += jcef.output
+    }
+}
+
+// Mixins du mod. La refmap est produite par MixinGradle ; reobfJar la remappe pour le jar livre.
+// Le plugin ajoute `--mixin.config` a chaque lancement de `minecraft.runs`, GameTests et clients compris.
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
 minecraft {
     mappings channel: mapping_channel, version: mapping_version
 
@@ -46,6 +67,7 @@ minecraft {
             mods {
                 "${mod_id}" {
                     source sourceSets.main
+                    source sourceSets.jcef
                 }
             }
         }
@@ -87,13 +109,6 @@ minecraft {
 
 // Ressources generees par les data generators.
 sourceSets.main.resources { srcDir 'src/generated/resources' }
-
-// Mixins du mod. La refmap est produite par MixinGradle ; reobfJar la remappe pour le jar livre.
-// Le plugin ajoute `--mixin.config` a chaque lancement de `minecraft.runs`, GameTests et clients compris.
-mixin {
-    add sourceSets.main, "${mod_id}.refmap.json"
-    config "${mod_id}.mixins.json"
-}
 
 repositories {
     // Ajouter ici les depots des mods/API tiers, un `content { includeGroup ... }` par depot (voir ARCHITECTURE.md).
@@ -143,9 +158,15 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
                 // Forge lit la configuration des mixins dans le manifeste du jar livre.
-                'MixinConfigs'            : "${mod_id}.mixins.json"
+                'MixinConfigs'            : "${mod_id}.mixins.json",
+                // MCEF lit ce commit pour retrouver les natifs a telecharger (MCEF.getJavaCefCommit).
+                'java-cef-commit'         : file('src/jcef/java-cef-commit.txt').exists()
+                        ? file('src/jcef/java-cef-commit.txt').text.trim() : 'inconnu'
         ])
     }
+
+    // Les classes org.cef.* vont dans le jar du mod.
+    from sourceSets.jcef.output
 
     // Methode recommandee pour reobfusquer le jar.
     finalizedBy 'reobfJar'
