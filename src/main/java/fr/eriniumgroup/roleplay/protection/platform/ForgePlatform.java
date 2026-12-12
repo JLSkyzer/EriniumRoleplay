@@ -36,12 +36,14 @@ public final class ForgePlatform implements WorldGuardPlatform {
     private final ForgeRegionContainer regions;
     private final ForgeSessionManager sessions = new ForgeSessionManager();
     private final ForgeProfileService profiles;
+    private final ForgeStringMatcher matcher;
 
     public ForgePlatform(MinecraftServer server) {
         this.server = server;
         this.directory = server.getWorldPath(LevelResource.ROOT).resolve("erinium_roleplay").resolve("worldguard");
         this.configuration = new ForgeConfigurationManager(server, directory);
         this.regions = new ForgeRegionContainer(server);
+        this.matcher = new ForgeStringMatcher(server);
         this.profiles = new ForgeProfileService(
                 // Nom du fichier : net.minecraft.server.Services.USERID_CACHE_FILE, qui est prive.
                 server.getServerDirectory().toPath().resolve("usercache.json"));
@@ -69,7 +71,7 @@ public final class ForgePlatform implements WorldGuardPlatform {
 
     @Override
     public StringMatcher getMatcher() {
-        throw new UnsupportedOperationException("la recherche de joueurs et de mondes arrive avec les commandes");
+        return matcher;
     }
 
     @Override

@@ -3,11 +3,14 @@ package fr.eriniumgroup.roleplay.protection;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
+import fr.eriniumgroup.roleplay.protection.command.RegionCommandBridge;
 import fr.eriniumgroup.roleplay.protection.logic.JulBridge;
 import fr.eriniumgroup.roleplay.protection.platform.ForgePlatform;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -39,6 +42,7 @@ public final class ProtectionFeature {
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelUnload);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onPlayerLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onRegisterCommands);
     }
 
     private static void bridgeWorldGuardLogs() {
@@ -84,12 +88,22 @@ public final class ProtectionFeature {
         }
     }
 
-    private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (platform != null && event.getEntity() instanceof ServerPlayer player) {
-            String name = player.getGameProfile().getName();
-            platform.profiles().remember(player.getUUID(), name);
-            WorldGuard.getInstance().getProfileCache().put(new Profile(player.getUUID(), name));
+    /** Fait connaitre le nom d'un joueur aux commandes et aux affichages de regions. */
+    public static void rememberPlayer(GameProfile profile) {
+        if (platform != null) {
+            platform.profiles().remember(profile.getId(), profile.getName());
+            WorldGuard.getInstance().getProfileCache().put(new Profile(profile.getId(), profile.getName()));
         }
+    }
+
+    private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            rememberPlayer(player.getGameProfile());
+        }
+    }
+
+    private static void onRegisterCommands(RegisterCommandsEvent event) {
+        RegionCommandBridge.register(event.getDispatcher());
     }
 
     private static void onServerTick(TickEvent.ServerTickEvent event) {

@@ -107,7 +107,7 @@ minecraft {
         }
 
         // Banc de cadence des pages MCEF (tools/Lancer-Probe.ps1) : client sans joueur, sans monde, qui ecrit
-        // run-probe/probe.json puis s'arrete. Le contenu d'essai (devcontent) n'existe que dans ce lancement.
+        // run-probe/probe.json puis s'arrete. Le contenu d'essai (devcontent) n'existe que dans ce lancement et les GameTests.
         clientProbe {
             parent minecraft.runs.client
             workingDirectory project.file('run-probe')
@@ -138,6 +138,12 @@ minecraft {
         gameTestServer {
             workingDirectory project.file('run-gametest')
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Les GameTests et leur gabarit vivent dans devcontent : ils ne sont jamais empaquetes.
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
         }
 
         data {
@@ -184,6 +190,7 @@ dependencies {
     // Le contenu d'essai voit le mod et les classes de java-cef.
     devcontentImplementation sourceSets.main.output
     devcontentImplementation sourceSets.jcef.output
+    devcontentImplementation sourceSets.worldguard.output
 
     // Tests unitaires (logique pure, sans classe de Minecraft chargee).
     testImplementation sourceSets.devcontent.output
