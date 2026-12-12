@@ -32,9 +32,12 @@ EriniumRoleplay/
 │   │   ├── EriniumRoleplay.java    @Mod : branche les fonctionnalités, aucune logique
 │   │   ├── core/                   Reference (MOD_ID, LOGGER), configuration, utilitaires communs
 │   │   ├── client/                 initialisation client (ne se charge jamais sur serveur dédié)
+│   │   │   └── web/mcef/           pages web Chromium (MCEF intégré, voir §11)
 │   │   ├── mixin/                  mixins et accessors (+ mixin/client/)
 │   │   └── <fonctionnalité>/       un paquet par fonctionnalité (voir §4)
 │   ├── main/resources/             mods.toml, pack.mcmeta, erinium_roleplay.mixins.json, assets/, data/
+│   ├── jcef/java/                  classes org.cef.* de notre fork de java-cef (copiées, voir §11)
+│   ├── devcontent/                 contenu d'essai (banc de cadence), jamais dans le jar
 │   ├── generated/resources/        sortie de `runData` (versionnée)
 │   └── test/java/                  tests unitaires JUnit 5 (logique pure)
 ├── sourcemodforintegration/        mods tiers à intégrer : jar + documentation d'API (WorldEdit 7.2.15)
@@ -97,7 +100,10 @@ revalidé côté serveur (distance, droits, état).
 ## 7. Mixins
 
 - Configuration : `src/main/resources/erinium_roleplay.mixins.json`, paquet `fr.eriniumgroup.roleplay.mixin`
-  (`client` pour ceux qui visent des classes client). La liste est vide aujourd'hui.
+  (`client` pour ceux qui visent des classes client). Quatre mixins clients, tous ceux de MCEF (§11) :
+  `CefDownloadMixin` (`ClientPackSource.<clinit>`), `CefInitMixin` (`Minecraft#setScreen`), `CefRenderUpdateMixin`
+  (boucle de messages CEF par image) et `CefWindowsShutdownMixin` (`Minecraft#close`). Le contenu d'essai a sa propre
+  configuration (`erinium_roleplay.devcontent.mixins.json`), passée au seul run `clientProbe`.
 - `compatibilityLevel` = **`JAVA_16`** (Mixin embarqué par Forge 47 ; `JAVA_17` produit un avertissement).
 - La refmap est produite par MixinGradle ; `reobfJar` la remappe. Le manifeste du jar déclare `MixinConfigs`.
 - Un mixin ajouté se valide **en lançant** `runServer` (et `runClient` s'il est client) : la compilation passe même quand
@@ -146,6 +152,7 @@ La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/wor
 | Serveur de développement | `.\gradlew runServer` |
 | GameTests | `.\gradlew runGameTestServer` |
 | Génération de données | `.\gradlew runData` |
+| Banc de cadence des pages web (sous le verrou de lancement) | `powershell -File tools\Lancer-Probe.ps1` |
 
 Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
 Le daemon Gradle est désactivé : les builds sont lents, c'est normal. Ne pas recompiler pendant qu'un Minecraft de
@@ -153,3 +160,23 @@ développement tourne (il plante plus tard sur un `NoClassDefFoundError`).
 
 Pyramide de preuve : tests unitaires (logique pure) → GameTests (comportement dans un monde) → `runServer` / `runClient`
 (chargement réel, mixins, affichage). Une compilation seule ne prouve rien pour un mod Forge.
+
+## 11. Pages web (MCEF)
+
+Tous les GUI du mod seront des pages Chromium (décision de Killian, 2026-12-12 ; exceptions seulement si trop pénibles).
+
+- **Emplacement** : `client/web/mcef/` (sources de MCEF 2.1.6, LGPL-2.1, voir `THIRD_PARTY.md`), mixins dans `mixin/client/`.
+  **Règle d'isolation** (gardée par `McefIsolationTest`) : rien hors de `client/` et de `mixin/client/` ne référence `org.cef`
+  ni `client.web.mcef`. Le code commun n'en sait rien.
+- **java-cef** : le nom de paquet `org.cef.*` est lié aux symboles JNI du natif ; ses classes sont copiées de **notre fork**
+  (`github.com/JLSkyzer/erinium-java-cef`, branche `erinium/2.1.6`, issu de CinemaMod/java-cef) dans le source set `jcef`
+  par `tools/Synchroniser-JavaCef.ps1`, qui note le commit du fork dans `src/jcef/java-cef-commit.txt` (lu par MCEF pour
+  choisir les natifs). Le fork ajoute `setWindowlessFrameRate`/`getWindowlessFrameRate` (JNI) : le plafond de 30 images par
+  seconde des pages était le défaut de CEF, jamais modifié par java-cef.
+- **Natifs** : compilés par la CI du fork (Release GitHub, un asset par plateforme, tag = commit ; copie sur
+  `maven.eriniumlab.com`). Le mod les télécharge (`download-mirror`) ; `skip-download=true` coupe tout réseau (essais).
+- **Cadence** : `GuiFrameRate` (30 ou 60, défaut 60), clé `gui-frame-rate` de `config/mcef/mcef.properties`,
+  `MCEF.setGuiFrameRate(...)` à chaud pour tous les navigateurs vivants. La cadence d'un navigateur se pose à sa première
+  peinture (elle reste sans effet avant). Mesure réelle : `MCEFBrowser#getPaintsPerSecond()`.
+- **Preuve** : `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) écrit `probe.json` et un film `videos/`.
+

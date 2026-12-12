@@ -13,7 +13,24 @@ Mis à jour : 2026-12-12
 ## En cours : mission 1 — refaire l'API MCEF (GUI à 30 / 60 / 120 fps au choix du client)
 Décision de Killian (2026-12-12) : tous les GUI du mod seront des GUI MCEF (exceptions possibles si trop pénibles) ;
 launcher propre, seul accès, multiplateforme via GitHub CI (force Chromium) ; tests en jeu et serveur en autonomie.
-Sources de départ : `toreworkandaddtothemod/mcef-2.1.6-1.20.1`. Phase actuelle : cadrage (brainstorming), aucun code produit.
+Plan : `docs/superpowers/plans/2026-12-12-mcef-fps.md` ; registre d'exécution : `.superpowers/sdd/2026-12-12-mcef-fps/progress.md`.
+Porte décidée par Killian : si le 60 n'est pas tenu, on continue en autonomie jusqu'à le mesurer (CEF plus récent en dernier recours).
+
+- [x] Fork `JLSkyzer/erinium-java-cef` (branche `erinium/2.1.6`) : `setWindowlessFrameRate` / `getWindowlessFrameRate` en JNI
+- [x] MCEF intégré dans `client/web/mcef/`, java-cef copié dans le source set `jcef`, `GuiFrameRate` (30/60, défaut 60)
+- [x] Banc de cadence `tools\Lancer-Probe.ps1` (client sans monde, sous le verrou) : **premier run réel 2026-12-12 06:18, Windows amd64,
+  jeu à ~1600 im/s : 30 demandé → 30,0 peintures/s ; 60 demandé → 60,0 ; retour à 30 → 30,0** (`probe.json`). Le 60 est atteint.
+- [x] Défaut trouvé par le banc : une page ouverte sans appel explicite restait à 30 (29 peintures/s au film) → cadence posée à la
+  première peinture. **À reconfirmer au prochain run du banc (en file).**
+- [x] CI des natifs du fork : 6 plateformes vertes (Windows/Linux/macOS × amd64/arm64), Release `natifs-<commit>` avec 12 assets ;
+  téléchargement et somme SHA-256 vérifiés pour Windows amd64. Seul Windows amd64 est vérifié en jeu.
+- [ ] Reconfirmer au 2e run : étape « création » ≈ 60 et film (page « 60 » ≈ 60 peintures/s) ; produire `videos\mcef-cadence-30-contre-60.mp4`
+- [ ] `runServer` avec le mod (aucune classe client chargée)
+- [ ] Étude du 120 (`docs/etudes/mcef-120fps.md`, ≤ 3 tentatives) — bonus
+- [ ] Relecture finale par un reviewer neuf, puis finition de branche
+
+Limites connues : `MCEFDownloader` ne vérifie que l'égalité du fichier `.sha256` distant avec le local, pas le hachage de l'archive
+téléchargée (comportement d'origine de MCEF).
 
 ## À faire (rien n'est décidé : à définir avec Killian)
 - [ ] Valider le client en jeu : `runClient` (log de chargement du mod)

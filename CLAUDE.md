@@ -31,8 +31,11 @@ Propriétaire : Killian. Langue de travail : **français**, y compris commentair
 .\gradlew runClient2         # second joueur (dossier run-client2/)
 .\gradlew runGameTestServer  # GameTests
 .\gradlew runData            # data generators -> src/generated/resources
+powershell -File tools\Lancer-Probe.ps1   # banc de cadence des pages web (verrou de lancement inclus)
 ```
 
+- Si le shell tombe sur le raccourci Store de Python : le vrai est `C:\Users\killi\AppData\Local\Python\bin\python.exe`.
+- Scripts PowerShell : `powershell -NoProfile -ExecutionPolicy Bypass -File ...` (la politique par défaut les refuse depuis Bash).
 - `.\gradlew`, pas `gradlew` : le dossier courant n'est pas dans le PATH.
 - Le daemon est désactivé : les builds sont lents, c'est normal.
 - `runServer` ne lit pas l'entrée standard de gradlew : un `stop` passé par un pipe n'arrête rien. Le lancer en arrière-plan,
@@ -40,6 +43,12 @@ Propriétaire : Killian. Langue de travail : **français**, y compris commentair
 - Ne pas recompiler pendant qu'un Minecraft de développement de ce projet tourne.
 - `gradle.properties` est lu en ISO-8859-1 : **ASCII seulement**, aucun accent.
 - Ne jamais écrire `${` dans un commentaire de `mods.toml` (il est interprété et casse `processResources`).
+
+## Pages web (MCEF)
+
+Tous les GUI du mod seront des pages Chromium (MCEF intégré dans `client/web/mcef/`, voir `ARCHITECTURE.md` §11). Le fork de
+java-cef est `github.com/JLSkyzer/erinium-java-cef`, branche `erinium/2.1.6` (clone local : `D:\Mods Minecraft\erinium-java-cef`) ;
+après un commit du fork : `tools\Synchroniser-JavaCef.ps1`. Cadence des pages : `GuiFrameRate` (30/60).
 
 ## Règles de code
 
