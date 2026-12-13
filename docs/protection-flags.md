@@ -5,8 +5,8 @@ et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
 Les flags passent par les événements Forge ; là où Forge n'en publie pas, par un mixin.
 
-- **appliqué** : 78
-- **second plan** : 23
+- **appliqué** : 93
+- **second plan** : 8
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -84,24 +84,24 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `blocked-cmds` | second plan | — |
 | `allowed-cmds` | second plan | — |
 | `teleport` | appliqué | commande `/rg teleport` |
-| `spawn` | second plan | — |
+| `spawn` | appliqué | région du lieu de la mort, à `PlayerRespawnEvent` |
 | `teleport-message` | appliqué | commande `/rg teleport` |
 | `invincible` | second plan | — |
 | `fall-damage` | second plan | — |
 | `natural-health-regen` | second plan | — |
 | `natural-hunger-drain` | second plan | — |
-| `entry` | second plan | — |
-| `exit` | second plan | — |
-| `exit-override` | second plan | — |
-| `exit-via-teleport` | second plan | — |
-| `enderpearl` | second plan | — |
-| `chorus-fruit-teleport` | second plan | — |
-| `greeting` | second plan | — |
-| `farewell` | second plan | — |
-| `greeting-title` | second plan | — |
-| `farewell-title` | second plan | — |
-| `notify-enter` | second plan | — |
-| `notify-leave` | second plan | — |
+| `entry` | appliqué | suivi des déplacements à chaque tick (retour à la dernière position permise), montures |
+| `exit` | appliqué | suivi des déplacements |
+| `exit-override` | appliqué | cœur de WorldGuard |
+| `exit-via-teleport` | appliqué | téléportations reconnues au compteur du serveur (mixin accesseur) |
+| `enderpearl` | appliqué | `EntityTeleportEvent.EnderPearl` |
+| `chorus-fruit-teleport` | appliqué | `EntityTeleportEvent.ChorusFruit` |
+| `greeting` | appliqué | suivi des déplacements |
+| `farewell` | appliqué | suivi des déplacements |
+| `greeting-title` | appliqué | titre envoyé au client |
+| `farewell-title` | appliqué | titre envoyé au client |
+| `notify-enter` | appliqué | message aux opérateurs |
+| `notify-leave` | appliqué | message aux opérateurs |
 | `game-mode` | appliqué | session du joueur (connexion, déplacement, déconnexion) |
 | `heal-delay` | appliqué | session, une fois par seconde |
 | `heal-amount` | appliqué | session, une fois par seconde |
@@ -112,8 +112,8 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `feed-min-hunger` | appliqué | session, une fois par seconde |
 | `feed-max-hunger` | appliqué | session, une fois par seconde |
 | `deny-message` | appliqué | message envoyé à chaque refus (`%what%` remplacé) |
-| `entry-deny-message` | second plan | — |
-| `exit-deny-message` | second plan | — |
+| `entry-deny-message` | appliqué | message du refus d'entrée |
+| `exit-deny-message` | appliqué | message du refus de sortie |
 
 ## Limites connues des flags appliqués
 

@@ -72,11 +72,11 @@ public final class RegionCommandGameTests {
         GameTestPlayers.command(admin, "rg flag t9_avis pvp deny");
 
         helper.succeedWhen(() -> {
-            String pending = admin.lastMessage("flag entry");
+            String applied = admin.lastMessage("flag entry");
             String wind = admin.lastMessage("flag wind-charge-burst");
             String pvp = admin.lastMessage("flag pvp");
-            helper.assertTrue(pending != null && wind != null && pvp != null, "reponses absentes");
-            helper.assertTrue(pending.contains("(pas encore appliqu\u00e9)"), "sans avis : " + pending);
+            helper.assertTrue(applied != null && wind != null && pvp != null, "reponses absentes");
+            helper.assertTrue(!applied.contains("("), "avis en trop : " + applied);
             helper.assertTrue(wind.contains("(sans effet en 1.20.1)"), "sans avis : " + wind);
             helper.assertTrue(!pvp.contains("("), "avis en trop : " + pvp);
             regions.removeRegion("t9_avis");

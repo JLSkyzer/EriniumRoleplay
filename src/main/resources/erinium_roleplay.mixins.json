@@ -27,6 +27,7 @@
     "protection.RemoveBlockGoalMixin",
     "protection.SculkCursorMixin",
     "protection.SculkVeinMixin",
+    "protection.ServerGamePacketListenerAccessor",
     "protection.SnowGolemMixin",
     "protection.SnowLayerBlockMixin",
     "protection.SpreadingDirtMixin",

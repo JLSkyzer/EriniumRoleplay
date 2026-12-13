@@ -2,6 +2,7 @@ package fr.eriniumgroup.roleplay.protection;
 
 import com.sk89q.worldguard.protection.flags.Flag;
 import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.flags.StateFlag;
 import fr.eriniumgroup.roleplay.protection.logic.FlagStatus;
 import org.junit.jupiter.api.Test;
 
@@ -40,8 +41,13 @@ class FlagStatusTest {
     }
 
     @Test
-    void entryIsPendingUntilPlayerSessions() {
-        assertEquals(FlagStatus.PENDING, FlagStatus.of(Flags.ENTRY));
+    void entryIsAppliedByTheMovementHandler() {
+        assertEquals(FlagStatus.ENFORCED, FlagStatus.of(Flags.ENTRY));
+    }
+
+    @Test
+    void aFlagAddedByAnotherModIsPending() {
+        assertEquals(FlagStatus.PENDING, FlagStatus.of(new StateFlag("inconnu-des-essais", true)));
     }
 
     @Test

@@ -1,10 +1,12 @@
 package fr.eriniumgroup.roleplay.protection.platform;
 
+import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.weather.WeatherType;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.session.AbstractSessionManager;
+import com.sk89q.worldguard.session.MoveType;
 import com.sk89q.worldguard.session.Session;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
 import net.minecraft.server.MinecraftServer;
@@ -74,9 +76,15 @@ public final class ForgeSessionManager extends AbstractSessionManager {
     }
 
     public void logout(ServerPlayer player) {
-        LocalPlayer local = ForgeLocalPlayer.of(player);
+        ForgeLocalPlayer local = ForgeLocalPlayer.of(player);
         Session session = getIfPresent(local);
         if (session != null) {
+            // Le dernier pas avant de partir n'a pas encore été jugé.
+            Location back = WorldGuard.getInstance().getPlatform().getGlobalStateManager().usePlayerMove
+                    ? session.testMoveTo(local, local.getLocation(), MoveType.OTHER_CANCELLABLE) : null;
+            if (back != null && back.getExtent().equals(local.getWorld())) {
+                player.teleportTo(back.getBlockX() + 0.5, back.getBlockY(), back.getBlockZ() + 0.5);
+            }
             session.uninitialize(local);
         }
         weather.remove(player.getUUID());
