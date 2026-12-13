@@ -39,11 +39,12 @@ public final class ForgePlatform implements WorldGuardPlatform {
     private final Path directory;
     private final ForgeConfigurationManager configuration;
     private final ForgeRegionContainer regions;
-    private final ForgeSessionManager sessions = new ForgeSessionManager();
+    private final ForgeSessionManager sessions;
     private final ForgeProfileService profiles;
     private final ForgeStringMatcher matcher;
 
     public ForgePlatform(MinecraftServer server) {
+        this.sessions = new ForgeSessionManager(server);
         this.server = server;
         this.directory = server.getWorldPath(LevelResource.ROOT).resolve("erinium_roleplay").resolve("worldguard");
         this.configuration = new ForgeConfigurationManager(server, directory);

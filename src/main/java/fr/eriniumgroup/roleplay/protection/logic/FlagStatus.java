@@ -42,17 +42,15 @@ public enum FlagStatus {
                 Flags.COPPER_FADE,
                 Flags.ENDER_BUILD, Flags.SNOWMAN_TRAILS, Flags.RAVAGER_RAVAGE,
                 Flags.FIRE_SPREAD, Flags.WATER_FLOW, Flags.LAVA_FLOW,
-                Flags.POTION_SPLASH, Flags.FIREWORK_DAMAGE, Flags.USE_DRIPLEAF));
+                Flags.POTION_SPLASH, Flags.FIREWORK_DAMAGE, Flags.USE_DRIPLEAF,
+                Flags.GAME_MODE, Flags.HEAL_DELAY, Flags.HEAL_AMOUNT, Flags.MIN_HEAL, Flags.MAX_HEAL, Flags.FEED_DELAY, Flags.FEED_AMOUNT, Flags.MIN_FOOD, Flags.MAX_FOOD, Flags.TIME_LOCK, Flags.WEATHER_LOCK));
         list(PENDING, List.of(
-                Flags.WEATHER_LOCK, Flags.TIME_LOCK,
                 Flags.SEND_CHAT, Flags.RECEIVE_CHAT, Flags.BLOCKED_CMDS, Flags.ALLOWED_CMDS,
                 Flags.SPAWN_LOC, Flags.INVINCIBILITY, Flags.FALL_DAMAGE, Flags.HEALTH_REGEN, Flags.HUNGER_DRAIN,
                 Flags.ENTRY, Flags.EXIT, Flags.EXIT_OVERRIDE, Flags.EXIT_VIA_TELEPORT,
                 Flags.ENDERPEARL, Flags.CHORUS_TELEPORT,
                 Flags.GREET_MESSAGE, Flags.FAREWELL_MESSAGE, Flags.GREET_TITLE, Flags.FAREWELL_TITLE,
-                Flags.NOTIFY_ENTER, Flags.NOTIFY_LEAVE, Flags.GAME_MODE,
-                Flags.HEAL_DELAY, Flags.HEAL_AMOUNT, Flags.MIN_HEAL, Flags.MAX_HEAL,
-                Flags.FEED_DELAY, Flags.FEED_AMOUNT, Flags.MIN_FOOD, Flags.MAX_FOOD,
+                Flags.NOTIFY_ENTER, Flags.NOTIFY_LEAVE,
                 Flags.ENTRY_DENY_MESSAGE, Flags.EXIT_DENY_MESSAGE));
         list(NOT_APPLICABLE, List.of(Flags.WIND_CHARGE_BURST, Flags.BREEZE_WIND_CHARGE));
     }

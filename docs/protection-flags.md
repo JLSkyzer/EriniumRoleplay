@@ -5,8 +5,8 @@ et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
 Les flags passent par les événements Forge ; là où Forge n'en publie pas, par un mixin.
 
-- **appliqué** : 67
-- **second plan** : 34
+- **appliqué** : 78
+- **second plan** : 23
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -77,8 +77,8 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `lava-flow` | appliqué | mixin `FlowingFluid.canSpreadTo` (jugé à la case de départ) |
 | `moisture-change` | appliqué | mixin `FarmBlock.randomTick` |
 | `lava-harden` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
-| `weather-lock` | second plan | — |
-| `time-lock` | second plan | — |
+| `weather-lock` | appliqué | session ; paquets de météo |
+| `time-lock` | appliqué | session ; paquet d'heure renvoyé chaque seconde |
 | `send-chat` | second plan | — |
 | `receive-chat` | second plan | — |
 | `blocked-cmds` | second plan | — |
@@ -102,15 +102,15 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `farewell-title` | second plan | — |
 | `notify-enter` | second plan | — |
 | `notify-leave` | second plan | — |
-| `game-mode` | second plan | — |
-| `heal-delay` | second plan | — |
-| `heal-amount` | second plan | — |
-| `heal-min-health` | second plan | — |
-| `heal-max-health` | second plan | — |
-| `feed-delay` | second plan | — |
-| `feed-amount` | second plan | — |
-| `feed-min-hunger` | second plan | — |
-| `feed-max-hunger` | second plan | — |
+| `game-mode` | appliqué | session du joueur (connexion, déplacement, déconnexion) |
+| `heal-delay` | appliqué | session, une fois par seconde |
+| `heal-amount` | appliqué | session, une fois par seconde |
+| `heal-min-health` | appliqué | session, une fois par seconde |
+| `heal-max-health` | appliqué | session, une fois par seconde |
+| `feed-delay` | appliqué | session, une fois par seconde |
+| `feed-amount` | appliqué | session, une fois par seconde |
+| `feed-min-hunger` | appliqué | session, une fois par seconde |
+| `feed-max-hunger` | appliqué | session, une fois par seconde |
 | `deny-message` | appliqué | message envoyé à chaque refus (`%what%` remplacé) |
 | `entry-deny-message` | second plan | — |
 | `exit-deny-message` | second plan | — |

@@ -1,5 +1,14 @@
 package fr.eriniumgroup.roleplay.protection.adapter;
 
+import com.sk89q.worldedit.world.gamemode.GameMode;
+import com.sk89q.worldedit.world.gamemode.GameModes;
+import com.sk89q.worldguard.WorldGuard;
+import fr.eriniumgroup.roleplay.protection.platform.ForgeSessionManager;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
 import com.sk89q.worldedit.forge.ForgeAdapter;
 import com.sk89q.worldedit.forge.ForgePlayer;
 import com.sk89q.worldedit.util.Location;
@@ -64,9 +73,24 @@ public final class ForgeLocalPlayer extends ForgePlayer implements LocalPlayer {
         return handle.getHealth();
     }
 
+    /** {@code setHealth(0)} de Forge viderait la barre sans tuer : ni message ni butin. */
     @Override
     public void setHealth(double health) {
-        handle.setHealth((float) health);
+        if (health <= 0) {
+            handle.kill();
+        } else {
+            handle.setHealth((float) health);
+        }
+    }
+
+    @Override
+    public GameMode getGameMode() {
+        return GameModes.get(handle.gameMode.getGameModeForPlayer().getName());
+    }
+
+    @Override
+    public void setGameMode(GameMode mode) {
+        handle.setGameMode(GameType.byName(mode.getId()));
     }
 
     @Override
@@ -104,47 +128,94 @@ public final class ForgeLocalPlayer extends ForgePlayer implements LocalPlayer {
         handle.getFoodData().setExhaustion(exhaustion);
     }
 
-    // Meteo et heure propres a un joueur : les flags time-lock et weather-lock viennent avec la seconde partie du plan.
+    // Météo et heure propres à un joueur : gardées par le gestionnaire de sessions.
 
     @Override
     public WeatherType getPlayerWeather() {
-        return null;
+        return sessions().weatherOf(handle.getUUID());
     }
 
     @Override
     public void setPlayerWeather(WeatherType weather) {
+        sessions().setWeather(handle.getUUID(), weather);
         sendWeather(weather);
     }
 
     @Override
     public void resetPlayerWeather() {
-        sendWeather(handle.serverLevel().isRaining() ? WeatherTypes.RAIN : WeatherTypes.CLEAR);
+        sessions().setWeather(handle.getUUID(), null);
+        ServerLevel level = handle.serverLevel();
+        sendWeather(level.isThundering() ? WeatherTypes.THUNDER_STORM : level.isRaining() ? WeatherTypes.RAIN : WeatherTypes.CLEAR);
     }
 
+    /** Côté client, {@code START_RAINING} remet le niveau de pluie à zéro : les niveaux doivent suivre. */
     private void sendWeather(WeatherType weather) {
         boolean clear = weather == WeatherTypes.CLEAR;
-        handle.connection.send(new ClientboundGameEventPacket(
-                clear ? ClientboundGameEventPacket.STOP_RAINING : ClientboundGameEventPacket.START_RAINING, 0));
+        send(clear ? ClientboundGameEventPacket.STOP_RAINING : ClientboundGameEventPacket.START_RAINING, 0.0F);
+        send(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, clear ? 0.0F : 1.0F);
+        send(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, weather == WeatherTypes.THUNDER_STORM ? 1.0F : 0.0F);
     }
 
+    private void send(ClientboundGameEventPacket.Type type, float value) {
+        handle.connection.send(new ClientboundGameEventPacket(type, value));
+    }
+
+    /** Vrai tant que rien n'est imposé : sinon quitter une région figerait le joueur à l'aube. */
     @Override
     public boolean isPlayerTimeRelative() {
-        return false;
+        ForgeSessionManager.TimeOverride override = sessions().timeOf(handle.getUUID());
+        return override == null || override.relative();
     }
 
     @Override
     public long getPlayerTimeOffset() {
-        return 0;
+        ForgeSessionManager.TimeOverride override = sessions().timeOf(handle.getUUID());
+        return override == null ? 0 : override.time();
     }
 
     @Override
     public void setPlayerTime(long time, boolean relative) {
-        // Seconde partie du plan (flag time-lock).
+        if (relative && time == 0) {
+            resetPlayerTime();
+            return;
+        }
+        sessions().setTime(handle.getUUID(), new ForgeSessionManager.TimeOverride(time, relative));
+        sendTime();
     }
 
     @Override
     public void resetPlayerTime() {
-        // Seconde partie du plan (flag time-lock).
+        sessions().setTime(handle.getUUID(), null);
+        sendTime();
+    }
+
+    /** Renvoie ce qu'une région impose, s'il y a quelque chose : le serveur l'écrase à chaque synchronisation. */
+    public void sendAmbience() {
+        if (sessions().timeOf(handle.getUUID()) != null) {
+            sendTime();
+        }
+        WeatherType weather = getPlayerWeather();
+        if (weather != null) {
+            sendWeather(weather);
+        }
+    }
+
+    private void sendTime() {
+        ServerLevel level = handle.serverLevel();
+        ForgeSessionManager.TimeOverride override = sessions().timeOf(handle.getUUID());
+        boolean cycle = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+        long day = level.getDayTime();
+        if (override != null && override.relative()) {
+            day += override.time();
+        } else if (override != null) {
+            day = override.time();
+            cycle = false;
+        }
+        handle.connection.send(new ClientboundSetTimePacket(level.getGameTime(), day, cycle));
+    }
+
+    private static ForgeSessionManager sessions() {
+        return (ForgeSessionManager) WorldGuard.getInstance().getPlatform().getSessionManager();
     }
 
     @Override
@@ -165,6 +236,9 @@ public final class ForgeLocalPlayer extends ForgePlayer implements LocalPlayer {
 
     @Override
     public void sendTitle(String title, String subtitle) {
+        if (WorldGuard.getInstance().getPlatform().getGlobalStateManager().get(getWorld()).forceDefaultTitleTimes) {
+            handle.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
+        }
         handle.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle == null ? "" : subtitle)));
         handle.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title == null ? "" : title)));
     }
