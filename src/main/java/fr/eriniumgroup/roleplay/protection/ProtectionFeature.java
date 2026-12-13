@@ -1,17 +1,27 @@
 package fr.eriniumgroup.roleplay.protection;
 
+import com.mojang.authlib.GameProfile;
+import com.sk89q.worldedit.util.Location;
+import com.sk89q.worldedit.world.entity.EntityType;
+import com.sk89q.worldedit.world.entity.EntityTypes;
 import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.protection.ApplicableRegionSet;
+import com.sk89q.worldguard.protection.association.RegionAssociable;
+import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import fr.eriniumgroup.roleplay.protection.command.RegionCommandBridge;
 import fr.eriniumgroup.roleplay.protection.event.BuildProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.EntityProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.ExplosionProtectionHandler;
+import fr.eriniumgroup.roleplay.protection.event.SpawnProtectionHandler;
+import fr.eriniumgroup.roleplay.protection.event.WorldProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.logic.JulBridge;
 import fr.eriniumgroup.roleplay.protection.platform.ForgePlatform;
-import com.mojang.authlib.GameProfile;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -21,11 +31,13 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.enginehub.squirrelid.Profile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.annotation.Nullable;
+import java.util.Set;
 import java.util.logging.Level;
 
 /** Protection des zones (WorldGuard pour Forge) : branchement et cycle de vie avec le serveur. */
@@ -41,6 +53,8 @@ public final class ProtectionFeature {
     public static void register(IEventBus modBus) {
         bridgeWorldGuardLogs();
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ProtectionFeature::onServerStarted);
+        MinecraftForge.EVENT_BUS.register(WorldProtectionHandler.class);
+        MinecraftForge.EVENT_BUS.register(SpawnProtectionHandler.class);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerStopping);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelUnload);
@@ -102,6 +116,21 @@ public final class ProtectionFeature {
         if (platform != null && event.getLevel() instanceof ServerLevel level) {
             platform.forgeRegions().unloadLevel(level);
         }
+    }
+
+    /** Les flags {@code mob-spawning} et {@code deny-spawn} à l'endroit où la créature apparaît. */
+    public static boolean refusesSpawn(ServerLevel level, Mob mob) {
+        if (platform == null || !platform.getGlobalStateManager().useRegionsCreatureSpawnEvent) {
+            return false;
+        }
+        Location location = new Location(ForgeWorlds.world(level), mob.getX(), mob.getY(), mob.getZ());
+        ApplicableRegionSet regions = platform.getRegionContainer().createQuery().getApplicableRegions(location);
+        if (regions.queryState((RegionAssociable) null, Flags.MOB_SPAWNING) == StateFlag.State.DENY) {
+            return true;
+        }
+        Set<EntityType> denied = regions.queryValue((RegionAssociable) null, Flags.DENY_SPAWN);
+        return denied != null
+                && denied.contains(EntityTypes.get(String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()))));
     }
 
     /** Fait connaitre le nom d'un joueur aux commandes et aux affichages de regions. */

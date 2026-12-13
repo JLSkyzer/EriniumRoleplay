@@ -3,10 +3,10 @@
 Généré à partir de `Flags.java` et de `protection/logic/FlagStatus.java`. Un flag qui n'est pas « appliqué » se pose
 et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
-Aucun mixin n'est utilisé à ce stade : tout passe par les événements Forge.
+Les flags appliqués passent tous par des événements Forge.
 
-- **appliqué** : 34
-- **second plan** : 67
+- **appliqué** : 41
+- **second plan** : 60
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -37,25 +37,25 @@ Aucun mixin n'est utilisé à ce stade : tout passe par les événements Forge.
 | `wind-charge-burst` | sans effet en 1.20.1 | la fonction date de la 1.21 |
 | `item-pickup` | appliqué | `EntityItemPickupEvent`, `PlayerXpEvent.PickupXp` |
 | `item-drop` | appliqué | `ItemTossEvent` (l'objet est rendu à l'inventaire) |
-| `exp-drops` | second plan | — |
+| `exp-drops` | appliqué | `EntityJoinLevelEvent` (orbes d'expérience) |
 | `mob-damage` | appliqué | `LivingAttackEvent` (monstre contre joueur ; les familiers sont exclus) |
 | `creeper-explosion` | appliqué | `ExplosionEvent.Detonate` |
-| `enderdragon-block-damage` | second plan | — |
+| `enderdragon-block-damage` | appliqué | `LivingDestroyBlockEvent` |
 | `ghast-fireball` | appliqué | `ExplosionEvent.Detonate` |
 | `other-explosion` | appliqué | `ExplosionEvent.Detonate` (lits, ancres, cristaux, autres) |
 | `breeze-charge-explosion` | sans effet en 1.20.1 | la fonction date de la 1.21 |
-| `wither-damage` | appliqué | `ExplosionEvent.Detonate` (wither et crânes ; sa casse de blocs au corps à corps n'est pas encore couverte) |
+| `wither-damage` | appliqué | `ExplosionEvent.Detonate` (wither et crânes), `LivingDestroyBlockEvent` |
 | `enderman-grief` | second plan | — |
 | `snowman-trails` | second plan | — |
 | `ravager-grief` | second plan | — |
 | `entity-painting-destroy` | appliqué | `ExplosionEvent.Detonate` (le joueur relève de la construction) |
 | `entity-item-frame-destroy` | appliqué | `ExplosionEvent.Detonate` (le joueur relève de la construction) |
-| `mob-spawning` | second plan | — |
-| `deny-spawn` | second plan | — |
+| `mob-spawning` | appliqué | `EntityJoinLevelEvent` (un familier apprivoisé apparaît toujours) |
+| `deny-spawn` | appliqué | `EntityJoinLevelEvent` |
 | `pistons` | appliqué | `PistonEvent.Pre` (avec la construction depuis la zone du piston) |
 | `fire-spread` | second plan | — |
-| `lava-fire` | second plan | — |
-| `lightning` | second plan | — |
+| `lava-fire` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
+| `lightning` | appliqué | `EntityJoinLevelEvent` |
 | `snow-fall` | second plan | — |
 | `snow-melt` | second plan | — |
 | `ice-form` | second plan | — |
@@ -76,7 +76,7 @@ Aucun mixin n'est utilisé à ce stade : tout passe par les événements Forge.
 | `water-flow` | second plan | — |
 | `lava-flow` | second plan | — |
 | `moisture-change` | second plan | — |
-| `lava-harden` | second plan | — |
+| `lava-harden` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
 | `weather-lock` | second plan | — |
 | `time-lock` | second plan | — |
 | `send-chat` | second plan | — |
@@ -117,7 +117,8 @@ Aucun mixin n'est utilisé à ce stade : tout passe par les événements Forge.
 
 ## Limites connues des flags appliqués
 
-- Les poses faites par une entité qui n'est pas un joueur (bonhomme de neige, enderman) ne sont pas encore contrôlées.
+- Les traînées de neige d'un bonhomme de neige et les blocs qu'un enderman **prend** ne sont pas encore contrôlés.
+- `enderman-grief`, `crop-growth` et `vine-growth` agissent déjà en partie (pose d'un enderman, pousse des cultures et des lianes à tête) ; ils restent « second plan » tant qu'ils ne sont pas complets.
 - Les dégâts d'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.
 - Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.
 - Une explosion **partie de l'intérieur** d'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l'interdire aussi.

@@ -1,0 +1,110 @@
+"""Ecrit docs/protection-flags.md a partir de Flags.java et de FlagStatus.java (python tools/Generer-DocFlags.py, depuis la racine)."""
+import io
+import os
+import re
+import sys
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+flags = io.open(os.path.join(root, 'src/worldguard/java/com/sk89q/worldguard/protection/flags/Flags.java'),
+                encoding='utf-8').read()
+status_src = io.open(os.path.join(root, 'src/main/java/fr/eriniumgroup/roleplay/protection/logic/FlagStatus.java'),
+                     encoding='utf-8').read()
+
+names = re.findall(r'public static final [^=;]*?\b([A-Z_0-9]+)\s*=\s*register\s*\(\s*new [\w<>]+\(\s*"([^"]+)"', flags, re.S)
+
+status = {}
+for key, block in re.findall(r'list\((ENFORCED|PENDING|NOT_APPLICABLE), List\.of\((.*?)\)\);', status_src, re.S):
+    for constant in re.findall(r'Flags\.([A-Z_0-9]+)', block):
+        status[constant] = key
+
+missing = sorted({c for c, _ in names} ^ set(status))
+if missing:
+    sys.exit('ecart entre Flags.java et FlagStatus.java : %s' % missing)
+
+clic = '`PlayerInteractEvent.RightClickBlock`'
+pose = '`BlockEvent.EntityPlaceEvent`'
+boom = '`ExplosionEvent.Detonate`'
+degats = '`LivingAttackEvent`, `AttackEntityEvent`'
+how = {
+    'PASSTHROUGH': 'cœur WorldGuard (calcul d\'appartenance)',
+    'NONPLAYER_PROTECTION_DOMAINS': 'cœur WorldGuard (pistons)',
+    'BUILD': 'cœur WorldGuard : toute question de construction',
+    'BLOCK_BREAK': '`BlockEvent.BreakEvent`, seau qui puise',
+    'BLOCK_PLACE': pose + ', `FillBucketEvent`, `BlockToolModificationEvent`',
+    'USE': clic + ' (portes, boutons, leviers). Les plaques de pression foulées ne sont pas encore couvertes',
+    'INTERACT': clic + ', `PlayerInteractEvent.EntityInteract`',
+    'CHEST_ACCESS': clic + ', `EntityInteract` (wagonnets et bateaux à coffre)',
+    'USE_ANVIL': clic,
+    'SLEEP': clic + ', `PlayerSleepInBedEvent`',
+    'RESPAWN_ANCHORS': clic,
+    'LIGHTER': pose + ' (feu allumé par un joueur)',
+    'TRAMPLE_BLOCKS': '`BlockEvent.FarmlandTrampleEvent` (terre labourée ; les œufs de tortue ne sont pas couverts)',
+    'FROSTED_ICE_FORM': pose + ' (semelles givrantes d\'un joueur)',
+    'PVP': degats + ' (jugé à la position des deux joueurs ; les opérateurs n\'y échappent pas)',
+    'DAMAGE_ANIMALS': degats,
+    'MOB_DAMAGE': '`LivingAttackEvent` (monstre contre joueur ; les familiers sont exclus)',
+    'RIDE': '`EntityMountEvent`',
+    'PLACE_VEHICLE': clic + ', `PlayerInteractEvent.RightClickItem` (bateau sur l\'eau)',
+    'DESTROY_VEHICLE': '`AttackEntityEvent`, `ProjectileImpactEvent`',
+    'ITEM_FRAME_ROTATE': '`PlayerInteractEvent.EntityInteract`',
+    'ITEM_DROP': '`ItemTossEvent` (l\'objet est rendu à l\'inventaire)',
+    'ITEM_PICKUP': '`EntityItemPickupEvent`, `PlayerXpEvent.PickupXp`',
+    'PISTONS': '`PistonEvent.Pre` (avec la construction depuis la zone du piston)',
+    'TNT': clic + ' ; ' + boom,
+    'CREEPER_EXPLOSION': boom,
+    'GHAST_FIREBALL': boom,
+    'OTHER_EXPLOSION': boom + ' (lits, ancres, cristaux, autres)',
+    'WITHER_DAMAGE': boom + ' (wither et crânes), `LivingDestroyBlockEvent`',
+    'ENDERDRAGON_BLOCK_DAMAGE': '`LivingDestroyBlockEvent`',
+    'MOB_SPAWNING': '`EntityJoinLevelEvent` (un familier apprivoisé apparaît toujours)',
+    'DENY_SPAWN': '`EntityJoinLevelEvent`',
+    'LIGHTNING': '`EntityJoinLevelEvent`',
+    'EXP_DROPS': '`EntityJoinLevelEvent` (orbes d\'expérience)',
+    'LAVA_FIRE': '`BlockEvent.FluidPlaceBlockEvent`',
+    'LAVA_HARDEN': '`BlockEvent.FluidPlaceBlockEvent`',
+    'ENTITY_PAINTING_DESTROY': boom + ' (le joueur relève de la construction)',
+    'ENTITY_ITEM_FRAME_DESTROY': boom + ' (le joueur relève de la construction)',
+    'TELE_LOC': 'commande `/rg teleport`',
+    'TELE_MESSAGE': 'commande `/rg teleport`',
+    'DENY_MESSAGE': 'message envoyé à chaque refus (`%what%` remplacé)',
+}
+forgotten = sorted(c for c, s in status.items() if s == 'ENFORCED' and c not in how)
+if forgotten:
+    sys.exit('mecanisme manquant : %s' % forgotten)
+
+labels = {'ENFORCED': 'appliqué', 'PENDING': 'second plan', 'NOT_APPLICABLE': 'sans effet en 1.20.1'}
+details = {'PENDING': '—', 'NOT_APPLICABLE': 'la fonction date de la 1.21'}
+
+lines = [
+    '# Flags de protection : ce qui agit',
+    '',
+    'Généré à partir de `Flags.java` et de `protection/logic/FlagStatus.java`. Un flag qui n\'est pas « appliqué » se pose',
+    'et se sauvegarde, et `/rg flag` le signale au moment de la pose.',
+    '',
+    'Les flags appliqués passent tous par des événements Forge.',
+    '',
+]
+for key in ('ENFORCED', 'PENDING', 'NOT_APPLICABLE'):
+    count = sum(1 for c, _ in names if status[c] == key)
+    lines.append('- **%s** : %d' % (labels[key], count))
+lines += ['', '| Flag | Statut | Par quoi |', '|---|---|---|']
+for constant, name in names:
+    key = status[constant]
+    lines.append('| `%s` | %s | %s |' % (name, labels[key], how.get(constant) if key == 'ENFORCED' else details[key]))
+
+lines += [
+    '',
+    '## Limites connues des flags appliqués',
+    '',
+    '- Les traînées de neige d\'un bonhomme de neige et les blocs qu\'un enderman **prend** ne sont pas encore contrôlés.',
+    '- `enderman-grief`, `crop-growth` et `vine-growth` agissent déjà en partie (pose d\'un enderman, pousse des cultures et des lianes à tête) ; ils restent « second plan » tant qu\'ils ne sont pas complets.',
+    '- Les dégâts d\'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.',
+    '- Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.',
+    '- Une explosion **partie de l\'intérieur** d\'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l\'interdire aussi.',
+    '- Un distributeur braqué vers une région (seau de lave, briquet, boule de feu) et l\'eau, la lave ou le feu venus de dehors ne sont pas encore arrêtés (second plan).',
+    '- Avec `ride allow`, un étranger en selle ou en bateau à coffre ouvre le coffre par la touche d\'inventaire.',
+    '- Pas encore contrôlés : tailler une citrouille, brosser un bloc suspect, entonnoir placé sous un coffre hors de la région.',
+    '',
+]
+io.open(os.path.join(root, 'docs/protection-flags.md'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
+print(len(names), 'flags')

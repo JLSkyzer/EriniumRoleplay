@@ -32,15 +32,17 @@ public enum FlagStatus {
                 Flags.ITEM_DROP, Flags.ITEM_PICKUP, Flags.PISTONS,
                 Flags.TNT, Flags.CREEPER_EXPLOSION, Flags.GHAST_FIREBALL, Flags.OTHER_EXPLOSION, Flags.WITHER_DAMAGE,
                 Flags.ENTITY_PAINTING_DESTROY, Flags.ENTITY_ITEM_FRAME_DESTROY,
-                Flags.TELE_LOC, Flags.TELE_MESSAGE, Flags.DENY_MESSAGE));
+                Flags.TELE_LOC, Flags.TELE_MESSAGE, Flags.DENY_MESSAGE,
+                Flags.ENDERDRAGON_BLOCK_DAMAGE, Flags.LAVA_FIRE, Flags.LAVA_HARDEN, Flags.LIGHTNING,
+                Flags.MOB_SPAWNING, Flags.DENY_SPAWN, Flags.EXP_DROPS));
         list(PENDING, List.of(
-                Flags.USE_DRIPLEAF, Flags.POTION_SPLASH, Flags.FIREWORK_DAMAGE, Flags.EXP_DROPS,
-                Flags.ENDERDRAGON_BLOCK_DAMAGE, Flags.ENDER_BUILD, Flags.SNOWMAN_TRAILS, Flags.RAVAGER_RAVAGE,
-                Flags.MOB_SPAWNING, Flags.DENY_SPAWN, Flags.FIRE_SPREAD, Flags.LAVA_FIRE, Flags.LIGHTNING,
+                Flags.USE_DRIPLEAF, Flags.POTION_SPLASH, Flags.FIREWORK_DAMAGE,
+                Flags.ENDER_BUILD, Flags.SNOWMAN_TRAILS, Flags.RAVAGER_RAVAGE,
+                Flags.FIRE_SPREAD,
                 Flags.SNOW_FALL, Flags.SNOW_MELT, Flags.ICE_FORM, Flags.ICE_MELT, Flags.FROSTED_ICE_MELT,
                 Flags.MUSHROOMS, Flags.LEAF_DECAY, Flags.GRASS_SPREAD, Flags.MYCELIUM_SPREAD, Flags.VINE_GROWTH,
                 Flags.ROCK_GROWTH, Flags.SCULK_GROWTH, Flags.CROP_GROWTH, Flags.SOIL_DRY, Flags.CORAL_FADE,
-                Flags.COPPER_FADE, Flags.WATER_FLOW, Flags.LAVA_FLOW, Flags.MOISTURE_CHANGE, Flags.LAVA_HARDEN,
+                Flags.COPPER_FADE, Flags.WATER_FLOW, Flags.LAVA_FLOW, Flags.MOISTURE_CHANGE,
                 Flags.WEATHER_LOCK, Flags.TIME_LOCK,
                 Flags.SEND_CHAT, Flags.RECEIVE_CHAT, Flags.BLOCKED_CMDS, Flags.ALLOWED_CMDS,
                 Flags.SPAWN_LOC, Flags.INVINCIBILITY, Flags.FALL_DAMAGE, Flags.HEALTH_REGEN, Flags.HUNGER_DRAIN,
