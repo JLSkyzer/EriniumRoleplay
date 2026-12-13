@@ -18,10 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(FlowingFluid.class)
 public abstract class FlowingFluidMixin {
 
-    @Inject(method = "canSpreadTo", at = @At("HEAD"), cancellable = true)
+    // Au retour : la plupart des cases sont déjà refusées par vanilla, sans interroger les régions.
+    @Inject(method = "canSpreadTo", at = @At("RETURN"), cancellable = true)
     private void eriniumFlow(BlockGetter level, BlockPos from, BlockState fromState, Direction direction, BlockPos to,
                              BlockState toState, FluidState toFluid, Fluid fluid, CallbackInfoReturnable<Boolean> cir) {
-        if (level instanceof ServerLevel server
+        if (cir.getReturnValueZ() && level instanceof ServerLevel server
                 && FlowFireRules.refusesFlow(server, from, fromState, to, toFluid, fluid)) {
             cir.setReturnValue(false);
         }

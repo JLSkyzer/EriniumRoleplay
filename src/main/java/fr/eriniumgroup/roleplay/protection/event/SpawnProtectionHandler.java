@@ -12,52 +12,48 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 
 /** Ce qui apparaît dans le monde : créatures, foudre, orbes d'expérience. */
 public final class SpawnProtectionHandler {
 
-    /** Les entités en cours de changement de dimension : leur arrivée rejoue l'événement d'apparition. */
-    private static final Set<UUID> TRAVELLING = new HashSet<>();
+    /**
+     * Marque d'une entité déjà admise dans un monde. Elle la suit sur le disque, dans la sauvegarde d'un joueur (monture)
+     * et d'un monde à l'autre (portail, {@code /tp}) : la refuser à ce retour la détruirait. La valeur est la version.
+     */
+    private static final String ADMITTED = "erinium_roleplay:admitted";
 
     private SpawnProtectionHandler() {
-    }
-
-    /** En dernier : un voyage annulé par un autre mod n'est pas retenu. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onTravel(EntityTravelToDimensionEvent event) {
-        TRAVELLING.add(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
-        // Une entité relue du disque, ou qui arrive d'une autre dimension, existait déjà : la refuser la détruirait.
-        if (TRAVELLING.remove(entity.getUUID()) || event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level)) {
+        if (!(event.getLevel() instanceof ServerLevel level) || entity.getPersistentData().contains(ADMITTED)) {
             return;
         }
-        boolean refused;
+        if (!event.loadedFromDisk() && refuses(level, entity)) {
+            event.setCanceled(true);
+        } else if (entity instanceof Mob || entity instanceof ExperienceOrb || entity instanceof AreaEffectCloud) {
+            entity.getPersistentData().putInt(ADMITTED, 1);
+        }
+    }
+
+    private static boolean refuses(ServerLevel level, Entity entity) {
         if (entity instanceof LightningBolt) {
-            refused = ProtectionGuard.denies(level, entity.blockPosition(), Flags.LIGHTNING);
-        } else if (entity instanceof ExperienceOrb) {
-            refused = ProtectionGuard.denies(level, entity.blockPosition(), Flags.EXP_DROPS);
-        } else if (entity instanceof AreaEffectCloud cloud) {
-            refused = ProtectionFeature.isRunning() && PassiveRules.refusesCloud(level, cloud);
-        } else if (entity instanceof Mob mob) {
+            return ProtectionGuard.denies(level, entity.blockPosition(), Flags.LIGHTNING);
+        }
+        if (entity instanceof ExperienceOrb) {
+            return ProtectionGuard.denies(level, entity.blockPosition(), Flags.EXP_DROPS);
+        }
+        if (entity instanceof AreaEffectCloud cloud) {
+            return ProtectionFeature.isRunning() && PassiveRules.refusesCloud(level, cloud);
+        }
+        if (entity instanceof Mob mob) {
             // Comme le plugin : un familier apprivoisé peut toujours apparaître.
             boolean tamed = mob instanceof TamableAnimal animal && animal.isTame();
-            refused = !tamed && ProtectionFeature.refusesSpawn(level, mob);
-        } else {
-            return;
+            return !tamed && ProtectionFeature.refusesSpawn(level, mob);
         }
-        if (refused) {
-            event.setCanceled(true);
-        }
+        return false;
     }
 }

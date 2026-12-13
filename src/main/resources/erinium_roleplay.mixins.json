@@ -27,6 +27,7 @@
     "protection.ProgressTimerMixin",
     "protection.RavagerMixin",
     "protection.ReceiveChatMixin",
+    "protection.RelogMountMixin",
     "protection.RemoveBlockGoalMixin",
     "protection.SculkCursorMixin",
     "protection.SculkVeinMixin",

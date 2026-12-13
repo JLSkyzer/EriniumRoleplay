@@ -1,5 +1,12 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.AreaEffectCloud;
+import fr.eriniumgroup.roleplay.protection.logic.ProtectionGuard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -102,6 +109,65 @@ public final class DispenserGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /** Canon : une TNT amorcée dehors puis projetée dans la région reste jugée depuis l'endroit de l'amorçage. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void tntLitOutsideSparesTheRegion(GameTestHelper helper) {
+        RegionFixture region = RegionFixture.define(helper, "cannon", MIN, MAX);
+        floor(helper);
+        BlockPos inside = new BlockPos(0, 2, 2);
+        BlockPos outside = new BlockPos(3, 2, 2);
+        helper.setBlock(inside, Blocks.OAK_PLANKS);
+        helper.setBlock(outside, Blocks.OAK_PLANKS);
+        Vec3 lit = helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(5, 2, 2)));
+        PrimedTnt entity = new PrimedTnt(helper.getLevel(), lit.x, lit.y, lit.z, null);
+        helper.getLevel().addFreshEntity(entity);
+        Vec3 near = helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(1, 2, 2)));
+        entity.setPos(near.x, near.y, near.z);
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.setFuse(2);
+        helper.runAfterDelay(10, () -> {
+            try (region) {
+                helper.assertTrue(entity.isRemoved(), "la tnt n'a pas explose");
+                helper.assertTrue(!is(helper, outside, Blocks.OAK_PLANKS), "canon : le temoin n'a pas saute");
+                helper.assertTrue(is(helper, inside, Blocks.OAK_PLANKS), "canon : la region a saute");
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Une potion persistante de distributeur qui touche une bête de la région n'y laisse pas de nuage. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void dispensedPotionHittingAMobLeavesNoCloud(GameTestHelper helper) {
+        try (RegionFixture region = RegionFixture.define(helper, "cloud", MIN, MAX)) {
+            floor(helper);
+            helper.assertTrue(cloudAfterHit(helper, new BlockPos(0, 2, 0)), "nuage : le temoin du dedans n'en a pas");
+            helper.assertTrue(!cloudAfterHit(helper, INTO), "potion du dehors : un nuage dans la region");
+        }
+        helper.succeed();
+    }
+
+    /** Lance une potion persistante marquée de ce distributeur contre une vache de la région. */
+    private static boolean cloudAfterHit(GameTestHelper helper, BlockPos dispenser) {
+        ServerLevel level = helper.getLevel();
+        Cow cow = EntityType.COW.create(level);
+        cow.moveTo(helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(1, 2, 2))));
+        level.addFreshEntity(cow);
+        Vec3 from = helper.absoluteVec(new Vec3(2.6, 2.7, 2.5));
+        ThrownPotion potion = new ThrownPotion(level, from.x, from.y, from.z);
+        potion.setItem(PotionUtils.setPotion(new ItemStack(Items.LINGERING_POTION), Potions.HARMING));
+        ProtectionGuard.markOrigin(potion, helper.absolutePos(dispenser));
+        potion.setDeltaMovement(-1.0, 0.0, 0.0);
+        level.addFreshEntity(potion);
+        potion.tick();
+        List<AreaEffectCloud> clouds = level.getEntitiesOfClass(AreaEffectCloud.class,
+                new AABB(helper.absolutePos(new BlockPos(1, 2, 2))).inflate(2.0));
+        boolean cloud = !clouds.isEmpty();
+        helper.assertTrue(potion.isRemoved(), "la potion n'a rien touche");
+        clouds.forEach(AreaEffectCloud::discard);
+        cow.discard();
+        return cloud;
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH)

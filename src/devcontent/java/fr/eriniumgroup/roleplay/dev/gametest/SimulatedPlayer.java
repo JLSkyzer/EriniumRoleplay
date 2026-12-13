@@ -37,9 +37,19 @@ final class SimulatedPlayer extends ServerPlayer implements AutoCloseable {
     }
 
     static SimulatedPlayer join(GameTestHelper helper, String name, BlockPos relative, int permissionLevel) {
-        ServerLevel level = helper.getLevel();
         // Un identifiant neuf à chaque fois : ni sauvegarde ni session ne restent d'un essai à l'autre.
-        SimulatedPlayer player = new SimulatedPlayer(level, new GameProfile(UUID.randomUUID(), name), permissionLevel);
+        return connect(helper, new GameProfile(UUID.randomUUID(), name), relative, permissionLevel);
+    }
+
+    /** Reconnecte un joueur déjà venu : sa sauvegarde est relue, position et monture comprises. */
+    static SimulatedPlayer rejoin(GameTestHelper helper, GameProfile profile, BlockPos relative) {
+        return connect(helper, profile, relative, 0);
+    }
+
+    private static SimulatedPlayer connect(GameTestHelper helper, GameProfile profile, BlockPos relative,
+                                           int permissionLevel) {
+        ServerLevel level = helper.getLevel();
+        SimulatedPlayer player = new SimulatedPlayer(level, profile, permissionLevel);
         BlockPos pos = helper.absolutePos(relative);
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);

@@ -13,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -57,18 +56,9 @@ public final class PlayerStateHandler {
         if (!ProtectionFeature.isRunning() || !(event.player instanceof ServerPlayer player)) {
             return;
         }
-        if (event.phase == TickEvent.Phase.END) {
-            // Forge n'annonce pas l'embrasement : le feu d'un invincible s'éteint à la fin du tick.
-            if (player.isOnFire() && PlayerStateRules.isInvincible(player)) {
-                player.clearFire();
-            }
-            return;
-        }
-        FoodData food = player.getFoodData();
-        // La saturation baisse toujours ; une fois vide, l'effort n'entame plus la barre de faim.
-        if (food.getSaturationLevel() <= 0.0F && food.getExhaustionLevel() > 0.0F
-                && (PlayerStateRules.isInvincible(player) || PlayerStateRules.refuses(player, Flags.HUNGER_DRAIN))) {
-            food.setExhaustion(0.0F);
+        // Forge n'annonce pas l'embrasement : le feu d'un invincible s'éteint à la fin du tick.
+        if (event.phase == TickEvent.Phase.END && player.isOnFire() && PlayerStateRules.isInvincible(player)) {
+            player.clearFire();
         }
     }
 }

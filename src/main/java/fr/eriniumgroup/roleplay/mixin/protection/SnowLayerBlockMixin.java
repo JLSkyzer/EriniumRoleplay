@@ -16,7 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SnowLayerBlock.class)
 public abstract class SnowLayerBlockMixin {
 
-    @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
+    // Juste avant que la neige fonde : la plupart des ticks aléatoires ne font rien et n'interrogent pas les régions.
+    @Inject(method = "randomTick", cancellable = true, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/SnowLayerBlock;dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"))
     private void eriniumSnowLayerBlock(BlockState state, ServerLevel level, BlockPos pos, RandomSource random, CallbackInfo ci) {
         if (ProtectionGuard.denies(level, pos, Flags.SNOW_MELT)) {
             ci.cancel();

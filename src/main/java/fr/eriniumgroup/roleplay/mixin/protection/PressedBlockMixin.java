@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.mixin.protection;
 
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import com.sk89q.worldguard.protection.flags.Flags;
 import fr.eriniumgroup.roleplay.protection.logic.PassiveRules;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,11 @@ public abstract class PressedBlockMixin {
 
     @Inject(method = "entityInside", at = @At("HEAD"), cancellable = true)
     private void eriniumPress(BlockState state, Level level, BlockPos pos, Entity entity, CallbackInfo ci) {
+        // Déjà enfoncé : vanilla ne fera rien, inutile d'interroger les régions à chaque tick et pour chaque entité.
+        if (state.getOptionalValue(BlockStateProperties.POWERED).orElse(false)
+                || state.getOptionalValue(BlockStateProperties.POWER).orElse(0) > 0) {
+            return;
+        }
         if (level instanceof ServerLevel server && PassiveRules.refusesPress(server, pos, entity, Flags.USE)) {
             ci.cancel();
         }

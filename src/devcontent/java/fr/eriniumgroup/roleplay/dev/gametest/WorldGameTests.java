@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.sk89q.worldedit.world.entity.EntityTypes;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.flags.Flags;
@@ -192,10 +193,78 @@ public final class WorldGameTests {
             fixture.region().setFlag(Flags.MOB_SPAWNING, StateFlag.State.DENY);
             Entity traveller = EntityType.PIG.create(nether);
             traveller.moveTo(0.5, 100, 0.5);
+            nether.addFreshEntity(traveller);
             Vec3 arrival = helper.absoluteVec(Vec3.atBottomCenterOf(INSIDE));
             Entity arrived = traveller.changeDimension(level, at(arrival));
             helper.assertTrue(arrived != null && level.getEntity(arrived.getUUID()) != null, "le voyageur a disparu");
             arrived.discard();
+        }
+        helper.succeed();
+    }
+
+    /** {@code /tp} d'un monde à l'autre recrée l'entité sans annoncer de voyage : elle ne doit pas disparaître. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void commandTeleportedMobIsKept(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+        try (RegionFixture fixture = RegionFixture.define(helper, "p2_tp", MIN, MAX)) {
+            Entity traveller = EntityType.PIG.create(nether);
+            traveller.moveTo(0.5, 100, 0.5);
+            nether.addFreshEntity(traveller);
+            fixture.region().setFlag(Flags.MOB_SPAWNING, StateFlag.State.DENY);
+            Vec3 arrival = helper.absoluteVec(Vec3.atBottomCenterOf(INSIDE));
+            traveller.teleportTo(level, arrival.x, arrival.y, arrival.z, Set.of(), 0.0F, 0.0F);
+            Entity arrived = level.getEntity(traveller.getUUID());
+            helper.assertTrue(arrived != null, "le teleporte a disparu");
+            arrived.discard();
+        }
+        helper.succeed();
+    }
+
+    /** La monture sauvée avec un joueur revient par le même chemin qu'une apparition : elle existait déjà. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void mountComesBackUnderMobSpawningDeny(GameTestHelper helper) {
+        relogMounted(helper, "p2_monture", true);
+    }
+
+    /**
+     * Au retour, le serveur remet le joueur en selle et détruit la monture si c'est refusé : un habitant qui n'est pas membre
+     * de la région ne doit pas perdre la sienne.
+     */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void strangerKeepsItsMountOnRelog(GameTestHelper helper) {
+        relogMounted(helper, "p2_cavalier", false);
+    }
+
+    /** Déconnecte un cavalier dans une région, puis le reconnecte : il doit retrouver son cheval. */
+    private static void relogMounted(GameTestHelper helper, String id, boolean member) {
+        ServerLevel level = helper.getLevel();
+        Entity horse = EntityType.HORSE.create(level);
+        horse.moveTo(helper.absoluteVec(Vec3.atBottomCenterOf(INSIDE)));
+        level.addFreshEntity(horse);
+        RegionFixture fixture = null;
+        try {
+            GameProfile profile;
+            try (SimulatedPlayer rider = SimulatedPlayer.join(helper, id, INSIDE)) {
+                helper.assertTrue(rider.startRiding(horse, true), "le joueur ne monte pas");
+                fixture = RegionFixture.define(helper, id, MIN, MAX);
+                if (member) {
+                    fixture.region().getMembers().addPlayer(rider.getUUID());
+                    fixture.region().setFlag(Flags.MOB_SPAWNING, StateFlag.State.DENY);
+                }
+                profile = rider.getGameProfile();
+            }
+            helper.assertTrue(horse.isRemoved(), "la monture n'est pas partie avec le joueur");
+            try (SimulatedPlayer rider = SimulatedPlayer.rejoin(helper, profile, INSIDE)) {
+                Entity mount = rider.getVehicle();
+                helper.assertTrue(mount != null && mount.getUUID().equals(horse.getUUID()), "monture perdue a la reconnexion");
+                rider.stopRiding();
+                mount.discard();
+            }
+        } finally {
+            if (fixture != null) {
+                fixture.close();
+            }
         }
         helper.succeed();
     }

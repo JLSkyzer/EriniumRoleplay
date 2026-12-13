@@ -48,6 +48,11 @@ public final class PlayerStateRules {
         return config.disableHealthRegain || refuses(server, Flags.HEALTH_REGEN);
     }
 
+    /** La barre de faim ne doit pas baisser : joueur invincible, ou {@code natural-hunger-drain deny}. */
+    public static boolean keepsFood(Player player) {
+        return player instanceof ServerPlayer server && (isInvincible(server) || refuses(server, Flags.HUNGER_DRAIN));
+    }
+
     private static boolean applies(ServerPlayer player) {
         return ProtectionFeature.isRunning() && !(player instanceof FakePlayer);
     }

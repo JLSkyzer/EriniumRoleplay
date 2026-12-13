@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.protection.event;
 
+import fr.eriniumgroup.roleplay.protection.logic.TickGuard;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.LocalPlayer;
@@ -59,8 +60,9 @@ public final class MovementHandler {
             return;
         }
         for (ServerPlayer player : List.copyOf(event.getServer().getPlayerList().getPlayers())) {
-            if (!(player instanceof FakePlayer) && !player.isRemoved() && !player.isDeadOrDying()) {
-                check(player);
+            if (!(player instanceof FakePlayer) && !player.isRemoved() && !player.isDeadOrDying()
+                    && !TickGuard.run("suivi de " + player.getGameProfile().getName(), () -> check(player))) {
+                SEEN.remove(player.getUUID());
             }
         }
     }

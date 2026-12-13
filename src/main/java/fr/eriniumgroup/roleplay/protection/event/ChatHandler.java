@@ -32,7 +32,7 @@ public final class ChatHandler {
         ForgeLocalPlayer local = ForgeLocalPlayer.of(player);
         ApplicableRegionSet set = regionsAt(local);
         if (!set.testState(local, Flags.SEND_CHAT)) {
-            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), "chat");
+            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), "discuter");
             event.setCanceled(true);
         }
     }
@@ -54,7 +54,7 @@ public final class ChatHandler {
         String typed = text.startsWith("/") ? text : "/" + text;
         if (!new CommandFilter(set.queryValue(local, Flags.ALLOWED_CMDS), set.queryValue(local, Flags.BLOCKED_CMDS))
                 .apply(typed)) {
-            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), "use " + typed);
+            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), "utiliser " + typed);
             event.setCanceled(true);
         }
     }

@@ -163,15 +163,15 @@ public final class EntityProtectionHandler {
         }
         BlockPos pos = target.blockPosition();
         if (target instanceof Boat || target instanceof AbstractMinecart) {
-            return ProtectionGuard.canBuild(player, level, pos, "change that", Flags.DESTROY_VEHICLE);
+            return ProtectionGuard.canBuild(player, level, pos, "modifier ceci", Flags.DESTROY_VEHICLE);
         }
         if (isDecoration(target)) {
-            return ProtectionGuard.canBuild(player, level, pos, "change that");
+            return ProtectionGuard.canBuild(player, level, pos, "modifier ceci");
         }
         if (target instanceof PathfinderMob) {
-            return ProtectionGuard.canBuild(player, level, pos, "harm that", Flags.DAMAGE_ANIMALS);
+            return ProtectionGuard.canBuild(player, level, pos, "blesser cette créature", Flags.DAMAGE_ANIMALS);
         }
-        return ProtectionGuard.canBuild(player, level, pos, "hit that", Flags.INTERACT);
+        return ProtectionGuard.canBuild(player, level, pos, "frapper ceci", Flags.INTERACT);
     }
 
     /** Ce que l'utiliser modifie revient a construire. */
@@ -211,37 +211,48 @@ public final class EntityProtectionHandler {
         boolean opensInventory = target instanceof ContainerEntity
                 && (!(target instanceof Boat) || player.isSecondaryUseActive());
         if (opensInventory) {
-            return ProtectionGuard.canBuild(player, level, pos, "open that", Flags.CHEST_ACCESS);
+            return ProtectionGuard.canBuild(player, level, pos, "ouvrir ceci", Flags.CHEST_ACCESS);
         }
         ItemStack held = player.getItemInHand(hand);
         if (target instanceof AbstractHorse horse) {
             // Accroupi sur un animal apprivoise, le clic ouvre son inventaire.
             if (horse.isTamed() && player.isSecondaryUseActive()) {
-                return ProtectionGuard.canBuild(player, level, pos, "open that", Flags.CHEST_ACCESS);
+                return ProtectionGuard.canBuild(player, level, pos, "ouvrir ceci", Flags.CHEST_ACCESS);
             }
             // Le reste (monter, nourrir, seller) demande le droit de monter ; la laisse reste une construction.
             return held.is(Items.LEAD)
-                    ? ProtectionGuard.canBuild(player, level, pos, "use that")
-                    : ProtectionGuard.canBuild(player, level, pos, "ride that", Flags.RIDE, Flags.INTERACT);
+                    ? ProtectionGuard.canBuild(player, level, pos, "utiliser ceci")
+                    : ProtectionGuard.canBuild(player, level, pos, "monter là-dessus", Flags.RIDE, Flags.INTERACT);
         }
         if (target instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
-            return ProtectionGuard.canBuild(player, level, pos, "change that", Flags.ITEM_FRAME_ROTATE);
+            return ProtectionGuard.canBuild(player, level, pos, "modifier ceci", Flags.ITEM_FRAME_ROTATE);
         }
         if (isDecoration(target)) {
-            return ProtectionGuard.canBuild(player, level, pos, "change that");
+            return ProtectionGuard.canBuild(player, level, pos, "modifier ceci");
         }
         if (target instanceof Boat || target instanceof AbstractMinecart) {
             // Monter est juge par onMount ; attacher une laisse reste une construction.
-            return !held.is(Items.LEAD) || ProtectionGuard.canBuild(player, level, pos, "use that");
+            return !held.is(Items.LEAD) || ProtectionGuard.canBuild(player, level, pos, "utiliser ceci");
         }
-        return ProtectionGuard.canBuild(player, level, pos, "use that", Flags.INTERACT);
+        return ProtectionGuard.canBuild(player, level, pos, "utiliser ceci", Flags.INTERACT);
+    }
+
+    /** Le serveur remet un joueur qui se connecte sur sa monture ; fil du serveur seulement. */
+    private static boolean remounting;
+
+    public static void beginRemount() {
+        remounting = true;
+    }
+
+    public static void endRemount() {
+        remounting = false;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onMount(EntityMountEvent event) {
-        if (event.isMounting() && event.getEntityMounting() instanceof ServerPlayer player
+        if (!remounting && event.isMounting() && event.getEntityMounting() instanceof ServerPlayer player
                 && event.getLevel() instanceof ServerLevel level
-                && !ProtectionGuard.canBuild(player, level, event.getEntityBeingMounted().blockPosition(), "ride that",
+                && !ProtectionGuard.canBuild(player, level, event.getEntityBeingMounted().blockPosition(), "monter là-dessus",
                 Flags.RIDE, Flags.INTERACT)) {
             event.setCanceled(true);
         }
@@ -251,7 +262,7 @@ public final class EntityProtectionHandler {
     public static void onSleep(PlayerSleepInBedEvent event) {
         BlockPos bed = event.getPos();
         if (bed != null && event.getEntity() instanceof ServerPlayer player && player.level() instanceof ServerLevel level
-                && !ProtectionGuard.canBuild(player, level, bed, "sleep", Flags.INTERACT, Flags.SLEEP)) {
+                && !ProtectionGuard.canBuild(player, level, bed, "dormir", Flags.INTERACT, Flags.SLEEP)) {
             event.setResult(Player.BedSleepingProblem.OTHER_PROBLEM);
         }
     }
@@ -265,7 +276,7 @@ public final class EntityProtectionHandler {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onToss(ItemTossEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)
-                || ProtectionGuard.canBuild(player, level, player.blockPosition(), "drop items", Flags.ITEM_DROP)) {
+                || ProtectionGuard.canBuild(player, level, player.blockPosition(), "jeter des objets", Flags.ITEM_DROP)) {
             return;
         }
         ItemEntity item = event.getEntity();

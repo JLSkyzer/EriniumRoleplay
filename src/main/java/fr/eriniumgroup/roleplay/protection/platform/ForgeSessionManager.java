@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.protection.platform;
 
+import fr.eriniumgroup.roleplay.protection.logic.TickGuard;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.weather.WeatherType;
@@ -68,10 +69,12 @@ public final class ForgeSessionManager extends AbstractSessionManager {
     /** Appelé une fois par seconde. */
     public void tickPlayers() {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ForgeLocalPlayer local = ForgeLocalPlayer.of(player);
-            get(local).tick(local);
-            // Le serveur vient de resynchroniser l'heure et la météo de tous : celles d'une région repassent derrière.
-            local.sendAmbience();
+            TickGuard.run("session de " + player.getGameProfile().getName(), () -> {
+                ForgeLocalPlayer local = ForgeLocalPlayer.of(player);
+                get(local).tick(local);
+                // Le serveur vient de resynchroniser l'heure et la météo de tous : celles d'une région repassent derrière.
+                local.sendAmbience();
+            });
         }
     }
 

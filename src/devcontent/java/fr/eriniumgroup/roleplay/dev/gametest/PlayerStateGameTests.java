@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
+import net.minecraft.world.level.block.Blocks;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import net.minecraft.core.BlockPos;
@@ -117,7 +118,7 @@ public final class PlayerStateGameTests {
                  SimulatedPlayer outside = SimulatedPlayer.join(helper, "mute_out", OUTSIDE)) {
                 helper.assertTrue(said(outside) != null, "chat : le temoin ne parle pas");
                 helper.assertTrue(said(inside) == null, "send-chat : parle depuis la region");
-                helper.assertTrue(heard(inside, "chat"), "send-chat : pas de message de refus");
+                helper.assertTrue(heard(inside, "vous ne pouvez pas discuter"), "send-chat : pas de message de refus");
             }
         }
         helper.succeed();
@@ -154,13 +155,30 @@ public final class PlayerStateGameTests {
                 helper.assertTrue(listings(outside) == 1, "commande : le temoin n'a pas de reponse");
                 run(inside, "list");
                 helper.assertTrue(listings(inside) == 0, "blocked-cmds : /list passe dans la region");
-                helper.assertTrue(heard(inside, "use /list"), "blocked-cmds : pas de message de refus");
+                helper.assertTrue(heard(inside, "vous ne pouvez pas utiliser /list"), "blocked-cmds : pas de message de refus");
                 region.region().setFlag(Flags.BLOCKED_CMDS, null);
                 region.region().setFlag(Flags.ALLOWED_CMDS, Set.of("/list"));
                 run(inside, "list");
                 helper.assertTrue(listings(inside) == 1, "allowed-cmds : la commande permise est refusee");
                 run(inside, "help");
-                helper.assertTrue(heard(inside, "use /help"), "allowed-cmds : une autre commande passe");
+                helper.assertTrue(heard(inside, "vous ne pouvez pas utiliser /help"), "allowed-cmds : une autre commande passe");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Sans message réglé sur la région, un joueur lit les refus en français. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void defaultRefusalsAreInFrench(GameTestHelper helper) {
+        try (RegionFixture region = region(helper, "french")) {
+            helper.setBlock(INSIDE.below(), Blocks.STONE);
+            try (SimulatedPlayer stranger = survivor(helper, "french_in", INSIDE)) {
+                int result = ForgeHooks.onBlockBreakEvent(helper.getLevel(), GameType.SURVIVAL, stranger,
+                        helper.absolutePos(INSIDE.below()));
+                helper.assertTrue(result == -1, "casse : non refusee");
+                helper.assertTrue(heard(stranger, "vous ne pouvez pas casser ce bloc"), "refus pas en francais");
+                helper.assertTrue(Flags.ENTRY_DENY_MESSAGE.getDefault().contains("entrer"), "entree pas en francais");
+                helper.assertTrue(Flags.EXIT_DENY_MESSAGE.getDefault().contains("sortir"), "sortie pas en francais");
             }
         }
         helper.succeed();
