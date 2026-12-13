@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
 import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.command.util.FutureProgressListener;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.regions.selector.CuboidRegionSelector;
 import com.sk89q.worldedit.world.World;
@@ -21,9 +22,13 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Timer;
+import java.util.TimerTask;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Les commandes {@code /rg} passees dans le jeu. Le monde des GameTests est conserve d'un lancement a l'autre : chaque
@@ -90,6 +95,24 @@ public final class RegionCommandGameTests {
                     "/" + command + " refuse : " + admin.lastMessage(""));
         }
         helper.succeed();
+    }
+
+    /** WorldEdit date ses messages d'attente avec un Timer : non démon, il empêche le serveur dédié de s'éteindre. */
+    @GameTest(template = TEMPLATE)
+    public static void waitingMessagesDoNotHoldTheServer(GameTestHelper helper) throws ReflectiveOperationException {
+        Field field = FutureProgressListener.class.getDeclaredField("timer");
+        field.setAccessible(true);
+        AtomicReference<Boolean> daemon = new AtomicReference<>();
+        ((Timer) field.get(null)).schedule(new TimerTask() {
+            @Override
+            public void run() {
+                daemon.set(Thread.currentThread().isDaemon());
+            }
+        }, 0);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(daemon.get() != null, "tache pas encore passee");
+            helper.assertTrue(daemon.get(), "thread des messages d'attente non demon");
+        });
     }
 
     @GameTest(template = TEMPLATE)

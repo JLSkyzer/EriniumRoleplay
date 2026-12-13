@@ -4,7 +4,9 @@
   "package": "fr.eriniumgroup.roleplay.mixin",
   "refmap": "erinium_roleplay.refmap.json",
   "compatibilityLevel": "JAVA_16",
-  "mixins": [],
+  "mixins": [
+    "protection.ProgressTimerMixin"
+  ],
   "client": [
     "client.CefDownloadMixin",
     "client.CefInitMixin",
