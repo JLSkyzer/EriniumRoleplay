@@ -86,6 +86,11 @@ minecraft {
             if (project.hasProperty('jvmXmx')) {
                 jvmArg "-Xmx${project.jvmXmx}"
             }
+            // `-PjvmCpus=8` : processeurs que Java croit avoir (fils du ramasse-miettes, du JIT et du jeu). Pour les
+            // essais automatiques seulement : sans lui chaque JVM se dimensionne pour toute la machine.
+            if (project.hasProperty('jvmCpus')) {
+                jvmArg "-XX:ActiveProcessorCount=${project.jvmCpus}"
+            }
 
             mods {
                 "${mod_id}" {
