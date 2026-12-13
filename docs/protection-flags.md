@@ -5,8 +5,8 @@ et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
 Les flags passent par les événements Forge ; là où Forge n'en publie pas, par un mixin.
 
-- **appliqué** : 64
-- **second plan** : 37
+- **appliqué** : 67
+- **second plan** : 34
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -28,12 +28,12 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `vehicle-destroy` | appliqué | `AttackEntityEvent`, `ProjectileImpactEvent` |
 | `lighter` | appliqué | `BlockEvent.EntityPlaceEvent` (feu allumé par un joueur) |
 | `ride` | appliqué | `EntityMountEvent` |
-| `potion-splash` | second plan | — |
+| `potion-splash` | appliqué | mixins `ThrownPotion` / `AreaEffectCloud` + apparition du nuage |
 | `item-frame-rotation` | appliqué | `PlayerInteractEvent.EntityInteract` |
 | `block-trampling` | appliqué | `BlockEvent.FarmlandTrampleEvent` (terre labourée ; les œufs de tortue ne sont pas couverts) |
-| `firework-damage` | second plan | — |
+| `firework-damage` | appliqué | `LivingAttackEvent` (mêmes règles d'appartenance que le plugin) |
 | `use-anvil` | appliqué | `PlayerInteractEvent.RightClickBlock` |
-| `use-dripleaf` | second plan | — |
+| `use-dripleaf` | appliqué | mixin `BigDripleafBlock` (pied et projectile) |
 | `wind-charge-burst` | sans effet en 1.20.1 | la fonction date de la 1.21 |
 | `item-pickup` | appliqué | `EntityItemPickupEvent`, `PlayerXpEvent.PickupXp` |
 | `item-drop` | appliqué | `ItemTossEvent` (l'objet est rendu à l'inventaire) |

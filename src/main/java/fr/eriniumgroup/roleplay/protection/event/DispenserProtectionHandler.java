@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -65,6 +66,10 @@ public final class DispenserProtectionHandler {
             BlockPos target = hit.getBlockPos().relative(hit.getDirection());
             refused = ProtectionGuard.denies(level, target, Flags.GHAST_FIREBALL)
                     || !ProtectionGuard.allowsFrom(level, origin, target, Flags.BLOCK_PLACE, Flags.LIGHTER);
+        } else if (projectile instanceof ThrownPotion) {
+            // Une potion persistante laisse un nuage là où elle tombe : il ne doit pas naître dans la zone.
+            refused = !ProtectionGuard.allowsFrom(level, origin, hit.getBlockPos().relative(hit.getDirection()),
+                    Flags.POTION_SPLASH);
         } else {
             refused = projectile.isOnFire() && level.getBlockState(hit.getBlockPos()).is(Blocks.TNT)
                     && !ProtectionGuard.allowsFrom(level, origin, hit.getBlockPos(), Flags.BLOCK_BREAK, Flags.TNT);

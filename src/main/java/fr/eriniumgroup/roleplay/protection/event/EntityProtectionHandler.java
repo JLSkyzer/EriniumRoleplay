@@ -1,16 +1,25 @@
 package fr.eriniumgroup.roleplay.protection.event;
 
-import net.minecraft.world.entity.OwnableEntity;
+import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.flags.StateFlag;
+import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
+import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
+import fr.eriniumgroup.roleplay.protection.logic.PassiveRules;
 import fr.eriniumgroup.roleplay.protection.logic.ProtectionGuard;
+import fr.eriniumgroup.roleplay.protection.platform.ForgeWorldConfiguration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ambient.AmbientCreature;
 import net.minecraft.world.entity.animal.allay.Allay;
@@ -19,6 +28,7 @@ import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.Npc;
@@ -60,7 +70,14 @@ public final class EntityProtectionHandler {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onLivingAttack(LivingAttackEvent event) {
         LivingEntity target = event.getEntity();
-        Entity attacker = event.getSource().getEntity();
+        DamageSource source = event.getSource();
+        Entity attacker = source.getEntity();
+        if (source.is(DamageTypes.FIREWORKS) && target.level() instanceof ServerLevel level
+                && PassiveRules.refusesEffect(level, target, attacker,
+                attacker != null ? attacker : source.getDirectEntity(), Flags.FIREWORK_DAMAGE, true)) {
+            event.setCanceled(true);
+            return;
+        }
         // Le familier d'un joueur present agit en son nom.
         if (attacker instanceof OwnableEntity pet && pet.getOwner() instanceof ServerPlayer master) {
             attacker = master;
@@ -74,6 +91,12 @@ public final class EntityProtectionHandler {
             }
         } else if (target instanceof ServerPlayer victim && attacker instanceof LivingEntity
                 && !ProtectionGuard.allows(level, victim.blockPosition(), victim, Flags.MOB_DAMAGE)) {
+            event.setCanceled(true);
+        } else if (target instanceof PathfinderMob && !(target instanceof Enemy)
+                // Les victimes d'une explosion sont déjà triées par ExplosionProtectionHandler.
+                && !source.is(DamageTypeTags.IS_EXPLOSION)
+                && !ProtectionGuard.allowsFrom(level, ProtectionGuard.originOf(attacker), target.blockPosition(),
+                Flags.DAMAGE_ANIMALS)) {
             event.setCanceled(true);
         }
     }
@@ -94,14 +117,40 @@ public final class EntityProtectionHandler {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onProjectileImpact(ProjectileImpactEvent event) {
         if (!(event.getRayTraceResult() instanceof EntityHitResult hit)
-                || !(event.getProjectile().getOwner() instanceof ServerPlayer player)
                 || !(hit.getEntity().level() instanceof ServerLevel level)) {
             return;
         }
         Entity target = hit.getEntity();
-        if ((!(target instanceof LivingEntity) || target instanceof ArmorStand) && !canDamage(player, level, target)) {
+        if (target instanceof LivingEntity && !(target instanceof ArmorStand)) {
+            return;
+        }
+        Entity owner = event.getProjectile().getOwner();
+        boolean refused = owner instanceof ServerPlayer player ? !canDamage(player, level, target)
+                : refusesBreaking(level, owner != null ? owner : event.getProjectile(), target);
+        if (refused) {
             event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
         }
+    }
+
+    /** Un décor ou un véhicule atteint par le tir de ce qui n'est pas un joueur. */
+    private static boolean refusesBreaking(ServerLevel level, Entity shooter, Entity target) {
+        if (!ProtectionFeature.isRunning()
+                || !(isDecoration(target) || target instanceof Boat || target instanceof AbstractMinecart)) {
+            return false;
+        }
+        ForgeWorldConfiguration config = (ForgeWorldConfiguration) WorldGuard.getInstance().getPlatform()
+                .getGlobalStateManager().get(ForgeWorlds.world(level));
+        BlockPos pos = target.blockPosition();
+        if (target instanceof ArmorStand && config.blockEntityArmorStandDestroy
+                || target instanceof ItemFrame && (config.blockEntityItemFrameDestroy
+                || ProtectionGuard.denies(level, pos, Flags.ENTITY_ITEM_FRAME_DESTROY))
+                || target instanceof Painting && (config.blockEntityPaintingDestroy
+                || ProtectionGuard.denies(level, pos, Flags.ENTITY_PAINTING_DESTROY))) {
+            return true;
+        }
+        StateFlag[] flags = target instanceof Boat || target instanceof AbstractMinecart
+                ? new StateFlag[] {Flags.DESTROY_VEHICLE} : new StateFlag[0];
+        return !ProtectionGuard.allowsFrom(level, ProtectionGuard.originOf(shooter), pos, flags);
     }
 
     private static boolean canDamage(ServerPlayer player, ServerLevel level, Entity target) {

@@ -2,8 +2,10 @@ package fr.eriniumgroup.roleplay.protection.event;
 
 import com.sk89q.worldguard.protection.flags.Flags;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
+import fr.eriniumgroup.roleplay.protection.logic.PassiveRules;
 import fr.eriniumgroup.roleplay.protection.logic.ProtectionGuard;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LightningBolt;
@@ -45,6 +47,8 @@ public final class SpawnProtectionHandler {
             refused = ProtectionGuard.denies(level, entity.blockPosition(), Flags.LIGHTNING);
         } else if (entity instanceof ExperienceOrb) {
             refused = ProtectionGuard.denies(level, entity.blockPosition(), Flags.EXP_DROPS);
+        } else if (entity instanceof AreaEffectCloud cloud) {
+            refused = ProtectionFeature.isRunning() && PassiveRules.refusesCloud(level, cloud);
         } else if (entity instanceof Mob mob) {
             // Comme le plugin : un familier apprivoisé peut toujours apparaître.
             boolean tamed = mob instanceof TamableAnimal animal && animal.isTame();
