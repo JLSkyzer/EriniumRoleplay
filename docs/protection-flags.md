@@ -16,7 +16,7 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `build` | appliqué | cœur WorldGuard : toute question de construction |
 | `block-break` | appliqué | `BlockEvent.BreakEvent`, seau qui puise |
 | `block-place` | appliqué | `BlockEvent.EntityPlaceEvent`, `FillBucketEvent`, `BlockToolModificationEvent` |
-| `use` | appliqué | `PlayerInteractEvent.RightClickBlock` (portes, boutons, leviers). Les plaques de pression foulées ne sont pas encore couvertes |
+| `use` | appliqué | `PlayerInteractEvent.RightClickBlock` (portes, boutons, leviers) ; mixin pour les plaques, fils et boutons pressés par une entité |
 | `interact` | appliqué | `PlayerInteractEvent.RightClickBlock`, `PlayerInteractEvent.EntityInteract` |
 | `damage-animals` | appliqué | `LivingAttackEvent`, `AttackEntityEvent` |
 | `pvp` | appliqué | `LivingAttackEvent`, `AttackEntityEvent` (jugé à la position des deux joueurs ; les opérateurs n'y échappent pas) |
@@ -30,7 +30,7 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `ride` | appliqué | `EntityMountEvent` |
 | `potion-splash` | appliqué | mixins `ThrownPotion` / `AreaEffectCloud` + apparition du nuage |
 | `item-frame-rotation` | appliqué | `PlayerInteractEvent.EntityInteract` |
-| `block-trampling` | appliqué | `BlockEvent.FarmlandTrampleEvent` (terre labourée ; les œufs de tortue ne sont pas couverts) |
+| `block-trampling` | appliqué | `BlockEvent.FarmlandTrampleEvent` (terre labourée) ; mixin `TurtleEggBlock` (œufs de tortue) |
 | `firework-damage` | appliqué | `LivingAttackEvent` (mêmes règles d'appartenance que le plugin) |
 | `use-anvil` | appliqué | `PlayerInteractEvent.RightClickBlock` |
 | `use-dripleaf` | appliqué | mixin `BigDripleafBlock` (pied et projectile) |

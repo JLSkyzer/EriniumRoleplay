@@ -215,8 +215,9 @@ protection/
 ├── platform/                ce que le cœur attend d'une plateforme (mondes, sauvegarde, réglages, sessions)
 ├── adapter/                 joueurs, permissions, profils, clés de monde
 ├── command/                 /rg : les commandes du cœur raccordées à Brigadier
-├── logic/                   ProtectionGuard (la question « est-ce permis ici ? »), familles de blocs, FlagStatus
-└── event/                   un gestionnaire par famille : construction, explosions, entités et pistons
+├── logic/                   ProtectionGuard (la question « est-ce permis ici ? »), règles par famille, FlagStatus
+└── event/                   un gestionnaire par famille : construction, explosions, entités et pistons, environnement,
+                             apparitions, distributeurs, sessions, déplacements, état du joueur, parole et commandes
 ```
 
 - Tout gestionnaire passe par `ProtectionGuard` : `canBuild` (appartenance + flags, les opérateurs passent outre), `allows`
@@ -227,7 +228,14 @@ protection/
   flags d'explosion l'interdisant en plus. Un `regions.yml` illisible fait refuser tout geste dans ce monde (sauf aux
   opérateurs) et n'est jamais réécrit.
 - Droits : `worldguard.*` et opérateur de niveau 2 en attendant `erinium_rank_renewed` (une seule classe : `Permissions`).
-- Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire (partie 2) : environnement,
-  entrées et sorties, météo, chat ; puis sélection visuelle (CUI) et page MCEF de gestion.
-- Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur.
+- Là où Forge ne publie pas d'événement, un mixin (`mixin/protection/`, une classe par besoin, raison en tête).
+- Une **source** qui n'est pas un joueur (distributeur, projectile, eau, feu) est jugée depuis sa case d'origine
+  (`ProtectionGuard.allowsFrom`, `originOf`).
+- Forge n'annonce pas les déplacements : `MovementHandler` les relit à la fin de chaque tick et ramène le joueur refusé ;
+  les téléportations se reconnaissent au compteur du serveur (mixin accesseur). Les sessions (`ForgeSessionManager`)
+  portent les flags qui suivent le joueur (mode de jeu, soins, heure, météo), avancées une fois par seconde.
+- Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire : sélection visuelle (CUI) et
+  page MCEF de gestion.
+- Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur,
+  et avec `SimulatedPlayer` (vrai `ServerPlayer` à connexion en mémoire) pour ce qui exige un joueur connecté.
 

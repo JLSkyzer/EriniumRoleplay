@@ -59,5 +59,8 @@ Puis chantier 2 (CUI) et chantier 3 (page MCEF de gestion des régions).
   pistons ; 34 flags appliqués sur 103, les autres signalés par `/rg flag` (`docs/protection-flags.md`). Preuve : tests
   unitaires et GameTests. Registre d'exécution : `.superpowers/sdd/2026-12-12-protection-regions-socle/progress.md`.
 - [ ] Partie 2 : environnement (feu, fluides, neige, glace, cultures, monstres), entrées et sorties, météo, chat.
+  Plan `docs/superpowers/plans/2026-12-12-protection-regions-partie-2.md`, registre
+  `.superpowers/sdd/2026-12-12-protection-regions-partie-2/progress.md`. Tâches 1 à 10 commitées, 122 GameTests
+  réussis (2026-12-13) ; restent l'essai du jar en production et la relecture finale.
 - [ ] À trancher avec Killian avant distribution : licences (WorldGuard LGPL-3 repris, WorldEdit GPL-3 requis).
 - [ ] Essai en jeu par Killian avec un vrai client (seuls des joueurs fictifs ont été essayés).
