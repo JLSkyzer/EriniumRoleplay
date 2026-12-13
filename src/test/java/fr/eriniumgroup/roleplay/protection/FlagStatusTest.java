@@ -40,8 +40,8 @@ class FlagStatusTest {
     }
 
     @Test
-    void snowMeltIsPendingUntilPlan2() {
-        assertEquals(FlagStatus.PENDING, FlagStatus.of(Flags.SNOW_MELT));
+    void entryIsPendingUntilPlayerSessions() {
+        assertEquals(FlagStatus.PENDING, FlagStatus.of(Flags.ENTRY));
     }
 
     @Test

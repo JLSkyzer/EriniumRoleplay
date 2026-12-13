@@ -5,7 +5,22 @@
   "refmap": "erinium_roleplay.refmap.json",
   "compatibilityLevel": "JAVA_16",
   "mixins": [
-    "protection.ProgressTimerMixin"
+    "protection.BuddingAmethystMixin",
+    "protection.CopperFadeMixin",
+    "protection.CoralFadeMixin",
+    "protection.CropRandomTickMixin",
+    "protection.FarmBlockMixin",
+    "protection.IceBlockMixin",
+    "protection.LeavesBlockMixin",
+    "protection.MushroomBlockMixin",
+    "protection.PointedDripstoneMixin",
+    "protection.ProgressTimerMixin",
+    "protection.SculkCursorMixin",
+    "protection.SculkVeinMixin",
+    "protection.SnowLayerBlockMixin",
+    "protection.SpreadingDirtMixin",
+    "protection.VineBlockMixin",
+    "protection.WeatherMixin"
   ],
   "client": [
     "client.CefDownloadMixin",

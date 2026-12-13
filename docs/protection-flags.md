@@ -3,10 +3,10 @@
 Généré à partir de `Flags.java` et de `protection/logic/FlagStatus.java`. Un flag qui n'est pas « appliqué » se pose
 et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
-Les flags appliqués passent tous par des événements Forge.
+Les flags passent par les événements Forge ; là où Forge n'en publie pas, par un mixin.
 
-- **appliqué** : 41
-- **second plan** : 60
+- **appliqué** : 58
+- **second plan** : 43
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -56,26 +56,26 @@ Les flags appliqués passent tous par des événements Forge.
 | `fire-spread` | second plan | — |
 | `lava-fire` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
 | `lightning` | appliqué | `EntityJoinLevelEvent` |
-| `snow-fall` | second plan | — |
-| `snow-melt` | second plan | — |
-| `ice-form` | second plan | — |
-| `ice-melt` | second plan | — |
-| `frosted-ice-melt` | second plan | — |
+| `snow-fall` | appliqué | mixin `ServerLevel.tickChunk` |
+| `snow-melt` | appliqué | mixin `SnowLayerBlock.randomTick` |
+| `ice-form` | appliqué | mixin `ServerLevel.tickChunk` |
+| `ice-melt` | appliqué | mixin `IceBlock.melt` |
+| `frosted-ice-melt` | appliqué | mixin `IceBlock.melt` |
 | `frosted-ice-form` | appliqué | `BlockEvent.EntityPlaceEvent` (semelles givrantes d'un joueur) |
-| `mushroom-growth` | second plan | — |
-| `leaf-decay` | second plan | — |
-| `grass-growth` | second plan | — |
-| `mycelium-spread` | second plan | — |
-| `vine-growth` | second plan | — |
-| `rock-growth` | second plan | — |
-| `sculk-growth` | second plan | — |
-| `crop-growth` | second plan | — |
-| `soil-dry` | second plan | — |
-| `coral-fade` | second plan | — |
-| `copper-fade` | second plan | — |
+| `mushroom-growth` | appliqué | mixin `MushroomBlock.randomTick` |
+| `leaf-decay` | appliqué | mixin `LeavesBlock.randomTick` |
+| `grass-growth` | appliqué | mixin `SpreadingSnowyDirtBlock.randomTick` |
+| `mycelium-spread` | appliqué | mixin `SpreadingSnowyDirtBlock.randomTick` |
+| `vine-growth` | appliqué | `BlockEvent.CropGrowEvent.Pre` (lianes à tête), mixin `VineBlock.randomTick` |
+| `rock-growth` | appliqué | mixins `BuddingAmethystBlock`, `PointedDripstoneBlock` |
+| `sculk-growth` | appliqué | mixins `SculkVeinBlock`, `SculkSpreader` (la génération du monde n'est pas concernée) |
+| `crop-growth` | appliqué | `BlockEvent.CropGrowEvent.Pre`, mixin (plante-outre, pousse de bambou) ; la poudre d'os reste permise |
+| `soil-dry` | appliqué | mixin `FarmBlock.randomTick` |
+| `coral-fade` | appliqué | mixin des quatre classes de corail |
+| `copper-fade` | appliqué | mixin des trois classes de cuivre |
 | `water-flow` | second plan | — |
 | `lava-flow` | second plan | — |
-| `moisture-change` | second plan | — |
+| `moisture-change` | appliqué | mixin `FarmBlock.randomTick` |
 | `lava-harden` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
 | `weather-lock` | second plan | — |
 | `time-lock` | second plan | — |
@@ -118,7 +118,7 @@ Les flags appliqués passent tous par des événements Forge.
 ## Limites connues des flags appliqués
 
 - Les traînées de neige d'un bonhomme de neige et les blocs qu'un enderman **prend** ne sont pas encore contrôlés.
-- `enderman-grief`, `crop-growth` et `vine-growth` agissent déjà en partie (pose d'un enderman, pousse des cultures et des lianes à tête) ; ils restent « second plan » tant qu'ils ne sont pas complets.
+- `enderman-grief` agit déjà en partie (pose d'un enderman) ; il reste « second plan » tant qu'il n'est pas complet.
 - Les dégâts d'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.
 - Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.
 - Une explosion **partie de l'intérieur** d'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l'interdire aussi.

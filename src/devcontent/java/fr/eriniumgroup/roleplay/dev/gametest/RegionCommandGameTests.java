@@ -67,16 +67,16 @@ public final class RegionCommandGameTests {
         RegionManager regions = regions(helper);
         regions.removeRegion("t9_avis");
         RegionFixture.define(helper, "t9_avis", new BlockPos(0, 1, 0), new BlockPos(4, 4, 4));
-        GameTestPlayers.command(admin, "rg flag t9_avis snow-melt deny");
+        GameTestPlayers.command(admin, "rg flag t9_avis entry deny");
         GameTestPlayers.command(admin, "rg flag t9_avis wind-charge-burst deny");
         GameTestPlayers.command(admin, "rg flag t9_avis pvp deny");
 
         helper.succeedWhen(() -> {
-            String snow = admin.lastMessage("flag snow-melt");
+            String pending = admin.lastMessage("flag entry");
             String wind = admin.lastMessage("flag wind-charge-burst");
             String pvp = admin.lastMessage("flag pvp");
-            helper.assertTrue(snow != null && wind != null && pvp != null, "reponses absentes");
-            helper.assertTrue(snow.contains("(pas encore appliqu\u00e9)"), "sans avis : " + snow);
+            helper.assertTrue(pending != null && wind != null && pvp != null, "reponses absentes");
+            helper.assertTrue(pending.contains("(pas encore appliqu\u00e9)"), "sans avis : " + pending);
             helper.assertTrue(wind.contains("(sans effet en 1.20.1)"), "sans avis : " + wind);
             helper.assertTrue(!pvp.contains("("), "avis en trop : " + pvp);
             regions.removeRegion("t9_avis");
