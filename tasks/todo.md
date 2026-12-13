@@ -49,12 +49,18 @@ plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF touj
 - [ ] Définir les premières fonctionnalités (voir `ARCHITECTURE.md` §4 pour le gabarit)
 - [ ] Configurer un dépôt distant (aucun remote aujourd'hui)
 
+## Affichage des régions (chantier 2)
+Spec : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md` (approuvée) ; plan :
+`docs/superpowers/plans/2026-12-13-affichage-regions.md`.
+- [x] Touche F7 : régions autorisées dessinées dans le monde, noms rangés à l'écran ; captures par `runClientRegions`
+- [ ] Essai en jeu par Killian (F7)
+- [ ] Relecture finale et correctifs
+Ensuite : chantier 3, page MCEF de gestion des régions.
+
 ## Protection des zones (WorldGuard pour Forge) — partie 1 faite
 Design approuvé par Killian (2026-12-12) : `docs/superpowers/specs/2026-12-12-protection-regions-design.md`.
 Plan de la partie 1 (socle + construction, interaction, explosions, combat) :
 `docs/superpowers/plans/2026-12-12-protection-regions-socle.md`. Partie 2 (environnement, entrées/sorties) : faite.
-Chantier 2 (affichage des régions seulement) : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md`, approuvé (2026-12-13).
-Puis chantier 3 (page MCEF de gestion des régions).
 
 - [x] Partie 1 (2026-12-12) : stockage des régions, `/rg`, construction et interaction, explosions, combat, entités, objets,
   pistons ; 34 flags appliqués sur 103, les autres signalés par `/rg flag` (`docs/protection-flags.md`). Preuve : tests

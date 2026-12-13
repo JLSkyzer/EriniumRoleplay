@@ -71,6 +71,16 @@ class RegionViewRulesTest {
     }
 
     @Test
+    void regionsAroundThePlayerComeHighestPriorityFirst() {
+        ProtectedRegion city = new ProtectedCuboidRegion("ville", BlockVector3.at(0, 0, 0), BlockVector3.at(50, 100, 50));
+        ProtectedRegion office = new ProtectedCuboidRegion("bureau", BlockVector3.at(0, 60, 0), BlockVector3.at(5, 70, 5));
+        office.setPriority(20);
+        List<RegionShape> shapes = List.of(RegionShape.of(city), RegionShape.of(at("ailleurs", 40)), RegionShape.of(office));
+
+        assertEquals(List.of("bureau", "ville"), ids(RegionViewRules.around(shapes, 2.5, 65, 2.5)));
+    }
+
+    @Test
     void containsFollowsThePolygon() {
         // Un L : le carré x 6..10, z 6..10 manque.
         List<BlockVector2> points = List.of(BlockVector2.at(0, 0), BlockVector2.at(10, 0), BlockVector2.at(10, 5),

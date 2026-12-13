@@ -9,8 +9,8 @@ public final class RegionOutline {
     public record Segment(double x1, double y1, double z1, double x2, double y2, double z2) {
     }
 
-    /** Où écrire un nom ; {@code line} est son rang quand plusieurs tombent au même endroit. */
-    public record Label(double x, double y, double z, int line) {
+    /** Où écrire un nom. */
+    public record Label(double x, double y, double z) {
     }
 
     private record Corner(double x, double z) {
@@ -41,18 +41,13 @@ public final class RegionOutline {
         return segments;
     }
 
-    /**
-     * Une étiquette par région, dans le même ordre : sur la paroi la plus proche, à hauteur des yeux. Celles qui
-     * tomberaient au même endroit se suivent ligne sous ligne.
-     */
+    /** Une étiquette par région, dans le même ordre : sur la paroi la plus proche, à hauteur des yeux. */
     public static List<Label> labels(List<RegionShape> shapes, double x, double eyeY, double z) {
         List<Label> labels = new ArrayList<>();
         for (RegionShape shape : shapes) {
             Corner wall = nearest(corners(shape), x, z);
             double y = Math.max(shape.minY(), Math.min(eyeY, shape.maxY() + 1));
-            int line = (int) labels.stream().filter(other -> Math.abs(other.x() - wall.x()) < 1
-                    && Math.abs(other.y() - y) < 1 && Math.abs(other.z() - wall.z()) < 1).count();
-            labels.add(new Label(wall.x(), y, wall.z(), line));
+            labels.add(new Label(wall.x(), y, wall.z()));
         }
         return labels;
     }

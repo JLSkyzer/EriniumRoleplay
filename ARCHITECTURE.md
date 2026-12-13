@@ -86,9 +86,10 @@ de ressources de la fonctionnalité sont préfixés par son nom quand ils partag
 
 ## 5. Réseau
 
-*(à définir au premier paquet)* Règle déjà fixée : un seul `SimpleChannel` pour le mod, déclaré dans `core/network/`,
-chaque fonctionnalité y enregistre ses paquets avec un identifiant de bloc réservé. Un paquet client → serveur est toujours
-revalidé côté serveur (distance, droits, état).
+Un seul `SimpleChannel` pour le mod, `core/network/Network` (`erinium_roleplay:main`, version « 1 » exigée des deux côtés).
+Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19. Un paquet
+client → serveur est toujours revalidé côté serveur (distance, droits, état). Un paquet serveur → client est reçu à
+travers `DistExecutor`, pour que la classe cliente ne soit jamais chargée sur un serveur dédié.
 
 ## 6. Persistance
 
@@ -168,9 +169,11 @@ La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/wor
 | Serveur de développement | `.\gradlew runServer` |
 | GameTests | `.\gradlew runGameTestServer` |
 | Génération de données | `.\gradlew runData` |
+| Captures de l'affichage des régions (client, sous le verrou) | `.\gradlew runClientRegions` |
 | Banc de cadence des pages web (sous le verrou de lancement) | `powershell -File tools\Lancer-Probe.ps1` |
 
-Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
+Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PjvmCpus=8` (processeurs vus par Java, pour les essais automatiques),
+`-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
 Le daemon Gradle est désactivé : les builds sont lents, c'est normal. Ne pas recompiler pendant qu'un Minecraft de
 développement tourne (il plante plus tard sur un `NoClassDefFoundError`).
 
@@ -217,7 +220,10 @@ protection/
 ├── command/                 /rg : les commandes du cœur raccordées à Brigadier
 ├── logic/                   ProtectionGuard (la question « est-ce permis ici ? »), règles par famille, FlagStatus
 └── event/                   un gestionnaire par famille : construction, explosions, entités et pistons, environnement,
-                             apparitions, distributeurs, sessions, déplacements, état du joueur, parole et commandes
+                             apparitions, distributeurs, sessions, déplacements, état du joueur, parole, commandes et
+                     envoi des régions à afficher
+├── network/             paquets de l'affichage des régions
+└── client/              touche (F7) et dessin des régions dans le monde
 ```
 
 - Tout gestionnaire passe par `ProtectionGuard` : `canBuild` (appartenance + flags, les opérateurs passent outre), `allows`
@@ -240,8 +246,10 @@ protection/
 - Un suivi par tick passe par `TickGuard` : une exception est journalisée au lieu d'arrêter le serveur.
 - Sur un chemin chaud (tick aléatoire, liquide, plaque, faim), la région n'est interrogée que si vanilla allait agir.
 - Les messages vus par les joueurs sont en français ; les réponses de `/rg` restent en anglais.
-- Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire : sélection visuelle (CUI) et
-  page MCEF de gestion.
+- **Affichage des régions** (F7) : le serveur choisit les régions que le joueur a le droit de voir (`logic/RegionViewRules` :
+  staff tout, sinon les siennes, 128 blocs, 100 au plus) et les renvoie quand la liste change, au plus une fois par
+  seconde ; le client les dessine (`logic/RegionOutline`). La sélection WorldEdit n'est pas dessinée (mod externe).
+- Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire : page MCEF de gestion.
 - Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur,
   et avec `SimulatedPlayer` (vrai `ServerPlayer` à connexion en mémoire) pour ce qui exige un joueur connecté.
 

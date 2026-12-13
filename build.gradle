@@ -120,6 +120,19 @@ minecraft {
             }
         }
 
+        // Captures de l'affichage des regions : un monde plat cree a la volee dans run-regions/, puis le jeu s'arrete.
+        clientRegions {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-regions')
+            property 'erinium.probe', 'regions'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
         client2 {
             parent minecraft.runs.client

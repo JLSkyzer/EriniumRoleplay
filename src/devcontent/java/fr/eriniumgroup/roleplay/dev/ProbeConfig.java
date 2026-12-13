@@ -1,14 +1,26 @@
 package fr.eriniumgroup.roleplay.dev;
 
-/** Le banc de cadence ne s'active que sur une propriété de lancement : un runClient ordinaire n'est jamais touché. */
+/** Les bancs ne s'activent que sur une propriété de lancement : un runClient ordinaire n'est jamais touché. */
 public final class ProbeConfig {
     /** Valeur de {@code -Derinium.probe} pour le banc de cadence des pages MCEF. */
     public static final String MCEF_FPS = "mcef-fps";
+
+    /** Valeur de {@code -Derinium.probe} pour les captures de l'affichage des régions. */
+    public static final String REGIONS = "regions";
 
     private ProbeConfig() {
     }
 
     public static boolean actif() {
         return MCEF_FPS.equals(System.getProperty("erinium.probe"));
+    }
+
+    public static boolean regions() {
+        return REGIONS.equals(System.getProperty("erinium.probe"));
+    }
+
+    /** Un banc est en cours : sa fenêtre ne doit prendre ni le focus ni l'écran principal. */
+    public static boolean discret() {
+        return actif() || regions();
     }
 }

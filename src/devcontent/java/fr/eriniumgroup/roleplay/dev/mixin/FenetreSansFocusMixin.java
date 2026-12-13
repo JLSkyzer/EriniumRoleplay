@@ -28,7 +28,7 @@ public abstract class FenetreSansFocusMixin {
             at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwDefaultWindowHints()V", remap = false))
     private void erinium$sansFocus() {
         GLFW.glfwDefaultWindowHints();
-        if (ProbeConfig.actif()) {
+        if (ProbeConfig.discret()) {
             GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
             GLFW.glfwWindowHint(GLFW.GLFW_FOCUSED, GLFW.GLFW_FALSE);
             GLFW.glfwWindowHint(GLFW.GLFW_FOCUS_ON_SHOW, GLFW.GLFW_FALSE);
@@ -37,7 +37,7 @@ public abstract class FenetreSansFocusMixin {
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)
     private void erinium$montrer(CallbackInfo ci) {
-        if (ProbeConfig.actif()) {
+        if (ProbeConfig.discret()) {
             FenetreSecondEcran.montrer(window);
         }
     }

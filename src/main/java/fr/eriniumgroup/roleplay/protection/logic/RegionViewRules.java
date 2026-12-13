@@ -36,6 +36,14 @@ public final class RegionViewRules {
                 .toList();
     }
 
+    /** Les régions où se trouve ce point, la plus prioritaire d'abord. */
+    public static List<RegionShape> around(List<RegionShape> shapes, double x, double y, double z) {
+        return shapes.stream()
+                .filter(shape -> shape.contains(x, y, z))
+                .sorted(Comparator.comparingInt(RegionShape::priority).reversed().thenComparing(RegionShape::id))
+                .toList();
+    }
+
     /** Distance horizontale à la boîte qui entoure la région, nulle quand on est dedans. */
     private static double distance(ProtectedRegion region, double x, double z) {
         BlockVector3 min = region.getMinimumPoint();
