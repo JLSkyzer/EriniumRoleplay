@@ -5,8 +5,8 @@ et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
 Les flags passent par les événements Forge ; là où Forge n'en publie pas, par un mixin.
 
-- **appliqué** : 93
-- **second plan** : 8
+- **appliqué** : 101
+- **second plan** : 0
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -79,17 +79,17 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `lava-harden` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
 | `weather-lock` | appliqué | session ; paquets de météo |
 | `time-lock` | appliqué | session ; paquet d'heure renvoyé chaque seconde |
-| `send-chat` | second plan | — |
-| `receive-chat` | second plan | — |
-| `blocked-cmds` | second plan | — |
-| `allowed-cmds` | second plan | — |
+| `send-chat` | appliqué | `ServerChatEvent` |
+| `receive-chat` | appliqué | mixin `PlayerList` (discussion seulement, pas `/say` ni `/me`) |
+| `blocked-cmds` | appliqué | `CommandEvent` |
+| `allowed-cmds` | appliqué | `CommandEvent` |
 | `teleport` | appliqué | commande `/rg teleport` |
 | `spawn` | appliqué | région du lieu de la mort, à `PlayerRespawnEvent` |
 | `teleport-message` | appliqué | commande `/rg teleport` |
-| `invincible` | second plan | — |
-| `fall-damage` | second plan | — |
-| `natural-health-regen` | second plan | — |
-| `natural-hunger-drain` | second plan | — |
+| `invincible` | appliqué | `LivingAttackEvent` (laisse passer `/kill` et le vide), feu éteint, faim figée |
+| `fall-damage` | appliqué | `LivingAttackEvent` (chute et choc en vol) |
+| `natural-health-regen` | appliqué | mixins `FoodData` / `Player` (vie rendue par la nourriture et le mode paisible) |
+| `natural-hunger-drain` | appliqué | effort remis à zéro quand la saturation est vide |
 | `entry` | appliqué | suivi des déplacements à chaque tick (retour à la dernière position permise), montures |
 | `exit` | appliqué | suivi des déplacements |
 | `exit-override` | appliqué | cœur de WorldGuard |

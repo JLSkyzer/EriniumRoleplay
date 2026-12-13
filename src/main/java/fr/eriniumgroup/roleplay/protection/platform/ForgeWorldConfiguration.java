@@ -58,6 +58,7 @@ public final class ForgeWorldConfiguration extends YamlWorldConfiguration {
 
         useRegions = getBoolean("regions.enable", true);
         regionInvinciblityRemovesMobs = getBoolean("regions.invincibility-removes-mobs", false);
+        disableHealthRegain = getBoolean("default.disable-health-regain", false);
         regionCancelEmptyChatEvents = getBoolean("regions.cancel-chat-without-recipients", true);
         regionNetherPortalProtection = getBoolean("regions.nether-portal-protection", true);
         forceDefaultTitleTimes = config.getBoolean("regions.titles-always-use-default-times", true);

@@ -47,10 +47,10 @@ public enum FlagStatus {
                 Flags.ENTRY, Flags.ENTRY_DENY_MESSAGE, Flags.EXIT, Flags.EXIT_DENY_MESSAGE,
                 Flags.EXIT_OVERRIDE, Flags.EXIT_VIA_TELEPORT, Flags.GREET_MESSAGE, Flags.FAREWELL_MESSAGE,
                 Flags.GREET_TITLE, Flags.FAREWELL_TITLE, Flags.NOTIFY_ENTER, Flags.NOTIFY_LEAVE,
-                Flags.ENDERPEARL, Flags.CHORUS_TELEPORT, Flags.SPAWN_LOC));
-        list(PENDING, List.of(
+                Flags.ENDERPEARL, Flags.CHORUS_TELEPORT, Flags.SPAWN_LOC,
                 Flags.SEND_CHAT, Flags.RECEIVE_CHAT, Flags.BLOCKED_CMDS, Flags.ALLOWED_CMDS,
-                Flags.INVINCIBILITY, Flags.FALL_DAMAGE, Flags.HEALTH_REGEN, Flags.HUNGER_DRAIN
+                Flags.INVINCIBILITY, Flags.FALL_DAMAGE, Flags.HEALTH_REGEN, Flags.HUNGER_DRAIN));
+        list(PENDING, List.of(
                 ));
         list(NOT_APPLICABLE, List.of(Flags.WIND_CHARGE_BURST, Flags.BREEZE_WIND_CHARGE));
     }

@@ -139,8 +139,15 @@ public final class ProtectionGuard {
             return;
         }
         LAST_MESSAGE.put(player.getUUID(), now);
-        String text = WorldGuard.getInstance().getPlatform().getMatcher().replaceMacros(local, message);
-        local.printRaw(CommandUtils.replaceColorMacros(text).replace("%what%", what));
+        say(local, message, what);
+    }
+
+    /** Le refus tel que le plugin l'écrit, avec {@code %what%} ; rien si la région n'a pas de message. */
+    public static void say(LocalPlayer local, @Nullable String message, String what) {
+        if (message != null && !message.isEmpty()) {
+            String text = WorldGuard.getInstance().getPlatform().getMatcher().replaceMacros(local, message);
+            local.printRaw(CommandUtils.replaceColorMacros(text).replace("%what%", what));
+        }
     }
 
     private static final String ORIGIN = "erinium_roleplay:origin";
