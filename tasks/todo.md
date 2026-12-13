@@ -52,17 +52,17 @@ plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF touj
 ## Protection des zones (WorldGuard pour Forge) — partie 1 faite
 Design approuvé par Killian (2026-12-12) : `docs/superpowers/specs/2026-12-12-protection-regions-design.md`.
 Plan de la partie 1 (socle + construction, interaction, explosions, combat) :
-`docs/superpowers/plans/2026-12-12-protection-regions-socle.md`. Partie 2 (environnement, entrées/sorties) à planifier ensuite.
+`docs/superpowers/plans/2026-12-12-protection-regions-socle.md`. Partie 2 (environnement, entrées/sorties) : faite.
 Chantier 2 (affichage des régions seulement) : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md`, à approuver.
 Puis chantier 3 (page MCEF de gestion des régions).
 
 - [x] Partie 1 (2026-12-12) : stockage des régions, `/rg`, construction et interaction, explosions, combat, entités, objets,
   pistons ; 34 flags appliqués sur 103, les autres signalés par `/rg flag` (`docs/protection-flags.md`). Preuve : tests
   unitaires et GameTests. Registre d'exécution : `.superpowers/sdd/2026-12-12-protection-regions-socle/progress.md`.
-- [ ] Partie 2 : environnement (feu, fluides, neige, glace, cultures, monstres), entrées et sorties, météo, chat.
+- [x] Partie 2 : environnement (feu, fluides, neige, glace, cultures, monstres), entrées et sorties, météo, chat.
   Plan `docs/superpowers/plans/2026-12-12-protection-regions-partie-2.md`, registre
   `.superpowers/sdd/2026-12-12-protection-regions-partie-2/progress.md`. Tâches 1 à 10 commitées, 122 GameTests
   réussis, puis relecture finale et une passe de correctifs : 128/128 GameTests, 88 tests unitaires (2026-12-13).
   Mineurs différés : voir les lignes `minor (deferred)` du registre.
 - [ ] À trancher avec Killian avant distribution : licences (WorldGuard LGPL-3 repris, WorldEdit GPL-3 requis).
-- [ ] Essai en jeu par Killian avec un vrai client (seuls des joueurs fictifs ont été essayés).
+- [x] Essai en jeu par Killian : pas demandé (2026-12-13), les essais automatiques lui suffisent.
