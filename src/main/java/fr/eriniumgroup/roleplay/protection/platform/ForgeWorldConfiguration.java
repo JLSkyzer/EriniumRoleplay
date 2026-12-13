@@ -59,8 +59,10 @@ public final class ForgeWorldConfiguration extends YamlWorldConfiguration {
         // Faux par defaut, contrairement au plugin : une machine d'un mod ne doit pas traverser les protections.
         fakePlayerBuildOverride = getBoolean("regions.fake-player-build-override", false);
         explosionFlagCancellation = getBoolean("regions.explosion-flags-block-entity-damage", true);
-        highFreqFlags = getBoolean("regions.high-frequency-flags", false);
-        checkLiquidFlow = getBoolean("regions.protect-against-liquid-flow", false);
+        // Vrais par défaut, contrairement au plugin : sans eux, water-flow ne fait rien et l'eau ou la lave venues de
+        // dehors entrent dans une région.
+        highFreqFlags = getBoolean("regions.high-frequency-flags", true);
+        checkLiquidFlow = getBoolean("regions.protect-against-liquid-flow", true);
         regionWand = getString("regions.wand", "minecraft:leather");
         maxClaimVolume = getInt("regions.max-claim-volume", 30000);
         claimOnlyInsideExistingRegions = getBoolean("regions.claim-only-inside-existing-regions", false);

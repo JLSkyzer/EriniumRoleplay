@@ -17,8 +17,9 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import org.enginehub.squirrelid.Profile;
 import org.slf4j.Logger;
@@ -39,7 +40,7 @@ public final class ProtectionFeature {
 
     public static void register(IEventBus modBus) {
         bridgeWorldGuardLogs();
-        MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerStarting);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ProtectionFeature::onServerStarted);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerStopping);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelUnload);
@@ -74,7 +75,11 @@ public final class ProtectionFeature {
         return platform == null ? null : platform.getRegionContainer().get(ForgeWorlds.world(level));
     }
 
-    private static void onServerStarting(ServerStartingEvent event) {
+    /**
+     * Après WorldEdit (priorité LOWEST), qui ne remplit ses registres qu'à cet événement : lire les régions plus tôt
+     * viderait les flags qui listent des entités ({@code deny-spawn}), puis réécrirait le fichier sans elles.
+     */
+    private static void onServerStarted(ServerStartedEvent event) {
         platform = new ForgePlatform(event.getServer());
         WorldGuard.getInstance().setPlatform(platform);
         WorldGuard.getInstance().setup();
