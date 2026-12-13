@@ -143,10 +143,11 @@ créer `src/devcontent/java/fr/eriniumgroup/roleplay/dev/RegionViewProbe.java` ;
   sans test de profondeur, coordonnées relatives à la caméra calculées en `double` ; la ou les régions contenant le joueur
   en jaune, les autres en cyan ; étiquette « nom (priorité n) » face à la caméra, lisible à travers les murs.
 - [ ] **Step 3 :** `RegionViewProbe` : sur l'écran titre, crée un monde plat créatif, pose `mairie` (priorité 10),
-  `bureau` (20, dedans), un polygone `parc`, `quartier` sur toute la hauteur, affiche, prend quatre captures
-  (`dehors`, `dedans`, `quartier`, `eteint`) puis ferme le jeu.
-- [ ] **Step 4 :** `.\gradlew build`, puis `runClientRegions` (verrou). Regarder les quatre captures — Expected : arêtes
-  des quatre régions, noms lisibles, ceinture de `quartier` à hauteur du joueur, rien sur `eteint`, aucune erreur au
+  `bureau` (20, dedans), un polygone `parc`, `quartier` sur toute la hauteur, affiche, prend six captures
+  (`dehors`, `dedans`, `quartier`, `loin` : une région à x = 1 000 000, `vide` : aucune région à portée, `eteint`)
+  puis ferme le jeu.
+- [ ] **Step 4 :** `.\gradlew build`, puis `runClientRegions` (verrou). Regarder les six captures — Expected : arêtes
+  des quatre régions, noms lisibles, ceinture de `quartier` à hauteur du joueur, traits nets sur `loin`, message sur `vide`, rien sur `eteint`, aucune erreur au
   journal.
 - [ ] **Step 5 :** jar sur serveur de production (deux démarrages) — Expected : démarrage sans
   `NoClassDefFoundError` / chargement de classe cliente, mixins appliqués, arrêt propre.
