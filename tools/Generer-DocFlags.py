@@ -156,7 +156,7 @@ lines += [
     '',
     '## Limites connues des flags appliqués',
     '',
-    '- Les dégâts d\'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.',
+    '- Les dégâts sur un animal ou un villageois sont jugés depuis l\'endroit d\'où vient l\'attaque : un monstre **déjà dans** la région les y blesse.',
     '- Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.',
     '- Une explosion **partie de l\'intérieur** d\'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l\'interdire aussi.',
     '- Un distributeur est jugé depuis sa case (tir, TNT, boule de feu, projectiles) ; le dropper ne l\'est pas, comme dans le plugin.',

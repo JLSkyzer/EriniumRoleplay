@@ -234,6 +234,12 @@ protection/
 - Forge n'annonce pas les déplacements : `MovementHandler` les relit à la fin de chaque tick et ramène le joueur refusé ;
   les téléportations se reconnaissent au compteur du serveur (mixin accesseur). Les sessions (`ForgeSessionManager`)
   portent les flags qui suivent le joueur (mode de jeu, soins, heure, météo), avancées une fois par seconde.
+- Refuser ne doit jamais **détruire** ce qui existait : une entité admise porte la marque `erinium_roleplay:admitted`
+  (disque, monture d'un joueur, portail, `/tp`) et n'est plus jugée à son retour ; le remontage à la connexion échappe à la
+  protection (mixin), car vanilla détruit la monture s'il échoue.
+- Un suivi par tick passe par `TickGuard` : une exception est journalisée au lieu d'arrêter le serveur.
+- Sur un chemin chaud (tick aléatoire, liquide, plaque, faim), la région n'est interrogée que si vanilla allait agir.
+- Les messages vus par les joueurs sont en français ; les réponses de `/rg` restent en anglais.
 - Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire : sélection visuelle (CUI) et
   page MCEF de gestion.
 - Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur,
