@@ -5,8 +5,8 @@ et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
 Les flags passent par les événements Forge ; là où Forge n'en publie pas, par un mixin.
 
-- **appliqué** : 61
-- **second plan** : 40
+- **appliqué** : 64
+- **second plan** : 37
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -53,7 +53,7 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `mob-spawning` | appliqué | `EntityJoinLevelEvent` (un familier apprivoisé apparaît toujours) |
 | `deny-spawn` | appliqué | `EntityJoinLevelEvent` |
 | `pistons` | appliqué | `PistonEvent.Pre` (avec la construction depuis la zone du piston) |
-| `fire-spread` | second plan | — |
+| `fire-spread` | appliqué | mixin `FireBlock` (combustion et nouveaux foyers) |
 | `lava-fire` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
 | `lightning` | appliqué | `EntityJoinLevelEvent` |
 | `snow-fall` | appliqué | mixin `ServerLevel.tickChunk` |
@@ -73,8 +73,8 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `soil-dry` | appliqué | mixin `FarmBlock.randomTick` |
 | `coral-fade` | appliqué | mixin des quatre classes de corail |
 | `copper-fade` | appliqué | mixin des trois classes de cuivre |
-| `water-flow` | second plan | — |
-| `lava-flow` | second plan | — |
+| `water-flow` | appliqué | mixin `FlowingFluid.canSpreadTo` (jugé à la case de départ) |
+| `lava-flow` | appliqué | mixin `FlowingFluid.canSpreadTo` (jugé à la case de départ) |
 | `moisture-change` | appliqué | mixin `FarmBlock.randomTick` |
 | `lava-harden` | appliqué | `BlockEvent.FluidPlaceBlockEvent` |
 | `weather-lock` | second plan | — |
@@ -120,6 +120,7 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 - Les dégâts d'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.
 - Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.
 - Une explosion **partie de l'intérieur** d'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l'interdire aussi.
-- Un distributeur braqué vers une région (seau de lave, briquet, boule de feu) et l'eau, la lave ou le feu venus de dehors ne sont pas encore arrêtés (second plan).
+- Un distributeur braqué vers une région (seau de lave, briquet, boule de feu) n'est pas encore arrêté.
+- L'eau et la lave venues de dehors s'arrêtent à la frontière. Le feu venu de dehors ne brûle aucun bloc de la région, mais ses flammes peuvent y apparaître tant que `fire-spread` n'est pas refusé (comme dans le plugin).
 - Avec `ride allow`, un étranger en selle ou en bateau à coffre ouvre le coffre par la touche d'inventaire.
 - Pas encore contrôlés : tailler une citrouille, brosser un bloc suspect, entonnoir placé sous un coffre hors de la région.
