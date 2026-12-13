@@ -109,7 +109,7 @@ public final class ExplosionProtectionHandler {
                     : new StateFlag[] {Flags.BLOCK_BREAK};
             ServerPlayer actor = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
             // Sans entite (lit, ancre), le centre de l'explosion dit d'ou elle part.
-            BlockPos origin = direct != null ? direct.blockPosition() : BlockPos.containing(explosion.getPosition());
+            BlockPos origin = direct != null ? ProtectionGuard.originOf(direct) : BlockPos.containing(explosion.getPosition());
             return new Blast(level, ExplosionFlags.of(source), blockFlags, actor, origin);
         }
 

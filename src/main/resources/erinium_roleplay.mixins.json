@@ -10,6 +10,7 @@
     "protection.CoralFadeMixin",
     "protection.CropRandomTickMixin",
     "protection.CropTrampleMixin",
+    "protection.DispenserBlockMixin",
     "protection.EndermanTakeMixin",
     "protection.FarmBlockMixin",
     "protection.FireBlockMixin",

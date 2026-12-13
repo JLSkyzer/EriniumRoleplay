@@ -14,6 +14,7 @@ import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import fr.eriniumgroup.roleplay.protection.command.RegionCommandBridge;
 import fr.eriniumgroup.roleplay.protection.event.BuildProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.EntityProtectionHandler;
+import fr.eriniumgroup.roleplay.protection.event.DispenserProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.ExplosionProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.SpawnProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.WorldProtectionHandler;
@@ -55,6 +56,7 @@ public final class ProtectionFeature {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ProtectionFeature::onServerStarted);
         MinecraftForge.EVENT_BUS.register(WorldProtectionHandler.class);
         MinecraftForge.EVENT_BUS.register(SpawnProtectionHandler.class);
+        MinecraftForge.EVENT_BUS.register(DispenserProtectionHandler.class);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onServerStopping);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(ProtectionFeature::onLevelUnload);

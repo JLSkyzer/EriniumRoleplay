@@ -14,8 +14,11 @@ import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.common.util.FakePlayer;
 
 import javax.annotation.Nullable;
@@ -138,5 +141,27 @@ public final class ProtectionGuard {
         LAST_MESSAGE.put(player.getUUID(), now);
         String text = WorldGuard.getInstance().getPlatform().getMatcher().replaceMacros(local, message);
         local.printRaw(CommandUtils.replaceColorMacros(text).replace("%what%", what));
+    }
+
+    private static final String ORIGIN = "erinium_roleplay:origin";
+
+    /** Retient la case d'où une entité a été lancée. */
+    public static void markOrigin(Entity entity, BlockPos origin) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("version", 1);
+        tag.putLong("pos", origin.asLong());
+        entity.getPersistentData().put(ORIGIN, tag);
+    }
+
+    @Nullable
+    public static BlockPos markedOrigin(Entity entity) {
+        CompoundTag data = entity.getPersistentData();
+        return data.contains(ORIGIN, Tag.TAG_COMPOUND) ? BlockPos.of(data.getCompound(ORIGIN).getLong("pos")) : null;
+    }
+
+    /** D'où une entité agit : la case qui l'a lancée, sinon sa position. */
+    public static BlockPos originOf(Entity entity) {
+        BlockPos marked = markedOrigin(entity);
+        return marked != null ? marked : entity.blockPosition();
     }
 }

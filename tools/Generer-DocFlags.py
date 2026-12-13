@@ -122,7 +122,7 @@ lines += [
     '- Les dégâts d\'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.',
     '- Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.',
     '- Une explosion **partie de l\'intérieur** d\'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l\'interdire aussi.',
-    '- Un distributeur braqué vers une région (seau de lave, briquet, boule de feu) n\'est pas encore arrêté.',
+    '- Un distributeur est jugé depuis sa case (tir, TNT, boule de feu, projectiles) ; le dropper ne l\'est pas, comme dans le plugin.',
     '- L\'eau et la lave venues de dehors s\'arrêtent à la frontière. Le feu venu de dehors ne brûle aucun bloc de la région, mais ses flammes peuvent y apparaître tant que `fire-spread` n\'est pas refusé (comme dans le plugin).',
     '- Avec `ride allow`, un étranger en selle ou en bateau à coffre ouvre le coffre par la touche d\'inventaire.',
     '- Pas encore contrôlés : tailler une citrouille, brosser un bloc suspect, entonnoir placé sous un coffre hors de la région.',
