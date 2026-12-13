@@ -102,6 +102,9 @@ public final class RegionViewRenderer {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.lineWidth(2.5F);
+        // Sans brouillard : les parois d'une grande région sont bien au-delà de la distance d'affichage.
+        float fogStart = RenderSystem.getShaderFogStart();
+        RenderSystem.setShaderFogStart(Float.MAX_VALUE);
         Tesselator tesselator = Tesselator.getInstance();
         BufferBuilder buffer = tesselator.getBuilder();
         buffer.begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
@@ -127,6 +130,7 @@ public final class RegionViewRenderer {
             }
         }
         tesselator.end();
+        RenderSystem.setShaderFogStart(fogStart);
         RenderSystem.lineWidth(1.0F);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
