@@ -39,10 +39,10 @@ public enum FlagStatus {
                 Flags.FROSTED_ICE_MELT, Flags.MUSHROOMS, Flags.LEAF_DECAY, Flags.GRASS_SPREAD,
                 Flags.MYCELIUM_SPREAD, Flags.VINE_GROWTH, Flags.ROCK_GROWTH, Flags.SCULK_GROWTH,
                 Flags.CROP_GROWTH, Flags.SOIL_DRY, Flags.MOISTURE_CHANGE, Flags.CORAL_FADE,
-                Flags.COPPER_FADE));
+                Flags.COPPER_FADE,
+                Flags.ENDER_BUILD, Flags.SNOWMAN_TRAILS, Flags.RAVAGER_RAVAGE));
         list(PENDING, List.of(
                 Flags.USE_DRIPLEAF, Flags.POTION_SPLASH, Flags.FIREWORK_DAMAGE,
-                Flags.ENDER_BUILD, Flags.SNOWMAN_TRAILS, Flags.RAVAGER_RAVAGE,
                 Flags.FIRE_SPREAD,
                 Flags.WATER_FLOW, Flags.LAVA_FLOW,
                 Flags.WEATHER_LOCK, Flags.TIME_LOCK,

@@ -5,8 +5,8 @@ et se sauvegarde, et `/rg flag` le signale au moment de la pose.
 
 Les flags passent par les événements Forge ; là où Forge n'en publie pas, par un mixin.
 
-- **appliqué** : 58
-- **second plan** : 43
+- **appliqué** : 61
+- **second plan** : 40
 - **sans effet en 1.20.1** : 2
 
 | Flag | Statut | Par quoi |
@@ -45,9 +45,9 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 | `other-explosion` | appliqué | `ExplosionEvent.Detonate` (lits, ancres, cristaux, autres) |
 | `breeze-charge-explosion` | sans effet en 1.20.1 | la fonction date de la 1.21 |
 | `wither-damage` | appliqué | `ExplosionEvent.Detonate` (wither et crânes), `LivingDestroyBlockEvent` |
-| `enderman-grief` | second plan | — |
-| `snowman-trails` | second plan | — |
-| `ravager-grief` | second plan | — |
+| `enderman-grief` | appliqué | pose : `BlockEvent.EntityPlaceEvent` ; prise : mixin de l'objectif de l'enderman |
+| `snowman-trails` | appliqué | mixin `SnowGolem.aiStep` |
+| `ravager-grief` | appliqué | mixins `Ravager.aiStep`, `CropBlock.entityInside` |
 | `entity-painting-destroy` | appliqué | `ExplosionEvent.Detonate` (le joueur relève de la construction) |
 | `entity-item-frame-destroy` | appliqué | `ExplosionEvent.Detonate` (le joueur relève de la construction) |
 | `mob-spawning` | appliqué | `EntityJoinLevelEvent` (un familier apprivoisé apparaît toujours) |
@@ -117,8 +117,6 @@ Les flags passent par les événements Forge ; là où Forge n'en publie pas, pa
 
 ## Limites connues des flags appliqués
 
-- Les traînées de neige d'un bonhomme de neige et les blocs qu'un enderman **prend** ne sont pas encore contrôlés.
-- `enderman-grief` agit déjà en partie (pose d'un enderman) ; il reste « second plan » tant qu'il n'est pas complet.
 - Les dégâts d'un monstre sur un animal ou un villageois, et les projectiles sans tireur joueur, ne le sont pas non plus.
 - Les machines à joueur fictif sont soumises aux régions ; `regions.fake-player-build-override: true` les en dispense.
 - Une explosion **partie de l'intérieur** d'une région (creeper qui y est entré) la casse, comme dans le plugin : poser `creeper-explosion deny` (ou `other-explosion deny`) pour l'interdire aussi.
