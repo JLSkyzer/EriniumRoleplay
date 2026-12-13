@@ -1,6 +1,6 @@
 # Affichage des régions dans le monde (CUI) — conception
 
-Date : 2026-12-13 · Statut : **à approuver par Killian** · Chantier 2 sur 3 (après les régions et les règles, avant
+Date : 2026-12-13 · Statut : **approuvé par Killian (2026-12-13)** · Chantier 2 sur 3 (après les régions et les règles, avant
 l'interface graphique en page MCEF).
 
 ## 1. Intention
@@ -11,7 +11,7 @@ chevauchent et laquelle est prioritaire. Sur une ville entière, les commandes s
 **Demande de Killian** : un affichage à la façon des mods CUI de WorldEdit, **uniquement pour les régions**. La
 sélection en cours de WorldEdit n'est pas dessinée.
 
-**Conséquence** : en créant une région à la hache de WorldEdit, on ne voit pas les deux coins avant `/rg define`.
+**La sélection** sera montrée par un mod externe (Killian, 2026-12-13) : ce mod ne la dessine pas.
 
 ## 2. Objectifs, hors périmètre, contre-objectifs
 

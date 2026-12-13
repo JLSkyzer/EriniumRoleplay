@@ -53,7 +53,7 @@ plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF touj
 Design approuvé par Killian (2026-12-12) : `docs/superpowers/specs/2026-12-12-protection-regions-design.md`.
 Plan de la partie 1 (socle + construction, interaction, explosions, combat) :
 `docs/superpowers/plans/2026-12-12-protection-regions-socle.md`. Partie 2 (environnement, entrées/sorties) : faite.
-Chantier 2 (affichage des régions seulement) : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md`, à approuver.
+Chantier 2 (affichage des régions seulement) : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md`, approuvé (2026-12-13).
 Puis chantier 3 (page MCEF de gestion des régions).
 
 - [x] Partie 1 (2026-12-12) : stockage des régions, `/rg`, construction et interaction, explosions, combat, entités, objets,
