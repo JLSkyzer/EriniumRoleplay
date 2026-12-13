@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastre : maquette de la page des régions</title>
+<style>
+:root {
+  --nuit: #13252e;
+  --ardoise: #1d3441;
+  --ardoise-claire: #2b4857;
+  --papier: #f1f5f6;
+  --encre: #15252d;
+  --encre-douce: #566a74;
+  --repere: #ffd83d;
+  --parcelle: #4fd6e0;
+  --oui: #1f7a4d;
+  --non: #b23a2e;
+  --trait: #cdd8dc;
+  --titre: "Bahnschrift", "DIN Alternate", "Barlow Semi Condensed", "Segoe UI", sans-serif;
+  --texte: "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: clamp(11px, 1.1vh + 7px, 17px); }
+body { font-family: var(--texte); background: #6f8f6a; height: 100vh; overflow: hidden; padding: 1.2rem; color: var(--encre); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 2px solid var(--repere); outline-offset: 1px; }
+
+.page { height: 100%; display: grid; grid-template-rows: auto 1fr; background: var(--ardoise); border: 2px solid var(--nuit); box-shadow: 0 1rem 3rem rgba(5, 15, 20, .55); }
+header { display: flex; align-items: center; gap: 1rem; padding: .55rem .9rem; color: #fff; background: var(--nuit); }
+header h1 { font-family: var(--titre); font-size: 1.35rem; font-weight: 600; letter-spacing: .01em; }
+header select { background: var(--ardoise); color: #fff; border: 1px solid var(--ardoise-claire); padding: .2rem .4rem; }
+header .note { color: #9fb6c0; font-size: .85rem; margin-right: auto; }
+.vues { display: flex; align-items: center; gap: .4rem; color: #9fb6c0; font-size: .85rem; }
+.segments { display: inline-flex; border: 1px solid var(--trait); border-radius: 4px; overflow: hidden; }
+.segments button { padding: .2rem .65rem; white-space: nowrap; }
+.segments button + button { border-left: 1px solid var(--trait); }
+header .segments { border-color: var(--ardoise-claire); }
+header .segments button { color: #d5e3e8; }
+header .segments button + button { border-color: var(--ardoise-claire); }
+header .segments button[aria-pressed="true"] { background: var(--repere); color: var(--encre); }
+.fermer { color: #fff; font-size: 1.1rem; padding: 0 .3rem; }
+
+main { display: grid; grid-template-columns: 15rem 1fr 25rem; min-height: 0; }
+
+nav { display: flex; flex-direction: column; min-height: 0; color: #e4eef1; }
+nav .recherche { margin: .7rem; padding: .35rem .55rem; border: 1px solid var(--ardoise-claire); background: var(--nuit); color: #fff; border-radius: 4px; }
+nav ul { list-style: none; overflow-y: auto; flex: 1; }
+nav li button { width: 100%; display: flex; align-items: baseline; gap: .5rem; text-align: left; padding: .38rem .8rem; border-left: 4px solid transparent; }
+nav li button:hover { background: var(--ardoise-claire); }
+nav li button[aria-current="true"] { background: var(--nuit); border-left-color: var(--repere); }
+nav li .nom { font-family: var(--titre); font-size: 1.05rem; flex: 1; }
+nav li .ici { font-size: .75rem; color: var(--repere); }
+nav li .prio { font-variant-numeric: tabular-nums; color: #9fb6c0; font-size: .85rem; min-width: 1.6rem; text-align: right; }
+nav .entete { display: flex; justify-content: space-between; padding: 0 .8rem .2rem; font-size: .75rem; color: #9fb6c0; }
+.principal { background: var(--repere); color: var(--encre); font-weight: 600; padding: .45rem .8rem; border-radius: 4px; }
+nav .principal { margin: .7rem; }
+
+.plan { position: relative; min-height: 0; min-width: 0; background: var(--nuit); }
+.plan svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.plan svg.glisse { cursor: grabbing; }
+.region { fill: rgba(79, 214, 224, .07); stroke: var(--parcelle); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
+.region:hover { fill: rgba(79, 214, 224, .2); }
+.region.choisie { fill: rgba(255, 216, 61, .2); stroke: var(--repere); stroke-width: 3; }
+.etiquette { fill: #e8fbfd; font-family: var(--titre); paint-order: stroke; stroke: var(--nuit); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.etiquette.choisie { fill: var(--repere); }
+.outils { position: absolute; right: .6rem; top: .6rem; display: flex; flex-direction: column; gap: .3rem; }
+.outils button { width: 2rem; height: 2rem; background: var(--ardoise); color: #fff; border: 1px solid var(--ardoise-claire); border-radius: 4px; }
+.echelle { position: absolute; left: .8rem; bottom: .7rem; color: #cfe3e9; font-size: .8rem; pointer-events: none; }
+.echelle i { display: block; height: 6px; border: 1px solid #cfe3e9; border-top: 0; margin-bottom: 2px; }
+.nord { position: absolute; right: .8rem; bottom: .7rem; color: #cfe3e9; font-family: var(--titre); text-align: center; line-height: 1; pointer-events: none; }
+
+aside { background: var(--papier); display: flex; flex-direction: column; min-height: 0; }
+.fiche-tete { padding: .7rem .9rem 0; }
+.fiche-tete h2 { font-family: var(--titre); font-size: 1.7rem; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.fiche-tete p { color: var(--encre-douce); font-size: .85rem; margin-top: .15rem; }
+.onglets { display: flex; gap: 1.1rem; margin-top: .6rem; border-bottom: 1px solid var(--trait); }
+.onglets button { padding: .3rem 0 .4rem; color: var(--encre-douce); border-bottom: 3px solid transparent; }
+.onglets button[aria-selected="true"] { color: var(--encre); border-bottom-color: var(--encre); font-weight: 600; }
+.corps { flex: 1; overflow-y: auto; padding: .7rem .9rem 1rem; }
+.corps h3 { font-family: var(--titre); font-size: 1.05rem; font-weight: 600; margin: .9rem 0 .35rem; }
+.corps h3:first-child { margin-top: 0; }
+.champ { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .35rem 0; border-bottom: 1px solid var(--trait); }
+.champ input, .champ select, .ajout input, .regle input, .regle select, dialog input, dialog select { background: #fff; border: 1px solid var(--trait); border-radius: 4px; padding: .2rem .45rem; min-width: 0; }
+.champ input[type=number] { width: 5rem; }
+.champ .valeur { font-variant-numeric: tabular-nums; }
+.personne { display: flex; align-items: center; gap: .55rem; padding: .3rem 0; }
+.tete { width: 1.6rem; height: 1.6rem; display: grid; place-items: center; background: var(--ardoise); color: #fff; font-family: var(--titre); }
+.personne .pseudo { flex: 1; overflow-wrap: anywhere; }
+.personne button, .lien { color: var(--non); text-decoration: underline; font-size: .85rem; }
+.vide { color: var(--encre-douce); font-size: .9rem; padding: .2rem 0; }
+.ajout { display: flex; gap: .4rem; margin-top: .3rem; }
+.ajout input { flex: 1; }
+.secondaire { border: 1px solid var(--encre); border-radius: 4px; padding: .3rem .7rem; white-space: nowrap; }
+.corps p > .secondaire { white-space: normal; text-align: left; }
+.pied { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .6rem .9rem; border-top: 1px solid var(--trait); }
+.pied .lien { margin-left: auto; }
+
+.filtres { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin-bottom: .6rem; }
+.filtres input[type=search] { flex: 1 1 100%; background: #fff; border: 1px solid var(--trait); border-radius: 4px; padding: .3rem .5rem; }
+.filtres label { font-size: .85rem; display: flex; gap: .3rem; align-items: center; }
+.regle { padding: .5rem 0; border-bottom: 1px solid var(--trait); }
+.regle .ligne { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .6rem; }
+.regle .libelle { font-weight: 600; }
+.regle .detail { color: var(--encre-douce); font-size: .8rem; margin-top: .15rem; }
+.regle.posee { border-left: 4px solid var(--encre); padding-left: .5rem; }
+.regle input[type=text] { width: 100%; margin-top: .3rem; }
+.regle select { font-size: .8rem; margin-top: .3rem; }
+.regle .segments { font-size: .85rem; background: #fff; flex: none; }
+.regle .segments button[data-v=""][aria-pressed="true"] { background: var(--trait); }
+.regle .segments button[data-v="allow"][aria-pressed="true"] { background: var(--oui); color: #fff; }
+.regle .segments button[data-v="deny"][aria-pressed="true"] { background: var(--non); color: #fff; }
+
+.message { position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%); background: var(--encre); color: #fff; padding: .55rem 1rem; border-radius: 4px; border-left: 4px solid var(--repere); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; }
+.message.visible { opacity: 1; }
+dialog { margin: auto; border: 0; padding: 1.1rem; width: min(26rem, 92vw); background: var(--papier); color: var(--encre); box-shadow: 0 1rem 3rem rgba(0, 0, 0, .5); }
+dialog::backdrop { background: rgba(8, 20, 26, .6); }
+dialog h2 { font-family: var(--titre); font-size: 1.35rem; margin-bottom: .5rem; }
+dialog p { margin-bottom: .6rem; }
+dialog .champ { border: 0; }
+dialog .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .8rem; }
+.danger { background: var(--non); color: #fff; font-weight: 600; padding: .4rem .8rem; border-radius: 4px; }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: 11rem 1fr 19rem; }
+  header .note { display: none; }
+  .vues { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .message { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Cadastre</h1>
+    <select aria-label="Monde"><option>Colorado River</option><option>Colorado River, Nether</option></select>
+    <span class="note">maquette, données inventées</span>
+    <span class="vues">Voir comme
+      <span class="segments" id="vues">
+        <button data-vue="staff" aria-pressed="true">Staff</button>
+        <button data-vue="proprio" aria-pressed="false">Propriétaire (Nova)</button>
+      </span>
+    </span>
+    <button class="fermer" aria-label="Fermer" data-action="fermer">✕</button>
+  </header>
+  <main>
+    <nav>
+      <input class="recherche" type="search" placeholder="Chercher" aria-label="Chercher une région ou un joueur">
+      <div class="entete"><span>Région</span><span>Priorité</span></div>
+      <ul id="liste"></ul>
+      <button class="principal" id="nouvelle">Nouvelle région</button>
+    </nav>
+    <div class="plan">
+      <svg id="carte" aria-label="Plan des régions vu du dessus"></svg>
+      <div class="outils">
+        <button data-zoom="0.75" aria-label="Zoomer">+</button>
+        <button data-zoom="1.33" aria-label="Dézoomer">−</button>
+        <button data-action="recentrer" aria-label="Voir toute la ville">⛶</button>
+      </div>
+      <div class="echelle"><i id="barre"></i><span id="longueur"></span></div>
+      <div class="nord">▲<br>N</div>
+    </div>
+    <aside id="fiche"></aside>
+  </main>
+</div>
+<div class="message" id="message" role="status"></div>
+<dialog id="boite"></dialog>
+
+<script>
+const rect = (x1, z1, x2, z2) => [[x1, z1], [x2, z1], [x2, z2], [x1, z2]];
+const regions = {
+  "ville": { prio: -2, parent: "", pts: rect(0, 0, 620, 420), y: [-64, 319], proprios: [], membres: [], etiquette: [14, 22],
+    flags: { "tnt": { v: "deny" }, "creeper-explosion": { v: "deny" }, "fire-spread": { v: "deny" } } },
+  "quartier-affaires": { prio: -1, parent: "ville", pts: rect(40, 50, 400, 300), y: [-64, 319], proprios: [], membres: [], etiquette: [52, 70],
+    flags: { "greeting": { v: "Bienvenue au quartier des affaires" } } },
+  "mairie": { prio: 10, parent: "quartier-affaires", pts: rect(90, 100, 220, 200), y: [60, 96], proprios: ["MayaK"], membres: ["Tibo77"], etiquette: [95, 188],
+    flags: { "pvp": { v: "deny" }, "chest-access": { v: "deny", g: "nonmembers" } } },
+  "bureau-du-maire": { prio: 20, parent: "mairie", pts: rect(150, 120, 200, 165), y: [78, 86], proprios: ["MayaK"], membres: [], flags: {} },
+  "parc": { prio: 0, parent: "quartier-affaires", pts: [[250, 110], [330, 90], [380, 160], [350, 230], [262, 215]], y: [60, 120], proprios: [], membres: [],
+    flags: { "pvp": { v: "deny" }, "mob-spawning": { v: "deny" }, "block-trampling": { v: "deny" } } },
+  "banque": { prio: 10, parent: "quartier-affaires", pts: rect(100, 225, 190, 285), y: [55, 90], proprios: ["Staff_Rex"], membres: [],
+    flags: { "entry": { v: "deny", g: "nonmembers" }, "greeting": { v: "Accès réservé au personnel" } } },
+  "commissariat": { prio: 10, parent: "ville", pts: rect(440, 60, 560, 140), y: [60, 100], proprios: ["Staff_Rex"], membres: ["Kenza", "Tibo77"],
+    flags: { "pvp": { v: "deny" } } },
+  "appartement-12": { prio: 15, parent: "ville", pts: rect(430, 230, 490, 280), y: [70, 76], proprios: ["Nova"], membres: ["Tibo77"],
+    flags: { "greeting": { v: "Chez Nova" } } },
+  "garage-nova": { prio: 15, parent: "ville", pts: rect(430, 300, 475, 345), y: [62, 68], proprios: ["Nova"], membres: [], flags: {} }
+};
+const moi = [235, 180];
+
+const categories = [
+  ["Construire et utiliser", [
+    ["build", "Construire", "s", "Non réglé : les membres peuvent, les autres non"],
+    ["block-break", "Casser des blocs", "s"], ["block-place", "Poser des blocs", "s"],
+    ["use", "Utiliser portes et boutons", "s"], ["interact", "Interagir", "s"], ["chest-access", "Ouvrir les coffres", "s"]]],
+  ["Entrées et messages", [
+    ["entry", "Entrer", "s"], ["exit", "Sortir", "s"],
+    ["greeting", "Message à l'entrée", "t"], ["farewell", "Message à la sortie", "t"], ["deny-message", "Message de refus", "t"]]],
+  ["Combat et dégâts", [
+    ["pvp", "Combat entre joueurs", "s"], ["mob-damage", "Dégâts des monstres", "s"],
+    ["damage-animals", "Blesser les animaux", "s"], ["fall-damage", "Dégâts de chute", "s"]]],
+  ["Explosions et feu", [
+    ["tnt", "TNT", "s"], ["creeper-explosion", "Explosion de creeper", "s"],
+    ["fire-spread", "Propagation du feu", "s"], ["lighter", "Briquet", "s"]]],
+  ["Nature et monstres", [
+    ["mob-spawning", "Apparition de créatures", "s"], ["block-trampling", "Piétinement des cultures", "s"],
+    ["leaf-decay", "Disparition des feuilles", "s"], ["snow-fall", "Accumulation de neige", "s"], ["water-flow", "Écoulement de l'eau", "s"]]],
+  ["Objets et véhicules", [
+    ["item-drop", "Jeter des objets", "s"], ["item-pickup", "Ramasser des objets", "s"],
+    ["vehicle-place", "Poser un véhicule", "s"], ["vehicle-destroy", "Détruire un véhicule", "s"]]]
+];
+const reglesProprio = ["use", "chest-access", "entry", "greeting", "farewell"];
+const groupes = { "": "Pour tout le monde", "nonmembers": "Pour les non-membres", "members": "Pour les membres", "owners": "Pour les propriétaires" };
+const motEtat = { allow: "autorisé", deny: "refusé" };
+
+let vue = "staff", choisie = "mairie", onglet = "general", recherche = "", rechercheRegle = "", posees = false;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const personnes = r => r.proprios.concat(r.membres);
+const visibles = () => Object.keys(regions).filter(n => vue === "staff" || personnes(regions[n]).includes("Nova"));
+
+function contient(pts, [x, z]) {
+  let dedans = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, zi] = pts[i], [xj, zj] = pts[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+
+let message;
+function dire(texte) {
+  const m = $("#message");
+  m.textContent = texte;
+  m.classList.add("visible");
+  clearTimeout(message);
+  message = setTimeout(() => m.classList.remove("visible"), 2600);
+}
+
+function liste() {
+  const q = recherche.toLowerCase();
+  const noms = visibles()
+    .filter(n => !q || n.includes(q) || personnes(regions[n]).some(p => p.toLowerCase().includes(q)))
+    .sort((a, b) => regions[b].prio - regions[a].prio || a.localeCompare(b));
+  $("#liste").innerHTML = noms.length ? noms.map(n =>
+    `<li><button data-region="${esc(n)}" aria-current="${n === choisie}">
+      <span class="nom">${esc(n)}</span>
+      ${contient(regions[n].pts, moi) ? '<span class="ici">ici</span>' : ""}
+      <span class="prio">${regions[n].prio}</span></button></li>`).join("")
+    : `<li style="padding:.4rem .8rem">Aucune région ne correspond.</li>`;
+}
+
+/* Plan */
+const carte = $("#carte");
+/* Le cadrage : le point du monde au centre et le nombre de blocs par pixel. null : montrer les régions visibles. */
+let cadrage = null;
+function cadre() {
+  const { width, height } = carte.getBoundingClientRect();
+  let c = cadrage;
+  if (!c) {
+    const points = visibles().flatMap(n => regions[n].pts).concat([moi]);
+    const xs = points.map(p => p[0]), zs = points.map(p => p[1]);
+    const x1 = Math.min(...xs), x2 = Math.max(...xs), z1 = Math.min(...zs), z2 = Math.max(...zs);
+    c = { cx: (x1 + x2) / 2, cz: (z1 + z2) / 2, e: Math.max((x2 - x1 + 60) / (width || 1), (z2 - z1 + 60) / (height || 1)) };
+  }
+  return { ...c, x: c.cx - width * c.e / 2, y: c.cz - height * c.e / 2, w: width * c.e || 1, h: height * c.e || 1 };
+}
+function centre(pts) {
+  return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+}
+function plan() {
+  const c = cadre(), bloc = c.e;
+  carte.setAttribute("viewBox", `${c.x} ${c.y} ${c.w} ${c.h}`);
+  let s = `<defs><pattern id="grille" width="50" height="50" patternUnits="userSpaceOnUse">
+    <path d="M50 0H0V50" fill="none" stroke="#23404d" stroke-width="${bloc}"/></pattern></defs>
+    <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="url(#grille)"/>`;
+  const noms = visibles().sort((a, b) => regions[a].prio - regions[b].prio);
+  for (const n of noms)
+    s += `<polygon class="region ${n === choisie ? "choisie" : ""}" data-region="${esc(n)}" points="${regions[n].pts.join(" ")}"><title>${esc(n)}</title></polygon>`;
+  for (const n of noms) {
+    const r = regions[n], coin = r.etiquette, [x, z] = coin || centre(r.pts);
+    s += `<text class="etiquette ${n === choisie ? "choisie" : ""}" x="${x}" y="${z}" text-anchor="${coin ? "start" : "middle"}" dominant-baseline="middle" font-size="${14 * bloc}">${esc(n)}</text>`;
+  }
+  s += `<g transform="translate(${moi}) scale(${bloc})"><circle r="7" fill="#fff" stroke="#13252e" stroke-width="3"/>
+    <text class="etiquette" y="20" text-anchor="middle" font-size="12">vous</text></g>`;
+  carte.innerHTML = s;
+  const pas = [5, 10, 25, 50, 100, 200, 500].find(v => v / bloc >= 50) || 500;
+  $("#barre").style.width = pas / bloc + "px";
+  $("#longueur").textContent = pas + " blocs";
+}
+function zoomer(facteur, px, pz) {
+  const c = cadre(), e = Math.min(4, Math.max(.12, c.e * facteur)), f = e / c.e, x = px ?? c.cx, z = pz ?? c.cz;
+  cadrage = { cx: x + (c.cx - x) * f, cz: z + (c.cz - z) * f, e };
+  plan();
+}
+function toutVoir() { cadrage = null; plan(); }
+carte.addEventListener("wheel", e => {
+  e.preventDefault();
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(carte.getScreenCTM().inverse());
+  zoomer(e.deltaY < 0 ? 0.85 : 1.18, p.x, p.y);
+}, { passive: false });
+let prise = null;
+carte.addEventListener("pointerdown", e => {
+  prise = { x: e.clientX, y: e.clientY, cadrage: cadre(), region: e.target.dataset.region, bouge: false };
+  carte.setPointerCapture(e.pointerId);
+});
+carte.addEventListener("pointermove", e => {
+  if (!prise) return;
+  const dx = e.clientX - prise.x, dy = e.clientY - prise.y;
+  if (!prise.bouge && Math.hypot(dx, dy) < 4) return;
+  prise.bouge = true;
+  carte.classList.add("glisse");
+  const d = prise.cadrage;
+  cadrage = { cx: d.cx - dx * d.e, cz: d.cz - dy * d.e, e: d.e };
+  plan();
+});
+carte.addEventListener("pointerup", () => {
+  if (prise && !prise.bouge && prise.region) choisir(prise.region);
+  prise = null;
+  carte.classList.remove("glisse");
+});
+
+/* Fiche */
+function herite(nom, id) {
+  for (let p = regions[nom].parent; p; p = regions[p].parent)
+    if (regions[p].flags[id]) return { de: p, ...regions[p].flags[id] };
+  return null;
+}
+function ongletGeneral(r) {
+  const staff = vue === "staff";
+  const xs = r.pts.map(p => p[0]), zs = r.pts.map(p => p[1]);
+  const parents = [""].concat(Object.keys(regions).filter(n => n !== choisie && !descend(n, choisie)));
+  return `
+    <div class="champ"><span>Priorité</span>${staff ? `<input type="number" value="${r.prio}" data-champ="prio" aria-label="Priorité">` : `<span class="valeur">${r.prio}</span>`}</div>
+    <div class="champ"><span>Région parente</span>${staff ? `<select data-champ="parent" aria-label="Région parente">${parents.map(p => `<option value="${esc(p)}" ${p === r.parent ? "selected" : ""}>${p ? esc(p) : "aucune"}</option>`).join("")}</select>` : `<span>${esc(r.parent || "aucune")}</span>`}</div>
+    <div class="champ"><span>Forme</span><span>${r.pts.length === 4 ? "pavé" : "polygone à " + r.pts.length + " points"}</span></div>
+    <div class="champ"><span>Emprise au sol</span><span class="valeur">${Math.max(...xs) - Math.min(...xs)} × ${Math.max(...zs) - Math.min(...zs)} blocs</span></div>
+    <div class="champ"><span>Hauteur</span><span class="valeur">de y ${r.y[0]} à y ${r.y[1]}</span></div>
+    ${staff ? `<p style="margin-top:.8rem"><button class="secondaire" data-action="redefinir">Remplacer la forme par ma sélection WorldEdit</button></p>` : ""}`;
+}
+function descend(nom, ancetre) {
+  for (let p = regions[nom].parent; p; p = regions[p].parent) if (p === ancetre) return true;
+  return false;
+}
+function groupeDePersonnes(r, cle, titre, peut, vide) {
+  return `<h3>${titre}</h3>
+    ${r[cle].length ? r[cle].map(p => `<div class="personne"><span class="tete">${esc(p[0])}</span><span class="pseudo">${esc(p)}</span>
+      ${peut ? `<button data-retirer="${cle}" data-qui="${esc(p)}">Retirer</button>` : ""}</div>`).join("") : `<p class="vide">${vide}</p>`}
+    ${peut ? `<form class="ajout" data-ajout="${cle}"><input placeholder="Pseudo du joueur" aria-label="Pseudo du joueur à ajouter aux ${titre.toLowerCase()}"><button class="secondaire">Ajouter</button></form>` : ""}`;
+}
+function ongletPersonnes(r) {
+  return groupeDePersonnes(r, "proprios", "Propriétaires", vue === "staff", "Aucun propriétaire.")
+    + groupeDePersonnes(r, "membres", "Membres", true, "Aucun membre.");
+}
+function lignesRegles(r) {
+  const q = rechercheRegle.toLowerCase();
+  let html = "";
+  for (const [titre, regles] of categories) {
+    const lignes = regles.filter(([id, nom]) =>
+      (vue === "staff" || reglesProprio.includes(id)) && (!posees || r.flags[id]) && (!q || (nom + " " + id).toLowerCase().includes(q)));
+    if (!lignes.length) continue;
+    html += `<h3>${titre}</h3>` + lignes.map(([id, nom, type, aide]) => {
+      const ici = r.flags[id], vient = herite(choisie, id);
+      let detail = "";
+      if (!ici && vient) detail = `Hérité de ${esc(vient.de)} : ${esc(motEtat[vient.v] || "« " + vient.v + " »")}`;
+      else if (!ici) detail = aide || "Non réglé";
+      const commande = type === "s"
+        ? `<span class="segments" data-regle="${id}">${[["", "Non réglé"], ["allow", "Autorisé"], ["deny", "Refusé"]].map(([v, mot]) =>
+            `<button data-v="${v}" aria-pressed="${(ici ? ici.v : "") === v}">${mot}</button>`).join("")}</span>` : "";
+      return `<div class="regle ${ici ? "posee" : ""}">
+        <div class="ligne"><span class="libelle" title="${id}">${nom}</span>${commande}</div>
+        ${type === "t" ? `<input type="text" data-texte="${id}" value="${esc(ici ? ici.v : "")}" placeholder="Aucun message" aria-label="${nom}">` : ""}
+        ${ici && type === "s" && vue === "staff" ? `<select data-groupe="${id}" aria-label="${nom} : pour qui">${Object.entries(groupes).map(([v, mot]) => `<option value="${v}" ${(ici.g || "") === v ? "selected" : ""}>${mot}</option>`).join("")}</select>` : ""}
+        ${detail ? `<p class="detail">${detail}</p>` : ""}
+      </div>`;
+    }).join("");
+  }
+  return html || `<p class="vide">Aucune règle ne correspond.</p>`;
+}
+function ongletRegles(r) {
+  return `<div class="filtres">
+      <input type="search" id="chercheRegle" placeholder="Chercher une règle" aria-label="Chercher une règle" value="${esc(rechercheRegle)}">
+      <label><input type="checkbox" id="posees" ${posees ? "checked" : ""}> Seulement celles réglées ici</label>
+    </div><div id="regles">${lignesRegles(r)}</div>`;
+}
+function fiche() {
+  const r = regions[choisie], f = $("#fiche");
+  const haut = f.querySelector(".corps")?.scrollTop || 0;
+  const contenu = { general: ongletGeneral, personnes: ongletPersonnes, regles: ongletRegles }[onglet](r);
+  const nbRegles = Object.keys(r.flags).length;
+  f.innerHTML = `<div class="fiche-tete"><h2>${esc(choisie)}</h2>
+      <p>${contient(r.pts, moi) ? "Vous êtes dedans" : "Vous êtes dehors"}</p>
+      <div class="onglets" role="tablist">${[["general", "Général"], ["personnes", `Personnes (${personnes(r).length})`], ["regles", `Règles (${nbRegles})`]]
+        .map(([id, mot]) => `<button role="tab" data-onglet="${id}" aria-selected="${onglet === id}">${mot}</button>`).join("")}</div></div>
+    <div class="corps">${contenu}</div>
+    <div class="pied">
+      <button class="secondaire" data-action="voir">Voir en jeu</button>
+      <button class="secondaire" data-action="tp">M'y téléporter</button>
+      ${vue === "staff" ? `<button class="lien" data-action="supprimer">Supprimer la région</button>` : ""}
+    </div>`;
+  f.querySelector(".corps").scrollTop = haut;
+}
+function tout() { liste(); plan(); fiche(); }
+function choisir(nom) {
+  choisie = nom;
+  $("#fiche").innerHTML = "";
+  tout();
+}
+
+/* Boîtes de dialogue */
+const boite = $("#boite");
+function demander(html, valider) {
+  boite.innerHTML = `<form method="dialog">${html}</form>`;
+  boite.querySelector("form").addEventListener("submit", e => { if (e.submitter.value === "ok") valider(); });
+  boite.showModal();
+}
+function supprimer() {
+  const nom = choisie, enfants = Object.keys(regions).filter(n => regions[n].parent === nom);
+  demander(`<h2>Supprimer « ${esc(nom)} » ?</h2>
+    <p>La région, ses membres et ses règles seront effacés. Les blocs ne bougent pas.</p>
+    ${enfants.length ? `<p>Ses régions enfants (${enfants.map(esc).join(", ")}) seront conservées, sans parente.</p>` : ""}
+    <div class="actions"><button class="secondaire" value="non">Annuler</button><button class="danger" value="ok">Supprimer la région</button></div>`, () => {
+    enfants.forEach(n => regions[n].parent = "");
+    delete regions[nom];
+    choisir(visibles()[0]);
+    dire(`Région ${nom} supprimée`);
+  });
+}
+$("#nouvelle").addEventListener("click", () => {
+  demander(`<h2>Nouvelle région</h2>
+    <p>Elle prend la forme de votre sélection WorldEdit : un pavé de 40 × 30 blocs, de y 63 à y 80.</p>
+    <div class="champ"><span>Nom</span><input id="nomNouvelle" required pattern="[A-Za-z0-9_\\-]+" placeholder="boulangerie" aria-label="Nom"></div>
+    <div class="champ"><span>Priorité</span><input id="prioNouvelle" type="number" value="0" aria-label="Priorité"></div>
+    <div class="actions"><button class="secondaire" value="non" formnovalidate>Annuler</button><button class="principal" value="ok">Créer la région</button></div>`, () => {
+    const nom = boite.querySelector("#nomNouvelle").value.toLowerCase();
+    if (regions[nom]) return dire(`Une région nommée ${nom} existe déjà`);
+    regions[nom] = { prio: Number(boite.querySelector("#prioNouvelle").value), parent: "", pts: rect(250, 250, 290, 280), y: [63, 80], proprios: [], membres: [], flags: {} };
+    onglet = "general";
+    choisir(nom);
+    dire(`Région ${nom} créée`);
+  });
+});
+
+/* Évènements */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const r = regions[choisie];
+  if (b.dataset.vue) {
+    vue = b.dataset.vue;
+    cadrage = null;
+    document.querySelectorAll("#vues button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("#nouvelle").hidden = vue !== "staff";
+    choisir(vue === "staff" ? "mairie" : "appartement-12");
+  } else if (b.dataset.region) choisir(b.dataset.region);
+  else if (b.dataset.onglet) { onglet = b.dataset.onglet; $("#fiche").innerHTML = ""; fiche(); }
+  else if (b.dataset.zoom) zoomer(Number(b.dataset.zoom));
+  else if (b.dataset.retirer) {
+    r[b.dataset.retirer] = r[b.dataset.retirer].filter(p => p !== b.dataset.qui);
+    tout();
+    dire(`${b.dataset.qui} retiré de ${choisie}`);
+  } else if (b.parentElement.dataset.regle) {
+    const id = b.parentElement.dataset.regle;
+    if (b.dataset.v) r.flags[id] = { ...r.flags[id], v: b.dataset.v };
+    else delete r.flags[id];
+    fiche();
+    dire(b.dataset.v ? `${nomRegle(id)} : ${motEtat[b.dataset.v]} dans ${choisie}` : `${nomRegle(id)} : réglage retiré de ${choisie}`);
+  } else if (b.dataset.action === "recentrer") toutVoir();
+  else if (b.dataset.action === "supprimer") supprimer();
+  else if (b.dataset.action === "voir") dire(`En jeu : la page se ferme et le contour de ${choisie} s'affiche (F7)`);
+  else if (b.dataset.action === "tp") dire(`En jeu : téléportation vers ${choisie}`);
+  else if (b.dataset.action === "redefinir") dire(`Forme de ${choisie} remplacée par votre sélection WorldEdit`);
+  else if (b.dataset.action === "fermer") dire("En jeu : Échap ferme la page");
+});
+const nomRegle = id => categories.flatMap(c => c[1]).find(x => x[0] === id)[1];
+document.addEventListener("input", e => {
+  if (e.target.classList.contains("recherche")) { recherche = e.target.value; liste(); }
+  if (e.target.id === "chercheRegle") { rechercheRegle = e.target.value; $("#regles").innerHTML = lignesRegles(regions[choisie]); }
+});
+document.addEventListener("change", e => {
+  const t = e.target, r = regions[choisie];
+  if (t.id === "posees") { posees = t.checked; $("#regles").innerHTML = lignesRegles(r); }
+  else if (t.dataset.champ === "prio") { r.prio = Number(t.value); tout(); dire(`Priorité de ${choisie} : ${r.prio}`); }
+  else if (t.dataset.champ === "parent") { r.parent = t.value; fiche(); dire(t.value ? `${choisie} hérite maintenant de ${t.value}` : `${choisie} n'a plus de région parente`); }
+  else if (t.dataset.groupe) { r.flags[t.dataset.groupe].g = t.value; dire(`${nomRegle(t.dataset.groupe)} : ${groupes[t.value].toLowerCase()}`); }
+  else if (t.dataset.texte) {
+    const id = t.dataset.texte;
+    if (t.value.trim()) r.flags[id] = { v: t.value.trim() }; else delete r.flags[id];
+    fiche();
+    dire(`${nomRegle(id)} enregistré pour ${choisie}`);
+  }
+});
+document.addEventListener("submit", e => {
+  const cle = e.target.dataset.ajout;
+  if (!cle) return;
+  e.preventDefault();
+  const qui = e.target.querySelector("input").value.trim();
+  if (!qui) return;
+  if (personnes(regions[choisie]).includes(qui)) return dire(`${qui} est déjà dans ${choisie}`);
+  regions[choisie][cle].push(qui);
+  tout();
+  dire(`${qui} ajouté à ${choisie}`);
+});
+new ResizeObserver(() => plan()).observe(carte);
+tout();
+</script>
+</body>
+</html>
