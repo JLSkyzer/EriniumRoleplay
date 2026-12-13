@@ -6,12 +6,11 @@ import java.util.List;
 /** Les traits et les étiquettes d'une région, en coordonnées du monde. */
 public final class RegionOutline {
 
-    private static final double LABEL_STEP = 0.35;
-
     public record Segment(double x1, double y1, double z1, double x2, double y2, double z2) {
     }
 
-    public record Point(double x, double y, double z) {
+    /** Où écrire un nom ; {@code line} est son rang quand plusieurs tombent au même endroit. */
+    public record Label(double x, double y, double z, int line) {
     }
 
     private record Corner(double x, double z) {
@@ -44,17 +43,16 @@ public final class RegionOutline {
 
     /**
      * Une étiquette par région, dans le même ordre : sur la paroi la plus proche, à hauteur des yeux. Celles qui
-     * tomberaient au même endroit s'empilent.
+     * tomberaient au même endroit se suivent ligne sous ligne.
      */
-    public static List<Point> labels(List<RegionShape> shapes, double x, double eyeY, double z) {
-        List<Point> labels = new ArrayList<>();
+    public static List<Label> labels(List<RegionShape> shapes, double x, double eyeY, double z) {
+        List<Label> labels = new ArrayList<>();
         for (RegionShape shape : shapes) {
             Corner wall = nearest(corners(shape), x, z);
             double y = Math.max(shape.minY(), Math.min(eyeY, shape.maxY() + 1));
-            while (taken(labels, wall, y)) {
-                y += LABEL_STEP;
-            }
-            labels.add(new Point(wall.x(), y, wall.z()));
+            int line = (int) labels.stream().filter(other -> Math.abs(other.x() - wall.x()) < 1
+                    && Math.abs(other.y() - y) < 1 && Math.abs(other.z() - wall.z()) < 1).count();
+            labels.add(new Label(wall.x(), y, wall.z(), line));
         }
         return labels;
     }
@@ -64,11 +62,6 @@ public final class RegionOutline {
         double length = (bx - ax) * (bx - ax) + (bz - az) * (bz - az);
         return length == 0 ? 0
                 : Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / length));
-    }
-
-    private static boolean taken(List<Point> labels, Corner wall, double y) {
-        return labels.stream().anyMatch(other -> Math.abs(other.x() - wall.x()) < 1
-                && Math.abs(other.z() - wall.z()) < 1 && Math.abs(other.y() - y) < 0.3);
     }
 
     private static Corner nearest(List<Corner> corners, double x, double z) {

@@ -43,8 +43,8 @@ class RegionOutlineTest {
     void labelSitsOnTheNearestWall() {
         List<RegionShape> shapes = List.of(cuboid("maison", 0, 60, 0, 9, 70, 9));
 
-        assertEquals(new RegionOutline.Point(10, 65, 5), RegionOutline.labels(shapes, 20, 65, 5).get(0));
-        assertEquals(new RegionOutline.Point(0, 65, 5), RegionOutline.labels(shapes, 2, 65, 5).get(0));
+        assertEquals(new RegionOutline.Label(10, 65, 5, 0), RegionOutline.labels(shapes, 20, 65, 5).get(0));
+        assertEquals(new RegionOutline.Label(0, 65, 5, 0), RegionOutline.labels(shapes, 2, 65, 5).get(0));
         assertEquals(71, RegionOutline.labels(shapes, 20, 100, 5).get(0).y());
         assertEquals(60, RegionOutline.labels(shapes, 20, 0, 5).get(0).y());
     }
@@ -53,10 +53,10 @@ class RegionOutlineTest {
     void identicalRegionsStackTheirLabels() {
         List<RegionShape> shapes = List.of(cuboid("a", 0, 60, 0, 9, 70, 9), cuboid("b", 0, 60, 0, 9, 70, 9));
 
-        List<RegionOutline.Point> labels = RegionOutline.labels(shapes, 20, 65, 5);
+        List<RegionOutline.Label> labels = RegionOutline.labels(shapes, 20, 65, 5);
 
-        assertEquals(labels.get(0).x(), labels.get(1).x());
-        assertEquals(labels.get(0).z(), labels.get(1).z());
-        assertTrue(Math.abs(labels.get(0).y() - labels.get(1).y()) >= 0.3, "les deux noms se recouvrent");
+        // L'écart se compte en lignes de texte : le texte grandit avec la distance, un écart en blocs ne suffirait pas.
+        assertEquals(new RegionOutline.Label(10, 65, 5, 0), labels.get(0));
+        assertEquals(new RegionOutline.Label(10, 65, 5, 1), labels.get(1));
     }
 }
