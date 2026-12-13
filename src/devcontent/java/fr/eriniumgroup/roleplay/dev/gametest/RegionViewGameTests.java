@@ -132,18 +132,19 @@ public final class RegionViewGameTests {
         region.region().getOwners().addPlayer(member.getUUID());
         RegionViewHandler.setShown(member, true);
         int[] sends = new int[1];
-        helper.runAfterDelay(25, () -> {
-            sends[0] = views(member).size();
-            for (int i = 0; i < 10; i++) {
+        helper.runAfterDelay(25, () -> sends[0] = views(member).size());
+        // Une bascule masquer/afficher à chaque tick pendant deux secondes : masquer vide la liste du client, donc
+        // chaque calcul donne un envoi. Sans la limite d'un calcul par seconde, il y en aurait un par tick.
+        for (int tick = 26; tick < 66; tick++) {
+            helper.runAfterDelay(tick, () -> {
                 RegionViewHandler.setShown(member, false);
                 RegionViewHandler.setShown(member, true);
-            }
-        });
-        helper.runAfterDelay(50, () -> {
+            });
+        }
+        helper.runAfterDelay(90, () -> {
             try (region; member) {
-                // Un seul : le client a vidé sa liste en masquant, il la lui faut de nouveau, mais pas dix fois.
-                int after = views(member).size();
-                helper.assertTrue(after == sends[0] + 1, "envois apres dix bascules : " + (after - sends[0]));
+                int extra = views(member).size() - sends[0];
+                helper.assertTrue(extra >= 1 && extra <= 3, "envois pendant quarante bascules : " + extra);
             }
             helper.succeed();
         });

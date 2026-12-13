@@ -6,8 +6,11 @@ import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedPolygonalRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import com.mojang.blaze3d.platform.InputConstants;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import fr.eriniumgroup.roleplay.protection.client.ClientRegionView;
+import net.minecraft.client.GraphicsStatus;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
@@ -33,6 +36,7 @@ import org.apache.logging.log4j.Logger;
 import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -56,7 +60,10 @@ public final class RegionViewProbe {
             new Shot("loin", 1_000_000.5, -54, -18.5, 0, 12, true),
             new Shot("mur", 2005.5, -60, -8.5, 0, 0, true),
             new Shot("vide", -5000.5, -60, 0.5, 0, 0, true),
-            new Shot("eteint", 10.5, -52, -22.5, 0, 12, false));
+            new Shot("ville", 10_000.5, -60, 0.5, 0, -10, true),
+            new Shot("eteint", 10.5, -52, -22.5, 0, 12, false),
+            // En dernier : le réglage « Fabuleux » reste actif jusqu'à la fermeture.
+            new Shot("fabuleux", 10.5, -52, -22.5, 0, 12, true));
 
     private static boolean creating;
     private static boolean prepared;
@@ -93,17 +100,24 @@ public final class RegionViewProbe {
         if (shot < 0) {
             if (ticks >= 100) {
                 LOG.info("[capture] souris et clavier coupes : {}", ignoresInput(minecraft));
+                LOG.info("[capture] touche F7 inscrite dans les reglages : {}", Arrays.stream(minecraft.options.keyMappings)
+                        .anyMatch(key -> key.getName().equals("key.erinium_roleplay.regions")
+                                && key.getDefaultKey().getValue() == GLFW.GLFW_KEY_F7));
                 next(minecraft, server);
             }
             return;
         }
         Shot current = SHOTS.get(shot);
+        if (ticks == 20 && current.name().equals("fabuleux")) {
+            minecraft.options.graphicsMode().set(GraphicsStatus.FABULOUS);
+            minecraft.levelRenderer.allChanged();
+        }
         if (ticks == 60) {
-            // Après le déplacement : masque puis réaffiche, la première liste reçue est celle de cet endroit.
+            // Après le déplacement : masque puis affiche par la touche, la première liste reçue est celle d'ici.
             ClientRegionView.setShown(false);
-            if (current.shown()) {
-                ClientRegionView.setShown(true);
-            }
+            pressKey();
+        } else if (ticks == 80 && !current.shown()) {
+            pressKey(); // La même touche masque.
         } else if (ticks == 100) {
             // Moins de 60 ticks après la demande : le message au-dessus de la barre est encore là.
             Screenshot.grab(minecraft.gameDirectory, current.name() + ".png", minecraft.getMainRenderTarget(),
@@ -111,6 +125,11 @@ public final class RegionViewProbe {
         } else if (ticks >= 110) {
             next(minecraft, server);
         }
+    }
+
+    /** Le chemin réel de la touche (le clic est compté par le jeu, puis lu au tick suivant), sans le clavier. */
+    private static void pressKey() {
+        KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F7));
     }
 
     private static void next(Minecraft minecraft, MinecraftServer server) {
@@ -166,6 +185,8 @@ public final class RegionViewProbe {
                 BlockVector2.at(-6, 10), BlockVector2.at(-14, 16), BlockVector2.at(-20, 10)), -61, -54), 0);
         add(regions, cuboid("quartier", -30, -64, -30, 40, 319, 40), -1);
         add(regions, cuboid("loin", 999_990, -61, 0, 1_000_010, -55, 16), 0);
+        // Une ville entière, du fond du monde au ciel : ses parois sont bien au-delà de la distance d'affichage.
+        add(regions, cuboid("ville", 9_700, -64, -300, 10_300, 319, 300), -2);
         // Un mur de pierre entre le joueur et la région : traits et nom doivent rester visibles.
         add(regions, cuboid("reserve", 2000, -61, 0, 2010, -55, 8), 5);
         for (int x = 1998; x <= 2013; x++) {
