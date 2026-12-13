@@ -1,6 +1,6 @@
 # Page de gestion des régions (cadastre) — conception
 
-Date : 2026-12-13 · Statut : **maquette approuvée par Killian (2026-12-13)**, document à approuver ·
+Date : 2026-12-13 · Statut : **approuvé par Killian (2026-12-13)**, maquette comprise ·
 Chantier 3 sur 3 (après les régions et leur affichage) · Maquette : `docs/maquettes/2026-12-13-page-regions.html`
 
 ## 1. Intention
