@@ -54,7 +54,7 @@ Spec : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md` (approuv�
 `docs/superpowers/plans/2026-12-13-affichage-regions.md`.
 - [x] Touche F7 : régions autorisées dessinées dans le monde, noms rangés à l'écran ; captures par `runClientRegions`
 - [ ] Essai en jeu par Killian (F7)
-- [ ] Relecture finale et correctifs
+- [x] Relecture finale et correctifs (2026-12-13) : brouillard coupé sur les traits, limite d'envoi et touche F7 prouvées ; 135/135
 Ensuite : chantier 3, page MCEF de gestion des régions.
 
 ## Protection des zones (WorldGuard pour Forge) — partie 1 faite

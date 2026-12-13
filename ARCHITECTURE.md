@@ -219,11 +219,11 @@ protection/
 ├── adapter/                 joueurs, permissions, profils, clés de monde
 ├── command/                 /rg : les commandes du cœur raccordées à Brigadier
 ├── logic/                   ProtectionGuard (la question « est-ce permis ici ? »), règles par famille, FlagStatus
-└── event/                   un gestionnaire par famille : construction, explosions, entités et pistons, environnement,
-                             apparitions, distributeurs, sessions, déplacements, état du joueur, parole, commandes et
-                     envoi des régions à afficher
-├── network/             paquets de l'affichage des régions
-└── client/              touche (F7) et dessin des régions dans le monde
+├── event/                   un gestionnaire par famille : construction, explosions, entités et pistons, environnement,
+│                            apparitions, distributeurs, sessions, déplacements, état du joueur, parole, commandes et
+│                            envoi des régions à afficher
+├── network/                 paquets de l'affichage des régions
+└── client/                  touche (F7) et dessin des régions dans le monde
 ```
 
 - Tout gestionnaire passe par `ProtectionGuard` : `canBuild` (appartenance + flags, les opérateurs passent outre), `allows`
@@ -248,7 +248,11 @@ protection/
 - Les messages vus par les joueurs sont en français ; les réponses de `/rg` restent en anglais.
 - **Affichage des régions** (F7) : le serveur choisit les régions que le joueur a le droit de voir (`logic/RegionViewRules` :
   staff tout, sinon les siennes, 128 blocs, 100 au plus) et les renvoie quand la liste change, au plus une fois par
-  seconde ; le client les dessine (`logic/RegionOutline`). La sélection WorldEdit n'est pas dessinée (mod externe).
+  seconde ; le client dessine leurs traits sans test de profondeur ni brouillard (`logic/RegionOutline`), range à l'écran
+  les noms qui se recouvriraient (`logic/LabelLayout`) et liste en haut à gauche les régions où l'on se trouve
+  (« Ici : … »). La sélection WorldEdit n'est pas dessinée (mod externe).
+- Les bancs de développement (`ProbeConfig.discret()`) n'écoutent ni la souris ni le clavier de la machine (mixins
+  `BancSans*` de `src/devcontent`) : un banc qui doit appuyer sur une touche passe par `KeyMapping.click`.
 - Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire : page MCEF de gestion.
 - Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur,
   et avec `SimulatedPlayer` (vrai `ServerPlayer` à connexion en mémoire) pour ce qui exige un joueur connecté.
