@@ -90,6 +90,8 @@ Un seul `SimpleChannel` pour le mod, `core/network/Network` (`erinium_roleplay:m
 Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19. Un paquet
 client → serveur est toujours revalidé côté serveur (distance, droits, état). Un paquet serveur → client est reçu à
 travers `DistExecutor`, pour que la classe cliente ne soit jamais chargée sur un serveur dédié.
+Identifiants pris : 0 et 1 (affichage des régions), 2 et 3 (page des régions, contenu JSON borné : 4 096 caractères
+vers le serveur, 900 000 vers le client).
 
 ## 6. Persistance
 
@@ -205,7 +207,14 @@ Tous les GUI du mod seront des pages Chromium (décision de Killian, 2026-12-12 
   (CEF plafonne à 60 en composition GPU, `docs/etudes/mcef-120fps.md`) : il se décide au démarrage du jeu (changer de mode
   exige un redémarrage, `MCEF.needsRestartForGuiFrameRate()`) et coûte environ 1,5 cœur de plus (mesuré sur une petite page). La cadence d'un navigateur se pose à sa première
   peinture, quand le rendu hors écran existe à coup sûr (mesuré : 60,0 peintures/s à 60). Mesure réelle : `MCEFBrowser#getPaintsPerSecond()`.
-- **Preuve** : `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) écrit `probe.json` et un film `videos/`.
+- **Écran et pont** : `client/web/WebScreen` affiche une page plein écran (souris, molette, clavier ; Échap ferme ;
+  un message tant que Chromium n'est pas prêt) et appelle `window.erinium.recevoir(...)`. La page parle au jeu par
+  `window.cefQuery` (`WebBridge`), qui **ne répond qu'aux pages `mod://` du mod** (`WebPages`). Le routeur doit être
+  ajouté au client CEF avant la création du navigateur.
+- **Pièges d'une page en jeu** : Entrée n'envoie aucun caractère (la reconnaître à la touche, `keydown`) ; pas de
+  `<dialog>` modale ; tout texte venu du serveur est échappé avant d'entrer dans le document.
+- **Preuve** : `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) écrit `probe.json` et un film `videos/` ;
+  `tools/Banc-Fenetre.ps1 -Banc page` (sur le mini PC) éprouve le pont puis la page des régions dans un monde.
 
 ## 12. Protection des zones
 
@@ -222,8 +231,9 @@ protection/
 ├── event/                   un gestionnaire par famille : construction, explosions, entités et pistons, environnement,
 │                            apparitions, distributeurs, sessions, déplacements, état du joueur, parole, commandes et
 │                            envoi des régions à afficher
-├── network/                 paquets de l'affichage des régions
-└── client/                  touche (F7) et dessin des régions dans le monde
+├── network/                 paquets de l'affichage des régions et de la page de gestion
+├── page/                    page de gestion : état envoyé, actions, suivi des pages ouvertes
+└── client/                  touches (F6, F7), relais de la page et dessin des régions dans le monde
 ```
 
 - Tout gestionnaire passe par `ProtectionGuard` : `canBuild` (appartenance + flags, les opérateurs passent outre), `allows`
@@ -253,7 +263,14 @@ protection/
   (« Ici : … »). La sélection WorldEdit n'est pas dessinée (mod externe).
 - Les bancs de développement (`ProbeConfig.discret()`) n'écoutent ni la souris ni le clavier de la machine (mixins
   `BancSans*` de `src/devcontent`) : un banc qui doit appuyer sur une touche passe par `KeyMapping.click`.
-- Ce que chaque flag applique, et les limites : `docs/protection-flags.md`. Reste à faire : page MCEF de gestion.
+- **Page de gestion** (F6, `html/regions/`) : le serveur choisit la vue (opérateur de niveau 2 : staff ; sinon les
+  régions dont on est propriétaire) et **revalide chaque demande** (`logic/PageRules`, `logic/OwnerAccess`), 10 par
+  seconde et par joueur au plus. La page n'applique rien : elle demande, `page/RegionPageActions` agit par le cœur de
+  WorldGuard (mêmes lecteurs de valeurs que `/rg flag`) et l'état est renvoyé quand il change, une fois par seconde au
+  plus. Un accès réglé par le staff reste verrouillé pour le propriétaire. Noms français et thèmes des flags :
+  `html/regions/catalogue.js` (un essai exige que chaque flag appliqué y soit). Spec :
+  `docs/superpowers/specs/2026-12-13-page-regions-design.md`.
+- Ce que chaque flag applique, et les limites : `docs/protection-flags.md`.
 - Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur,
   et avec `SimulatedPlayer` (vrai `ServerPlayer` à connexion en mémoire) pour ce qui exige un joueur connecté.
 

@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour : 2026-12-12
+Mis à jour : 2026-12-15
 
 ## Fait
 - [x] Carte retenue : Colorado River v1.0 (conversion 1.7.10 → 1.20.1 déjà testée par Killian)
@@ -55,7 +55,14 @@ Spec : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md` (approuv�
 - [x] Touche F7 : régions autorisées dessinées dans le monde, noms rangés à l'écran ; captures par `runClientRegions`
 - [ ] Essai en jeu par Killian (F7)
 - [x] Relecture finale et correctifs (2026-12-13) : brouillard coupé sur les traits, limite d'envoi et touche F7 prouvées ; 135/135
-Ensuite : chantier 3, page MCEF de gestion des régions.
+
+## Page de gestion des régions (chantier 3, « Cadastre », touche F6)
+Spec : `docs/superpowers/specs/2026-12-13-page-regions-design.md` (maquette validée puis spec approuvée par Killian) ; plan :
+`docs/superpowers/plans/2026-12-13-page-regions.md` ; registre : `.superpowers/sdd/2026-12-13-page-regions/progress.md`.
+- [x] Règles de droits et de validation, catalogue des flags
+- [ ] Pont page ↔ jeu, état, actions, réseau, page et touche F6 : écrits ; preuve en jeu et GameTests en cours
+- [ ] Relecture finale : faite ; correctifs en cours
+- [ ] Killian : ouvrir la page (F6), taper avec son clavier (AltGr, accents), relire les noms des règles
 
 ## Protection des zones (WorldGuard pour Forge) — partie 1 faite
 Design approuvé par Killian (2026-12-12) : `docs/superpowers/specs/2026-12-12-protection-regions-design.md`.
