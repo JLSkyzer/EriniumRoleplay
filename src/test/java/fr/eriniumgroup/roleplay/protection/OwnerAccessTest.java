@@ -31,6 +31,8 @@ class OwnerAccessTest {
         assertEquals(OTHER, OwnerAccess.choice(Flags.CHEST_ACCESS, StateFlag.State.DENY, null));
         assertEquals(MEMBERS, OwnerAccess.choice(Flags.CHEST_ACCESS, StateFlag.State.DENY, RegionGroup.NON_MEMBERS));
         assertEquals(EVERYONE, OwnerAccess.choice(Flags.USE, StateFlag.State.ALLOW, null));
+        // « Autorisé » sans préciser pour qui : le groupe propre à l'entrée (non-membres) laisse tout le monde entrer.
+        assertEquals(EVERYONE, OwnerAccess.choice(Flags.ENTRY, StateFlag.State.ALLOW, null));
         assertEquals(EVERYONE, OwnerAccess.choice(Flags.USE, StateFlag.State.ALLOW, RegionGroup.ALL));
         assertEquals(OTHER, OwnerAccess.choice(Flags.USE, StateFlag.State.ALLOW, RegionGroup.OWNERS));
         assertEquals(OTHER, OwnerAccess.choice(Flags.ENTRY, StateFlag.State.DENY, RegionGroup.ALL));

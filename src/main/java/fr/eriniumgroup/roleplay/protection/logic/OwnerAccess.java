@@ -38,7 +38,8 @@ public final class OwnerAccess {
         if (value == StateFlag.State.DENY && effective == denyGroup()) {
             return Choice.MEMBERS;
         }
-        if (value == StateFlag.State.ALLOW && effective == RegionGroup.ALL) {
+        // « Autorisé » sans préciser pour qui ouvre bien à tous, même l'entrée : les membres y entraient déjà.
+        if (value == StateFlag.State.ALLOW && (group == null || group == RegionGroup.ALL)) {
             return Choice.EVERYONE;
         }
         return Choice.OTHER;
