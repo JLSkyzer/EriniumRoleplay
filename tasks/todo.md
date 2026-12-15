@@ -44,7 +44,7 @@ plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF touj
 
 ## À faire (rien n'est décidé : à définir avec Killian)
 - [ ] Valider le client en jeu : `runClient` (log de chargement du mod)
-- [ ] Mettre la carte dans un monde de développement et la charger en 1.20.1
+- [x] Mettre la carte dans un monde de développement : **pas nécessaire pour l'instant** (Killian, 2026-12-16 : on développe, on ne construit pas ; mondes plats suffisent)
 - [ ] Décider de l'intégration de WorldEdit (`sourcemodforintegration/`) et de la refonte de WorldGuard (`toreworkandaddtothemod/`), licences comprises
 - [ ] Définir les premières fonctionnalités (voir `ARCHITECTURE.md` §4 pour le gabarit)
 - [ ] Configurer un dépôt distant (aucun remote aujourd'hui)
