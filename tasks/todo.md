@@ -60,8 +60,10 @@ Spec : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md` (approuv�
 Spec : `docs/superpowers/specs/2026-12-13-page-regions-design.md` (maquette validée puis spec approuvée par Killian) ; plan :
 `docs/superpowers/plans/2026-12-13-page-regions.md` ; registre : `.superpowers/sdd/2026-12-13-page-regions/progress.md`.
 - [x] Règles de droits et de validation, catalogue des flags
-- [ ] Pont page ↔ jeu, état, actions, réseau, page et touche F6 : écrits ; preuve en jeu et GameTests en cours
-- [ ] Relecture finale : faite ; correctifs en cours
+- [x] Pont page ↔ jeu, état, actions, réseau, page et touche F6 (2026-12-15) : 158/158 GameTests, banc en jeu 13/13,
+  serveur Forge de production démarré deux fois sans erreur ni classe cliente du mod ; vidéo remise à Killian
+- [x] Relecture finale et correctifs ; mineurs différés : voir les lignes `minor (deferred)` du registre
+- [ ] À confirmer par Killian : un propriétaire peut-il refermer une entrée que le staff avait ouverte à tous (aujourd'hui oui) ?
 - [ ] Killian : ouvrir la page (F6), taper avec son clavier (AltGr, accents), relire les noms des règles
 
 ## Protection des zones (WorldGuard pour Forge) — partie 1 faite
