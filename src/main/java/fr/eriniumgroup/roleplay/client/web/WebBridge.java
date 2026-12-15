@@ -55,7 +55,10 @@ public final class WebBridge {
                 callback.failure(403, "page refusée");
                 return true;
             }
-            Minecraft.getInstance().execute(() -> {
+            // tell et non execute : execute joue la tâche sur place quand on est déjà sur le fil du client, donc
+            // dans ce rappel de CEF. Une page qui se ferme elle-même (« fermer », « voir en jeu ») fermerait alors
+            // son navigateur à l'intérieur de son propre rappel, ce qui arrête la JVM sous MCEF 2.1.6 (note BDC).
+            Minecraft.getInstance().tell(() -> {
                 Consumer<String> listener = LISTENERS.get(browser);
                 if (listener != null) {
                     listener.accept(request);
