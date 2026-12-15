@@ -1,4 +1,7 @@
 {
   "key.categories.erinium_roleplay": "Erinium Roleplay",
-  "key.erinium_roleplay.regions": "Afficher les régions"
+  "key.erinium_roleplay.regions": "Afficher les régions",
+  "key.erinium_roleplay.page": "Manage regions",
+  "gui.erinium_roleplay.web.indisponible": "Pages are not ready yet (Chromium is being set up)",
+  "gui.erinium_roleplay.web.fermer": "Press Escape to close"
 }

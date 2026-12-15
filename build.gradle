@@ -138,6 +138,19 @@ minecraft {
             }
         }
 
+        // Preuve du pont entre une page et le jeu : client sans monde, qui ecrit run-page/page.json puis s'arrete.
+        clientPage {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-page')
+            property 'erinium.probe', 'page'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
         client2 {
             parent minecraft.runs.client

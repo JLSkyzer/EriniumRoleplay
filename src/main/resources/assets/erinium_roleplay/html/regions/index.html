@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastre</title>
+<link rel="stylesheet" href="regions.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Cadastre</h1>
+    <select id="monde" aria-label="Monde"></select>
+    <span class="note" id="note">Chargement…</span>
+    <button class="fermer" type="button" aria-label="Fermer" data-action="fermer">✕</button>
+  </header>
+  <main>
+    <nav>
+      <input class="recherche" type="search" id="recherche" placeholder="Chercher" aria-label="Chercher une région ou un joueur" autocomplete="off" spellcheck="false">
+      <div class="entete"><span>Région</span><span>Priorité</span></div>
+      <ul id="liste"></ul>
+      <button class="principal" type="button" id="nouvelle" data-action="nouvelle" hidden>Nouvelle région</button>
+    </nav>
+    <div class="plan">
+      <svg id="carte" aria-label="Plan des régions vu du dessus"></svg>
+      <div class="outils">
+        <button type="button" data-zoom="0.75" aria-label="Zoomer">+</button>
+        <button type="button" data-zoom="1.33" aria-label="Dézoomer">−</button>
+        <button type="button" data-action="recentrer" aria-label="Voir toutes les régions">⛶</button>
+      </div>
+      <div class="echelle"><i id="barre"></i><span id="longueur"></span></div>
+      <div class="nord">▲<br>N</div>
+    </div>
+    <aside id="fiche"></aside>
+  </main>
+</div>
+<div class="message" id="message" role="status"></div>
+<div class="voile" id="voile" hidden><div class="boite" id="boite" role="dialog" aria-modal="true"></div></div>
+<script src="catalogue.js"></script>
+<script src="regions.js"></script>
+</body>
+</html>

@@ -25,6 +25,7 @@ import fr.eriniumgroup.roleplay.protection.event.SpawnProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.event.WorldProtectionHandler;
 import fr.eriniumgroup.roleplay.protection.logic.JulBridge;
 import fr.eriniumgroup.roleplay.protection.network.ProtectionPackets;
+import fr.eriniumgroup.roleplay.protection.page.RegionPageHandler;
 import fr.eriniumgroup.roleplay.protection.platform.ForgePlatform;
 import fr.eriniumgroup.roleplay.protection.platform.ForgeSessionManager;
 import net.minecraft.server.level.ServerLevel;
@@ -62,6 +63,7 @@ public final class ProtectionFeature {
         bridgeWorldGuardLogs();
         ProtectionPackets.register();
         MinecraftForge.EVENT_BUS.register(RegionViewHandler.class);
+        MinecraftForge.EVENT_BUS.register(RegionPageHandler.class);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ProtectionFeature::onServerStarted);
         MinecraftForge.EVENT_BUS.register(WorldProtectionHandler.class);
         MinecraftForge.EVENT_BUS.register(SpawnProtectionHandler.class);

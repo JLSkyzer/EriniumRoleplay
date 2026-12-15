@@ -8,6 +8,9 @@ public final class ProbeConfig {
     /** Valeur de {@code -Derinium.probe} pour les captures de l'affichage des régions. */
     public static final String REGIONS = "regions";
 
+    /** Valeur de {@code -Derinium.probe} pour la preuve du pont entre une page et le jeu. */
+    public static final String PAGE = "page";
+
     private ProbeConfig() {
     }
 
@@ -19,8 +22,12 @@ public final class ProbeConfig {
         return REGIONS.equals(System.getProperty("erinium.probe"));
     }
 
+    public static boolean page() {
+        return PAGE.equals(System.getProperty("erinium.probe"));
+    }
+
     /** Un banc est en cours : sa fenêtre ne doit prendre ni le focus ni l'écran principal. */
     public static boolean discret() {
-        return actif() || regions();
+        return actif() || regions() || page();
     }
 }

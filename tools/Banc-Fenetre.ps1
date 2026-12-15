@@ -1,0 +1,38 @@
+﻿<#
+Banc a fenetre sur la machine ou tourne le projet (mini PC) : une commande SSH n'a pas de bureau, le client est donc
+lance dans la session Windows ouverte par l'outil partage C:\srv\outils\en-session.ps1.
+
+Se lance par le lanceur a verrou, avec -Sensible (captures) :
+  lancer-minecraft.ps1 -Sensible -Machine minipc -Projet EriniumRoleplay -Dossier C:\srv\projet\EriniumRoleplay `
+    -Commande "powershell -NoProfile -ExecutionPolicy Bypass -File tools\Banc-Fenetre.ps1 -Banc page"
+
+Banc : page (runClientPage) ou regions (runClientRegions). Code de sortie : celui de Gradle ; 124 = delai depasse.
+#>
+param(
+    [Parameter(Mandatory)][ValidateSet('page','regions')][string]$Banc,
+    [int]$MaxMinutes = 15
+)
+$ErrorActionPreference = 'Stop'
+$racine = Split-Path -Parent $PSScriptRoot
+$dossier = Join-Path $racine "run-$Banc"
+New-Item -ItemType Directory -Force $dossier | Out-Null
+# Les reglages d'un banc deja passe : sans eux, l'ecran d'accueil d'accessibilite remplace le menu titre.
+$options = Join-Path $dossier 'options.txt'
+$modele = Join-Path $racine 'run-regions\options.txt'
+if (-not (Test-Path $options) -and (Test-Path $modele)) { Copy-Item $modele $options }
+
+$cmd = Join-Path $dossier 'banc.cmd'
+$run = 'runClient' + $Banc.Substring(0, 1).ToUpper() + $Banc.Substring(1)
+@(
+    '@echo off'
+    "cd /d `"$racine`""
+    "call gradlew.bat $run -PjvmXmx=3G --console=plain"
+) | Set-Content -Path $cmd -Encoding ASCII
+
+# L'outil partage du mini PC ouvre le script dans la session Windows (tache planifiee) et rend son code de sortie.
+& powershell -NoProfile -ExecutionPolicy Bypass -File C:\srv\outils\en-session.ps1 -Fichier $cmd -MaxMinutes $MaxMinutes | Out-Null
+$code = $LASTEXITCODE
+Get-Content "$cmd.log" -ErrorAction SilentlyContinue |
+    Select-String -Pattern '\[page\]|\[capture\]|erinium-web|BUILD|What went wrong|Exception' |
+    Select-Object -First 60 | ForEach-Object { $_.Line }
+exit $code

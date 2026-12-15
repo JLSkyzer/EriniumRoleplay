@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Essai du pont</title>
+<style>
+  body { margin: 0; background: #13252e; color: #f1f5f6; font: 24px "Segoe UI", sans-serif; }
+  /* Positions fixes : le banc clique à ces coordonnées. */
+  #champ { position: absolute; left: 40px; top: 40px; width: 600px; height: 50px; box-sizing: border-box; font-size: 24px; }
+  #envoyer { position: absolute; left: 40px; top: 120px; width: 200px; height: 50px; font-size: 20px; }
+  #recu { position: absolute; left: 40px; top: 200px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<input id="champ" autocomplete="off" spellcheck="false">
+<button id="envoyer" type="button">Envoyer</button>
+<div id="recu">en attente du jeu</div>
+<script>
+  function dire(objet) {
+    window.cefQuery({ request: JSON.stringify(objet), onFailure: function () {} });
+  }
+  window.erinium = {
+    recevoir: function (message) {
+      document.getElementById('recu').textContent = 'reçu : ' + JSON.stringify(message);
+      dire({ recu: message });
+    }
+  };
+  // Entrée n'envoie aucun caractère depuis le jeu : la page doit la reconnaître à la touche.
+  document.getElementById('champ').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      dire({ entree: e.target.value });
+    }
+  });
+  document.getElementById('envoyer').addEventListener('click', function () {
+    dire({ saisie: document.getElementById('champ').value });
+  });
+  if (typeof window.cefQuery === 'function') {
+    dire({ a: 'pret' });
+  } else {
+    document.getElementById('recu').textContent = 'cefQuery absent';
+  }
+</script>
+</body>
+</html>
