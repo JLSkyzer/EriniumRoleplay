@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay.protection.page;
 
 import com.sk89q.worldedit.registry.Registry;
+import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.world.gamemode.GameModes;
 import com.sk89q.worldedit.world.weather.WeatherTypes;
 import com.sk89q.worldguard.protection.flags.BooleanFlag;
@@ -17,7 +18,9 @@ import fr.eriniumgroup.roleplay.protection.logic.FlagStatus;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Ce que la page doit savoir d'un flag pour proposer le bon réglage. Les noms français sont dans la page. */
 public final class FlagMeta {
@@ -73,6 +76,19 @@ public final class FlagMeta {
             }
         }
         return entries;
+    }
+
+    /** La valeur d'un flag telle que la page l'affiche, et telle qu'elle peut la renvoyer au lecteur du flag. */
+    @SuppressWarnings("unchecked")
+    public static String text(Flag<?> flag, Object value) {
+        if (value instanceof Location location) {
+            return location.getBlockX() + " " + location.getBlockY() + " " + location.getBlockZ();
+        }
+        Object raw = ((Flag<Object>) flag).marshal(value);
+        if (raw instanceof Collection<?> values) {
+            return values.stream().map(String::valueOf).sorted().collect(Collectors.joining(","));
+        }
+        return String.valueOf(raw);
     }
 
     /** Le nom d'un groupe tel que la page et ses demandes l'écrivent. */

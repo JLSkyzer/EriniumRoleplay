@@ -41,6 +41,20 @@ public record RegionShape(String id, int priority, Kind kind, int minY, int maxY
         return new RegionShape(region.getId(), region.getPriority(), kind, min.getBlockY(), max.getBlockY(), points);
     }
 
+    /**
+     * Le contour à dessiner sur un plan : les quatre coins d'un pavé, à l'extérieur de ses blocs ; les sommets d'un
+     * polygone.
+     */
+    public List<Column> footprint() {
+        if (kind == Kind.POLYGON) {
+            return points;
+        }
+        Column min = points.get(0);
+        Column max = points.get(1);
+        return List.of(min, new Column(max.x() + 1, min.z()), new Column(max.x() + 1, max.z() + 1),
+                new Column(min.x(), max.z() + 1));
+    }
+
     /** Vrai pour un point du monde dans la région ; les blocs du bord en font partie. */
     public boolean contains(double x, double y, double z) {
         if (y < minY || y >= maxY + 1) {
