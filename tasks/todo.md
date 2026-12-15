@@ -63,7 +63,7 @@ Spec : `docs/superpowers/specs/2026-12-13-page-regions-design.md` (maquette vali
 - [x] Pont page ↔ jeu, état, actions, réseau, page et touche F6 (2026-12-15) : 158/158 GameTests, banc en jeu 13/13,
   serveur Forge de production démarré deux fois sans erreur ni classe cliente du mod ; vidéo remise à Killian
 - [x] Relecture finale et correctifs ; mineurs différés : voir les lignes `minor (deferred)` du registre
-- [ ] À confirmer par Killian : un propriétaire peut-il refermer une entrée que le staff avait ouverte à tous (aujourd'hui oui) ?
+- [x] Décidé par Killian le 2026-12-15 : un propriétaire peut refermer aux seuls membres une entrée que le staff avait ouverte à tous (comportement conservé).
 - [ ] Killian : ouvrir la page (F6), taper avec son clavier (AltGr, accents), relire les noms des règles
 
 ## Protection des zones (WorldGuard pour Forge) — partie 1 faite
