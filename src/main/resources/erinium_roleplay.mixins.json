@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_16",
   "mixins": [
     "auth.EntityTriggerMixin",
+    "auth.PlayerDataStorageMixin",
+    "auth.PlayerListAuthMixin",
     "protection.AreaEffectCloudMixin",
     "protection.BigDripleafMixin",
     "protection.BuddingAmethystMixin",

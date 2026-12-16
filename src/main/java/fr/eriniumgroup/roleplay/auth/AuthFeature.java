@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -84,12 +85,17 @@ public final class AuthFeature {
         final ScheduledExecutorService scheduler;
 
         Runtime(MinecraftServer server) {
+            this(server, null);
+        }
+
+        /** {@code given} : un magasin imposé (essais) ; sinon celui du dossier du serveur, hors du monde. */
+        Runtime(MinecraftServer server, @Nullable AccountStore given) {
             Path file = server.getServerDirectory().toPath().resolve("erinium_roleplay").resolve("auth")
                     .resolve("accounts.json");
             this.writer = Executors.newSingleThreadExecutor(daemon("erinium-auth-ecriture"));
             this.hasher = Executors.newFixedThreadPool(2, daemon("erinium-auth-calcul"));
             this.scheduler = Executors.newSingleThreadScheduledExecutor(daemon("erinium-auth-delai"));
-            this.store = AccountStore.load(file, writer);
+            this.store = given != null ? given : AccountStore.load(file, writer);
             this.policy = new AttemptPolicy(System::currentTimeMillis, AuthConfig.settings());
             this.service = new AuthService(store, policy, hasher, server, () -> reservedNames(server),
                     System::currentTimeMillis, (delay, task) -> scheduler.schedule(task, delay,
@@ -122,6 +128,7 @@ public final class AuthFeature {
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerStarting);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerStopped);
     }
 
@@ -163,6 +170,30 @@ public final class AuthFeature {
         if (player.connection != null) {
             announce(player);
         }
+    }
+
+    /**
+     * Refus de connexion décidé avant que vanilla ne renvoie un joueur déjà en place : pseudo invalide, casse différente
+     * du compte, ou pseudo d'un joueur déjà connecté. Une session en place mais <em>non</em> connectée n'est pas un
+     * obstacle : le remplacement du doublon par Minecraft la renvoie, et le vrai propriétaire entre.
+     */
+    public static Optional<Component> refusal(MinecraftServer server, com.mojang.authlib.GameProfile profile) {
+        String name = profile.getName();
+        if (!AuthRules.validName(name)) {
+            return Optional.of(Component.translatable("auth.refuse.invalid_name"));
+        }
+        Optional<fr.eriniumgroup.roleplay.auth.data.Account> account = runtime(server).store.find(AuthRules.key(name));
+        if (account.isPresent() && !account.get().name().equals(name)) {
+            return Optional.of(Component.translatable("auth.refuse.case", account.get().name()));
+        }
+        for (ServerPlayer other : server.getPlayerList().getPlayers()) {
+            boolean sameIdentity = other.getUUID().equals(profile.getId())
+                    || other.getGameProfile().getName().equalsIgnoreCase(name);
+            if (sameIdentity && !frozen(other)) {
+                return Optional.of(Component.translatable("auth.refuse.online"));
+            }
+        }
+        return Optional.empty();
     }
 
     /** Lève le gel de cette session (connexion réussie, ou décision du staff) et en informe la page. */
@@ -277,6 +308,17 @@ public final class AuthFeature {
         }
     }
 
+    /** Dit au démarrage si le module est actif (un administrateur doit pouvoir le lire) et charge alors les comptes. */
+    private static void onServerStarting(ServerStartingEvent event) {
+        MinecraftServer server = event.getServer();
+        boolean active = AuthConfig.active(server);
+        Reference.LOGGER.info("Connexion par mot de passe : {} (mode {}, serveur dédié : {}, authentification Mojang : {})",
+                active ? "ACTIVE" : "inactive", AuthConfig.mode(), server.isDedicatedServer(), server.usesAuthentication());
+        if (active) {
+            runtime(server);
+        }
+    }
+
     private static void onServerStopped(ServerStoppedEvent event) {
         Runtime rt = runtime;
         runtime = null;
@@ -332,6 +374,34 @@ public final class AuthFeature {
     }
 
     // ------------------------------------------------------------------------------------------------ aides
+
+    /** Essais seulement : remplace le magasin de comptes par un magasin en mémoire. */
+    public static void useStoreForTests(MinecraftServer server, AccountStore store) {
+        synchronized (AuthFeature.class) {
+            Runtime old = runtime;
+            runtime = new Runtime(server, store);
+            if (old != null) {
+                old.shutdown();
+            }
+        }
+    }
+
+    /** Essais seulement : le magasin en place. */
+    public static AccountStore storeForTests(MinecraftServer server) {
+        return runtime(server).store;
+    }
+
+    /** Essais seulement : oublie le magasin et les sessions ; le prochain besoin recrée l'état normal. */
+    public static void resetForTests() {
+        synchronized (AuthFeature.class) {
+            Runtime old = runtime;
+            runtime = null;
+            FREEZES.clear();
+            if (old != null) {
+                old.shutdown();
+            }
+        }
+    }
 
     private static Runtime runtime(MinecraftServer server) {
         Runtime rt = runtime;
