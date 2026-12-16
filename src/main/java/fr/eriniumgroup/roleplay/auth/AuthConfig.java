@@ -42,6 +42,8 @@ public final class AuthConfig {
     /** Réservé aux essais : force le module actif ({@code true}) ou inactif ({@code false}) quel que soit le serveur. */
     @Nullable
     private static volatile Boolean forced;
+    @Nullable
+    private static volatile Integer forcedTimeoutTicks;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -93,8 +95,15 @@ public final class AuthConfig {
         forced = active;
     }
 
-    public static long timeoutMillis() {
-        return TIMEOUT_SECONDS.get() * 1000L;
+    /** Le délai pour se connecter, en ticks du serveur (20 par seconde). */
+    public static int timeoutTicks() {
+        Integer override = forcedTimeoutTicks;
+        return override != null ? override : TIMEOUT_SECONDS.get() * 20;
+    }
+
+    /** Essais seulement : un délai court en ticks ; {@code null} rend la décision à la configuration. */
+    public static void forceTimeoutTicksForTests(@Nullable Integer ticks) {
+        forcedTimeoutTicks = ticks;
     }
 
     public static Settings settings() {

@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay;
 
+import fr.eriniumgroup.roleplay.auth.AuthFeature;
 import fr.eriniumgroup.roleplay.core.Reference;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -20,6 +21,7 @@ public final class EriniumRoleplay {
 
         // Brancher ici, une ligne par fonctionnalite : Xxx.register(modBus);
         ProtectionFeature.register(modBus);
+        AuthFeature.register(modBus);
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {

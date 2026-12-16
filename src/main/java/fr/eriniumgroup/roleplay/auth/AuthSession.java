@@ -35,7 +35,9 @@ public final class AuthSession {
 
     /** La session de cette connexion, si le module l'a créée (absente : module inactif ou connexion pas encore suivie). */
     public static Optional<AuthSession> of(Connection connection) {
-        return Optional.ofNullable(connection.channel().attr(KEY).get());
+        // Une connexion fictive (joueur simulé d'un mod, FakePlayer) n'a pas de canal : pas de session.
+        io.netty.channel.Channel channel = connection.channel();
+        return channel == null ? Optional.empty() : Optional.ofNullable(channel.attr(KEY).get());
     }
 
     public UUID sessionId() {

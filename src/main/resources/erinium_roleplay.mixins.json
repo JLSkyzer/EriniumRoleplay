@@ -5,6 +5,7 @@
   "refmap": "erinium_roleplay.refmap.json",
   "compatibilityLevel": "JAVA_16",
   "mixins": [
+    "auth.EntityTriggerMixin",
     "protection.AreaEffectCloudMixin",
     "protection.BigDripleafMixin",
     "protection.BuddingAmethystMixin",

@@ -1,0 +1,384 @@
+package fr.eriniumgroup.roleplay.auth;
+
+import com.google.gson.JsonObject;
+import fr.eriniumgroup.roleplay.auth.data.AccountStore;
+import fr.eriniumgroup.roleplay.auth.event.FrozenGuard;
+import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy;
+import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
+import fr.eriniumgroup.roleplay.auth.network.AuthGate;
+import fr.eriniumgroup.roleplay.auth.network.AuthPackets;
+import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket;
+import fr.eriniumgroup.roleplay.auth.network.AuthStatePacket;
+import fr.eriniumgroup.roleplay.core.Reference;
+import fr.eriniumgroup.roleplay.core.network.Network;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundDisconnectPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.Consumer;
+
+/**
+ * La connexion par mot de passe : branche la configuration, les paquets, les événements de gel et le service de comptes.
+ *
+ * <p>Une session non connectée est <strong>gelée</strong> : le filtre {@link AuthGate} jette ses paquets de jeu, les
+ * événements de {@link FrozenGuard} refusent ce qui passerait quand même, et {@code EntityTriggerMixin} la rend
+ * insensible aux plaques de pression. Rien de tout cela n'écrit dans les données du joueur : ni mode de jeu, ni
+ * invulnérabilité, ni effet (voir le test {@code frozenPlayerTakesNoDamageAndWritesNoPersistentState}).
+ */
+public final class AuthFeature {
+
+    /** Période (ticks) du rappel d'état envoyé à la page tant que la session est gelée. */
+    private static final int REMINDER_TICKS = 100;
+    private static final int STATE_VERSION = 1;
+
+    /** Ce qu'on retient d'une session gelée, hors de l'état d'authentification porté par la connexion. */
+    private static final class Freeze {
+        final String addressKey;
+        final int beganTick;
+        @Nullable
+        Vec3 anchor;
+        int lastReminderTick;
+        @Nullable
+        AuthResult lastResult;
+
+        Freeze(String addressKey, int beganTick) {
+            this.addressKey = addressKey;
+            this.beganTick = beganTick;
+            this.lastReminderTick = beganTick;
+        }
+    }
+
+    /** Les moyens d'un serveur en marche : comptes, politique d'essais, service et fils de calcul. */
+    private static final class Runtime {
+        final AccountStore store;
+        final AttemptPolicy policy;
+        final AuthService service;
+        final ExecutorService writer;
+        final ExecutorService hasher;
+        final ScheduledExecutorService scheduler;
+
+        Runtime(MinecraftServer server) {
+            Path file = server.getServerDirectory().toPath().resolve("erinium_roleplay").resolve("auth")
+                    .resolve("accounts.json");
+            this.writer = Executors.newSingleThreadExecutor(daemon("erinium-auth-ecriture"));
+            this.hasher = Executors.newFixedThreadPool(2, daemon("erinium-auth-calcul"));
+            this.scheduler = Executors.newSingleThreadScheduledExecutor(daemon("erinium-auth-delai"));
+            this.store = AccountStore.load(file, writer);
+            this.policy = new AttemptPolicy(System::currentTimeMillis, AuthConfig.settings());
+            this.service = new AuthService(store, policy, hasher, server, () -> reservedNames(server),
+                    System::currentTimeMillis, (delay, task) -> scheduler.schedule(task, delay,
+                    java.util.concurrent.TimeUnit.MILLISECONDS));
+            if (store.blocked()) {
+                Reference.LOGGER.error("Connexion par mot de passe BLOQUEE : {} est illisible. Aucune connexion ni "
+                        + "inscription ne sera acceptée tant qu'il n'est pas réparé ; le fichier n'est pas modifié.", file);
+            }
+        }
+
+        void shutdown() {
+            scheduler.shutdownNow();
+            hasher.shutdownNow();
+            writer.shutdown();
+        }
+    }
+
+    private static final Map<UUID, Freeze> FREEZES = new ConcurrentHashMap<>();
+    @Nullable
+    private static volatile Runtime runtime;
+
+    private AuthFeature() {
+    }
+
+    @SuppressWarnings("removal") // Forge 47 : seul ModLoadingContext.get() enregistre une configuration par nom de fichier.
+    public static void register(IEventBus modBus) {
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, AuthConfig.SPEC, "erinium_roleplay-auth.toml");
+        AuthPackets.register(AuthFeature::onRequest);
+        MinecraftForge.EVENT_BUS.register(FrozenGuard.class);
+        MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerStopped);
+    }
+
+    // ------------------------------------------------------------------------------------------------ session
+
+    /** Cette session est-elle gelée (module actif pour elle, et pas encore connectée) ? */
+    public static boolean frozen(ServerPlayer player) {
+        if (player.connection == null) {
+            return false;
+        }
+        Optional<AuthSession> session = AuthSession.of(player.connection.connection);
+        return session.isPresent() && !session.get().authenticated();
+    }
+
+    /**
+     * Ouvre la session d'un joueur qui arrive : état de connexion sur la connexion elle-même, filtre de paquets,
+     * rappel d'état. Appelé par le mixin d'arrivée, avant que le joueur ne soit rattaché à sa connexion.
+     */
+    public static void begin(Connection connection, ServerPlayer player) {
+        begin(connection, player, addressOf(connection));
+    }
+
+    /** Comme {@link #begin(Connection, ServerPlayer)}, avec l'adresse que l'appelant impose (essais). */
+    public static void begin(Connection connection, ServerPlayer player, String address) {
+        MinecraftServer server = player.server;
+        AuthSession session = new AuthSession(UUID.randomUUID(), player.getGameProfile().getName(), address);
+        // Gelée d'abord, jugée ensuite : une session refusée ne reste pas un instant libre.
+        connection.channel().attr(AuthSession.KEY).set(session);
+        AuthGate.install(connection.channel(), session);
+        String addressKey = AttemptPolicy.addressKey(address);
+        int others = (int) FREEZES.values().stream().filter(f -> f.addressKey.equals(addressKey)).count();
+        FREEZES.put(session.sessionId(), new Freeze(addressKey, server.getTickCount()));
+        Runtime rt = runtime(server);
+        if (!rt.policy.allowSession(address, others)) {
+            Reference.LOGGER.warn("Trop de sessions non connectées depuis {} : {} refusé", addressKey, session.name());
+            kick(connection, player, Component.translatable("auth.kick.busy"));
+            return;
+        }
+        if (player.connection != null) {
+            announce(player);
+        }
+    }
+
+    /** Lève le gel de cette session (connexion réussie, ou décision du staff) et en informe la page. */
+    public static void release(ServerPlayer player) {
+        sessionOf(player).ifPresent(session -> {
+            session.authenticate();
+            finish(player, session);
+        });
+    }
+
+    private static Optional<AuthSession> sessionOf(ServerPlayer player) {
+        return player.connection == null ? Optional.empty() : AuthSession.of(player.connection.connection);
+    }
+
+    private static void finish(ServerPlayer player, AuthSession session) {
+        FREEZES.remove(session.sessionId());
+        sendState(player, session, null, 0);
+        Reference.LOGGER.info("{} s'est connecté (session {})", session.name(), session.sessionId());
+    }
+
+    // ------------------------------------------------------------------------------------------------ demandes
+
+    private static void onRequest(ServerPlayer player, AuthRequestPacket packet) {
+        Optional<AuthSession> found = sessionOf(player);
+        if (found.isEmpty() || found.get().closed()) {
+            packet.wipe();
+            return;
+        }
+        AuthSession session = found.get();
+        Runtime rt = runtime(player.server);
+        Consumer<AuthResult> done = result -> {
+            Freeze freeze = FREEZES.get(session.sessionId());
+            if (freeze != null) {
+                freeze.lastResult = result;
+            }
+            if (session.authenticated()) {
+                finish(player, session);
+            } else {
+                sendState(player, session, result, 0);
+            }
+        };
+        switch (packet.action()) {
+            case REGISTER -> rt.service.register(session, packet.password(), packet.second(), done);
+            case LOGIN -> {
+                // Une connexion n'a pas de second champ : s'il en vient un quand même, on l'efface sans le lire.
+                java.util.Arrays.fill(packet.second(), '\0');
+                rt.service.login(session, packet.password(), done);
+            }
+            case CHANGE -> rt.service.change(session, packet.password(), packet.second(), done);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ page
+
+    private static void announce(ServerPlayer player) {
+        sessionOf(player).ifPresent(session -> {
+            Freeze freeze = FREEZES.get(session.sessionId());
+            if (freeze != null) {
+                freeze.anchor = player.position();
+            }
+            sendState(player, session, null, 0);
+        });
+    }
+
+    /** L'état de la page : phase (register, login, change, blocked, done), délai restant, résultat de la dernière demande. */
+    private static void sendState(ServerPlayer player, AuthSession session, @Nullable AuthResult result, long waitMillis) {
+        Runtime rt = runtime(player.server);
+        Freeze freeze = FREEZES.get(session.sessionId());
+        JsonObject json = new JsonObject();
+        json.addProperty("v", STATE_VERSION);
+        json.addProperty("phase", phase(rt, session));
+        json.addProperty("name", session.name());
+        int remaining = freeze == null ? 0
+                : Math.max(0, (AuthConfig.timeoutTicks() - (player.server.getTickCount() - freeze.beganTick)) / 20);
+        json.addProperty("remaining", remaining);
+        if (result != null) {
+            json.addProperty("result", result.name());
+        }
+        if (waitMillis > 0) {
+            json.addProperty("wait", waitMillis);
+        }
+        Network.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AuthStatePacket(json.toString()));
+    }
+
+    private static String phase(Runtime rt, AuthSession session) {
+        if (session.authenticated()) {
+            return "done";
+        }
+        if (rt.store.blocked()) {
+            return "blocked";
+        }
+        if (session.mustChangePending()) {
+            return "change";
+        }
+        return rt.store.find(AuthRules.key(session.name())).isPresent() ? "login" : "register";
+    }
+
+    // ------------------------------------------------------------------------------------------------ événements
+
+    private static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && frozen(player)) {
+            announce(player);
+        }
+    }
+
+    private static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            sessionOf(player).ifPresent(session -> {
+                session.markClosed();
+                FREEZES.remove(session.sessionId());
+            });
+        }
+    }
+
+    private static void onServerStopped(ServerStoppedEvent event) {
+        Runtime rt = runtime;
+        runtime = null;
+        FREEZES.clear();
+        if (rt != null) {
+            rt.shutdown();
+        }
+    }
+
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || FREEZES.isEmpty()) {
+            return;
+        }
+        MinecraftServer server = event.getServer();
+        int now = server.getTickCount();
+        int timeout = AuthConfig.timeoutTicks();
+        // Une copie : renvoyer un joueur le retire de la liste sur-le-champ, en plein parcours.
+        for (ServerPlayer player : new java.util.ArrayList<>(server.getPlayerList().getPlayers())) {
+            Optional<AuthSession> found = sessionOf(player);
+            if (found.isEmpty() || found.get().authenticated()) {
+                continue;
+            }
+            AuthSession session = found.get();
+            Freeze freeze = FREEZES.get(session.sessionId());
+            if (freeze == null) {
+                continue;
+            }
+            if (now - freeze.beganTick >= timeout) {
+                Reference.LOGGER.info("{} n'a pas terminé sa connexion à temps : renvoyé", session.name());
+                kick(player.connection.connection, player, Component.translatable("auth.kick.timeout"));
+                FREEZES.remove(session.sessionId());
+                continue;
+            }
+            hold(player, freeze);
+            if (now - freeze.lastReminderTick >= REMINDER_TICKS) {
+                freeze.lastReminderTick = now;
+                sendState(player, session, freeze.lastResult, 0);
+            }
+        }
+    }
+
+    /** Replace le joueur gelé là où il est arrivé : rien d'écrit chez lui, seulement sa position du moment. */
+    private static void hold(ServerPlayer player, Freeze freeze) {
+        Vec3 anchor = freeze.anchor;
+        if (anchor == null) {
+            return;
+        }
+        if (player.position().distanceToSqr(anchor) > 0.0001) {
+            player.connection.teleport(anchor.x, anchor.y, anchor.z, player.getYRot(), player.getXRot());
+        }
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0.0F;
+    }
+
+    // ------------------------------------------------------------------------------------------------ aides
+
+    private static Runtime runtime(MinecraftServer server) {
+        Runtime rt = runtime;
+        if (rt == null) {
+            synchronized (AuthFeature.class) {
+                rt = runtime;
+                if (rt == null) {
+                    rt = new Runtime(server);
+                    runtime = rt;
+                }
+            }
+        }
+        return rt;
+    }
+
+    /** Les pseudos qu'on ne peut pas s'inscrire soi-même : ceux de la configuration et les opérateurs du serveur. */
+    private static Set<String> reservedNames(MinecraftServer server) {
+        Set<String> names = new HashSet<>(AuthConfig.reservedNames());
+        for (String name : server.getPlayerList().getOps().getUserList()) {
+            names.add(AuthRules.key(name));
+        }
+        return names;
+    }
+
+    private static String addressOf(Connection connection) {
+        SocketAddress remote = connection.getRemoteAddress();
+        if (remote instanceof InetSocketAddress inet && inet.getAddress() != null) {
+            return inet.getAddress().getHostAddress();
+        }
+        return String.valueOf(remote).toLowerCase(Locale.ROOT);
+    }
+
+    private static void kick(Connection connection, ServerPlayer player, Component reason) {
+        if (player.connection != null) {
+            player.connection.disconnect(reason);
+            return;
+        }
+        connection.send(new ClientboundDisconnectPacket(reason),
+                PacketSendListener.thenRun(() -> connection.disconnect(reason)));
+        connection.setReadOnly();
+    }
+
+    private static java.util.concurrent.ThreadFactory daemon(String name) {
+        return task -> {
+            Thread thread = new Thread(task, name);
+            thread.setDaemon(true);
+            return thread;
+        };
+    }
+}
