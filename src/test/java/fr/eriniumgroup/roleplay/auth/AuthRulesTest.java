@@ -82,6 +82,13 @@ class AuthRulesTest {
     }
 
     @Test
+    void controlCharactersRefused() {
+        assertEquals(Optional.of(PasswordProblem.INVALID_CHARACTER), check("Zq7!kxP2\0", "Alice"));
+        assertEquals(Optional.of(PasswordProblem.INVALID_CHARACTER), check("Zq7!kx\nP2", "Alice"));
+        assertEquals(Optional.empty(), check("Zq7!kxP2 éè €", "Alice"), "accents, espace et euro restent permis");
+    }
+
+    @Test
     void commonListHasAtLeast200Entries() throws IOException {
         try (InputStream in = AuthRulesTest.class.getResourceAsStream("/data/erinium_roleplay/auth/common-passwords.txt")) {
             assertTrue(in != null, "ressource absente");

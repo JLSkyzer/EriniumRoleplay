@@ -28,7 +28,7 @@ public final class AuthRules {
 
     /** Pourquoi un mot de passe est refusé ; une valeur absente signifie « accepté ». */
     public enum PasswordProblem {
-        TOO_SHORT, TOO_LONG, SAME_AS_NAME, COMMON
+        TOO_SHORT, TOO_LONG, SAME_AS_NAME, COMMON, INVALID_CHARACTER
     }
 
     private AuthRules() {
@@ -66,6 +66,11 @@ public final class AuthRules {
         }
         if (password.length > PASSWORD_MAX) {
             return Optional.of(PasswordProblem.TOO_LONG);
+        }
+        for (char c : password) {
+            if (Character.isISOControl(c)) {
+                return Optional.of(PasswordProblem.INVALID_CHARACTER);
+            }
         }
         if (sameAsName(password, name)) {
             return Optional.of(PasswordProblem.SAME_AS_NAME);
