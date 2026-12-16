@@ -1,0 +1,113 @@
+package fr.eriniumgroup.roleplay.auth;
+
+import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy.Settings;
+import net.minecraft.server.MinecraftServer;
+import net.minecraftforge.common.ForgeConfigSpec;
+
+import javax.annotation.Nullable;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * La configuration de la connexion par mot de passe : un fichier COMMON ({@code config/erinium_roleplay-auth.toml}),
+ * lu à un seul endroit.
+ *
+ * <p>Le module n'est actif que si {@link #active(MinecraftServer)} le dit : par défaut ({@link Mode#AUTO}) seulement sur un
+ * <strong>serveur dédié en {@code online-mode=false}</strong>. Un serveur en mode normal est déjà authentifié par Mojang ;
+ * une partie solo, le LAN et les GameTests ne sont pas des serveurs dédiés.
+ */
+public final class AuthConfig {
+
+    public enum Mode {
+        /** Actif sur un serveur dédié sans authentification Mojang (le « crack »), inactif sinon. */
+        AUTO,
+        ON,
+        OFF
+    }
+
+    public static final ForgeConfigSpec SPEC;
+
+    private static final ForgeConfigSpec.EnumValue<Mode> MODE;
+    private static final ForgeConfigSpec.IntValue TIMEOUT_SECONDS;
+    private static final ForgeConfigSpec.IntValue MAX_FAILURES;
+    private static final ForgeConfigSpec.IntValue BASE_LOCK_SECONDS;
+    private static final ForgeConfigSpec.IntValue IP_FAILURES_PER_10_MIN;
+    private static final ForgeConfigSpec.IntValue MAX_PENDING_PER_ADDRESS;
+    private static final ForgeConfigSpec.IntValue REGISTRATIONS_PER_ADDRESS_PER_DAY;
+    private static final ForgeConfigSpec.IntValue MAX_ACCOUNTS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> RESERVED_NAMES;
+
+    /** Réservé aux essais : force le module actif ({@code true}) ou inactif ({@code false}) quel que soit le serveur. */
+    @Nullable
+    private static volatile Boolean forced;
+
+    static {
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        builder.push("auth");
+        MODE = builder.comment("AUTO : actif seulement sur un serveur dédié en online-mode=false. ON : toujours. OFF : jamais.")
+                .defineEnum("mode", Mode.AUTO);
+        TIMEOUT_SECONDS = builder.comment("Temps laissé à un joueur pour se connecter avant d'être renvoyé (secondes).")
+                .defineInRange("timeoutSeconds", 300, 30, 3600);
+        MAX_FAILURES = builder.comment("Échecs d'un même couple (pseudo, adresse) avant verrouillage.")
+                .defineInRange("maxFailures", 5, 1, 100);
+        BASE_LOCK_SECONDS = builder.comment("Durée du premier verrouillage (secondes) ; doublée à chaque verrou suivant.")
+                .defineInRange("baseLockSeconds", 300, 10, 86_400);
+        IP_FAILURES_PER_10_MIN = builder.comment("Échecs par adresse en 10 minutes avant refus (0 = aucun plafond, utile derrière un proxy).")
+                .defineInRange("ipFailuresPer10Min", 20, 0, 10_000);
+        MAX_PENDING_PER_ADDRESS = builder.comment("Sessions non connectées simultanées par adresse.")
+                .defineInRange("maxPendingPerAddress", 2, 1, 50);
+        REGISTRATIONS_PER_ADDRESS_PER_DAY = builder.comment("Inscriptions par adresse et par jour.")
+                .defineInRange("registrationsPerAddressPerDay", 3, 1, 1000);
+        MAX_ACCOUNTS = builder.comment("Nombre maximal de comptes.")
+                .defineInRange("maxAccounts", 5000, 1, 1_000_000);
+        RESERVED_NAMES = builder.comment("Pseudos qu'on ne peut pas s'inscrire soi-même (en plus des opérateurs du serveur) : le staff les crée avec /auth create.")
+                .defineListAllowEmpty("reservedNames", List.of(), value -> value instanceof String);
+        builder.pop();
+        SPEC = builder.build();
+    }
+
+    private AuthConfig() {
+    }
+
+    public static Mode mode() {
+        return MODE.get();
+    }
+
+    /** Le module est-il actif pour ce serveur ? Décidé à l'arrivée de chaque joueur. */
+    public static boolean active(MinecraftServer server) {
+        Boolean override = forced;
+        if (override != null) {
+            return override;
+        }
+        return switch (mode()) {
+            case ON -> true;
+            case OFF -> false;
+            case AUTO -> server.isDedicatedServer() && !server.usesAuthentication();
+        };
+    }
+
+    /** Essais seulement : {@code null} rend la décision à la configuration. */
+    public static void forceForTests(@Nullable Boolean active) {
+        forced = active;
+    }
+
+    public static long timeoutMillis() {
+        return TIMEOUT_SECONDS.get() * 1000L;
+    }
+
+    public static Settings settings() {
+        return new Settings(MAX_FAILURES.get(), BASE_LOCK_SECONDS.get() * 1000L, IP_FAILURES_PER_10_MIN.get(),
+                MAX_PENDING_PER_ADDRESS.get(), REGISTRATIONS_PER_ADDRESS_PER_DAY.get(), MAX_ACCOUNTS.get());
+    }
+
+    /** Les pseudos de la configuration, en minuscules ; les opérateurs sont ajoutés par l'appelant. */
+    public static Set<String> reservedNames() {
+        Set<String> names = new HashSet<>();
+        for (String name : RESERVED_NAMES.get()) {
+            names.add(name.toLowerCase(Locale.ROOT));
+        }
+        return names;
+    }
+}

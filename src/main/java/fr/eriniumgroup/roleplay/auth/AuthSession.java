@@ -56,7 +56,11 @@ public final class AuthSession {
         return authenticated;
     }
 
-    void authenticate() {
+    /**
+     * Lève le gel. Seul {@code AuthService} l'appelle, sur le fil serveur, après avoir vérifié que la session est
+     * toujours ouverte ; public parce que les essais d'un autre paquet en ont besoin, jamais pour un autre usage.
+     */
+    public void authenticate() {
         this.authenticated = true;
         this.mustChange = false;
     }
