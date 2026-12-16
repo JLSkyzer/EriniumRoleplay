@@ -81,3 +81,9 @@ Plan de la partie 1 (socle + construction, interaction, explosions, combat) :
   Mineurs différés : voir les lignes `minor (deferred)` du registre.
 - [ ] À trancher avec Killian avant distribution : licences (WorldGuard LGPL-3 repris, WorldEdit GPL-3 requis).
 - [x] Essai en jeu par Killian : pas demandé (2026-12-13), les essais automatiques lui suffisent.
+
+## Connexion par mot de passe (chantier 4, premier du parcours connexion → personnage → skin → identité)
+Serveur en mode crack : le pseudo seul ne prouve rien. Conception : `docs/superpowers/specs/2026-12-16-connexion-mot-de-passe-design.md`
+(relue par un relecteur de sécurité indépendant, 12 points traités ; **à approuver par Killian**).
+- [ ] Approbation de la conception par Killian, puis plan, puis exécution
+- [ ] Ensuite : audit des langues (fr + en) de tout le projet ; puis identité et apparence (pack de cheveux et vêtements de Killian à venir)
