@@ -224,6 +224,11 @@ public final class AuthFeature {
         Reference.LOGGER.info("[auth] /auth {} {} par {} : {}", action, name, source.getTextName(), result);
     }
 
+    /** Essais seulement : joue une demande comme si le paquet venait d'arriver du client. */
+    public static void requestForTests(ServerPlayer player, AuthRequestPacket packet) {
+        onRequest(player, packet);
+    }
+
     /** Essais seulement : la politique d'essais en place. */
     public static AttemptPolicy policyForTests(MinecraftServer server) {
         return runtime(server).policy;
@@ -262,8 +267,11 @@ public final class AuthFeature {
             if (freeze != null) {
                 freeze.lastResult = result;
             }
-            if (session.authenticated()) {
+            if (session.authenticated() && result == AuthResult.OK) {
                 finish(player, session);
+            } else if (session.authenticated()) {
+                // Un refus sur une session déjà connectée (changement volontaire) : la page reste ouverte avec l'erreur.
+                sendState(player, session, result, 0, "change");
             } else {
                 sendState(player, session, result, 0);
             }

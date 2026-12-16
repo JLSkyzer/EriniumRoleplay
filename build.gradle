@@ -151,6 +151,21 @@ minecraft {
             }
         }
 
+        // Parcours de connexion par mot de passe avec un vrai client (tools/Banc-Fenetre.ps1 -Banc auth) : un monde plat
+        // cree a la volee dans run-auth/ ou le module est force, puis le jeu s'arrete. Verdict dans run-auth/auth.json.
+        clientAuth {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-auth')
+            property 'erinium.probe', 'auth'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            args '--username', 'BancAuth'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
         client2 {
             parent minecraft.runs.client

@@ -101,6 +101,15 @@ class AuthPageTextTest {
         }
     }
 
+    /**
+     * Sous MCEF, la touche Entrée n'envoie pas de caractère « retour chariot » : la validation implicite d'un formulaire
+     * ne se déclenche pas. Le banc en jeu l'a montré ; la page doit écouter la touche elle-même (comme le cadastre).
+     */
+    @Test
+    void enterKeySubmitsTheFormWithoutRelyingOnImplicitSubmission() throws IOException {
+        assertTrue(read("auth.js").contains("'Enter'"), "auth.js n'écoute pas la touche Entrée");
+    }
+
     @Test
     void passwordFieldsAreHiddenAndNotRemembered() throws IOException {
         String html = read("index.html");

@@ -105,7 +105,7 @@
     }
   }
 
-  $('#form').addEventListener('submit', function (event) {
+  function submit(event) {
     event.preventDefault();
     if (busy || !state) { return; }
     var phase = state.phase, first = inputs[0].value, second = inputs[1].value, third = inputs[2].value;
@@ -117,6 +117,13 @@
     note(text('auth.page.working'), true);
     inputs.forEach(function (input) { input.value = ''; });
     if (!request(phase, first, phase === 'login' ? '' : second)) { busy = false; refresh(); }
+  }
+
+  $('#form').addEventListener('submit', submit);
+  /* Sous MCEF, Entrée n'envoie pas de caractère « retour chariot » : la validation implicite du formulaire ne part
+     pas. On écoute la touche elle-même, comme le fait le cadastre. */
+  $('#form').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && event.target.tagName === 'INPUT') { submit(event); }
   });
 
   $('#reveal').addEventListener('click', function () { setReveal(!revealed); });

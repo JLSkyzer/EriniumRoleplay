@@ -6,6 +6,7 @@ import fr.eriniumgroup.roleplay.auth.AuthFeature;
 import fr.eriniumgroup.roleplay.auth.data.Account;
 import fr.eriniumgroup.roleplay.auth.data.AccountStore;
 import fr.eriniumgroup.roleplay.auth.data.PasswordHasher;
+import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket;
 import fr.eriniumgroup.roleplay.auth.network.AuthStatePacket;
 import fr.eriniumgroup.roleplay.core.Reference;
 import net.minecraft.core.BlockPos;
@@ -178,6 +179,38 @@ public final class AuthCommandGameTests {
             } finally {
                 root.removeAppender(appender);
             }
+        });
+    }
+
+    /** Trouvé par le banc en jeu : un mot de passe faux fermait la page du changement volontaire, sans message. */
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void wrongPasswordOnVoluntaryChangeKeepsThePageOpenWithTheError(GameTestHelper helper) {
+        createAccount(helper, "Change_Faux", "Ancien-mdp-2026");
+        SimulatedPlayer player = staff(helper, "Change_Faux", 0);
+        AuthFeature.requestForTests(player, new AuthRequestPacket(AuthRequestPacket.Action.CHANGE,
+                "Mauvais-mdp-1".toCharArray(), "Nouveau-mdp-77".toCharArray()));
+        helper.succeedWhen(() -> {
+            List<JsonObject> states = states(player);
+            JsonObject last = states.get(states.size() - 1);
+            helper.assertTrue(last.has("result") && "BAD_CREDENTIALS".equals(last.get("result").getAsString()),
+                    "le refus n'est pas arrivé à la page : " + last);
+            helper.assertTrue("change".equals(last.get("phase").getAsString()) && last.get("free").getAsBoolean(),
+                    "la page de changement n'est pas restée ouverte : " + last);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void voluntaryChangeWithTheRightPasswordClosesThePage(GameTestHelper helper) {
+        createAccount(helper, "Change_Bon", "Ancien-mdp-2026");
+        SimulatedPlayer player = staff(helper, "Change_Bon", 0);
+        AuthFeature.requestForTests(player, new AuthRequestPacket(AuthRequestPacket.Action.CHANGE,
+                "Ancien-mdp-2026".toCharArray(), "Nouveau-mdp-77".toCharArray()));
+        helper.succeedWhen(() -> {
+            Account account = store(helper).find("change_bon").orElseThrow();
+            helper.assertTrue(PasswordHasher.verify("Nouveau-mdp-77".toCharArray(), account.hash()), "mot de passe pas changé");
+            List<JsonObject> states = states(player);
+            helper.assertTrue("done".equals(states.get(states.size() - 1).get("phase").getAsString()),
+                    "la page ne s'est pas fermée : " + states);
         });
     }
 

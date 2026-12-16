@@ -6,10 +6,10 @@ Se lance par le lanceur a verrou, avec -Sensible (captures) :
   lancer-minecraft.ps1 -Sensible -Machine minipc -Projet EriniumRoleplay -Dossier C:\srv\projet\EriniumRoleplay `
     -Commande "powershell -NoProfile -ExecutionPolicy Bypass -File tools\Banc-Fenetre.ps1 -Banc page"
 
-Banc : page (runClientPage) ou regions (runClientRegions). Code de sortie : celui de Gradle ; 124 = delai depasse.
+Banc : page (runClientPage), regions (runClientRegions) ou auth (runClientAuth). Code de sortie : celui de Gradle ; 124 = delai depasse.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('page','regions')][string]$Banc,
+    [Parameter(Mandatory)][ValidateSet('page','regions','auth')][string]$Banc,
     [int]$MaxMinutes = 15
 )
 $ErrorActionPreference = 'Stop'
@@ -18,8 +18,8 @@ $dossier = Join-Path $racine "run-$Banc"
 New-Item -ItemType Directory -Force $dossier | Out-Null
 # Les reglages d'un banc deja passe : sans eux, l'ecran d'accueil d'accessibilite remplace le menu titre.
 $options = Join-Path $dossier 'options.txt'
-$modele = Join-Path $racine 'run-regions\options.txt'
-if (-not (Test-Path $options) -and (Test-Path $modele)) { Copy-Item $modele $options }
+$modele = @('run-regions', 'run-probe') | ForEach-Object { Join-Path $racine "$_\options.txt" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not (Test-Path $options) -and $modele) { Copy-Item $modele $options }
 
 $cmd = Join-Path $dossier 'banc.cmd'
 $run = 'runClient' + $Banc.Substring(0, 1).ToUpper() + $Banc.Substring(1)
@@ -33,6 +33,6 @@ $run = 'runClient' + $Banc.Substring(0, 1).ToUpper() + $Banc.Substring(1)
 & powershell -NoProfile -ExecutionPolicy Bypass -File C:\srv\outils\en-session.ps1 -Fichier $cmd -MaxMinutes $MaxMinutes | Out-Null
 $code = $LASTEXITCODE
 Get-Content "$cmd.log" -ErrorAction SilentlyContinue |
-    Select-String -Pattern '\[page\]|\[capture\]|erinium-web|BUILD|What went wrong|Exception' |
+    Select-String -Pattern '\[page\]|\[auth\]|\[capture\]|erinium-web|BUILD|What went wrong|Exception' |
     Select-Object -First 60 | ForEach-Object { $_.Line }
 exit $code

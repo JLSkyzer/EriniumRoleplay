@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour : 2026-12-15
+Mis à jour : 2026-12-16
 
 ## Fait
 - [x] Carte retenue : Colorado River v1.0 (conversion 1.7.10 → 1.20.1 déjà testée par Killian)
@@ -85,7 +85,9 @@ Plan de la partie 1 (socle + construction, interaction, explosions, combat) :
 ## Connexion par mot de passe (chantier 4, premier du parcours connexion → personnage → skin → identité)
 Serveur en mode crack : le pseudo seul ne prouve rien. Conception : `docs/superpowers/specs/2026-12-16-connexion-mot-de-passe-design.md`
 (relue par un relecteur de sécurité indépendant, 12 points traités ; **à approuver par Killian**).
-- [ ] Approbation de la conception par Killian, puis plan, puis exécution
+- [x] Conception approuvée par Killian, plan `docs/superpowers/plans/2026-12-16-connexion-mot-de-passe.md`, 10 tâches exécutées et commitées (non poussées : aucun remote)
+- [x] Preuves : tests unitaires, GameTests, `runClientAuth` (vrai client, vraie page) ; voir `ARCHITECTURE.md` §13
+- [ ] Killian : essayer sur un vrai serveur en mode hors ligne (créer un compte avec `/auth create`, se connecter, `/motdepasse`)
 - [ ] Ensuite, chantier suivant : **langues** (fr + en) de tout le projet. Règle de Killian (2026-12-16) : plus aucun texte en brut, uniquement des clés de traduction (Java, pages HTML/JS, catalogue des règles, messages repris de WorldGuard, commandes), avec des tests qui échouent si un texte brut réapparaît ou si une clé manque dans une langue
 - [ ] Puis : identité et apparence (pack de cheveux et vêtements de Killian à venir)
 - [ ] Suite demandée par Killian (2026-12-16) : reconnexion automatique par adresse IP dans un délai fixé, à concevoir après le chantier (risque : adresse partagée ; voir la section « Suite demandée » de la conception)

@@ -11,6 +11,9 @@ public final class ProbeConfig {
     /** Valeur de {@code -Derinium.probe} pour la preuve du pont entre une page et le jeu. */
     public static final String PAGE = "page";
 
+    /** Valeur de {@code -Derinium.probe} pour le parcours de connexion par mot de passe, avec un vrai client. */
+    public static final String AUTH = "auth";
+
     private ProbeConfig() {
     }
 
@@ -26,8 +29,12 @@ public final class ProbeConfig {
         return PAGE.equals(System.getProperty("erinium.probe"));
     }
 
+    public static boolean auth() {
+        return AUTH.equals(System.getProperty("erinium.probe"));
+    }
+
     /** Un banc est en cours : sa fenêtre ne doit prendre ni le focus ni l'écran principal. */
     public static boolean discret() {
-        return actif() || regions() || page();
+        return actif() || regions() || page() || auth();
     }
 }

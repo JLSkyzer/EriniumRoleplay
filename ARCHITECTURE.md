@@ -87,11 +87,11 @@ de ressources de la fonctionnalité sont préfixés par son nom quand ils partag
 ## 5. Réseau
 
 Un seul `SimpleChannel` pour le mod, `core/network/Network` (`erinium_roleplay:main`, version « 1 » exigée des deux côtés).
-Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19. Un paquet
+Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19, authentification 20 à 29 (§13). Un paquet
 client → serveur est toujours revalidé côté serveur (distance, droits, état). Un paquet serveur → client est reçu à
 travers `DistExecutor`, pour que la classe cliente ne soit jamais chargée sur un serveur dédié.
 Identifiants pris : 0 et 1 (affichage des régions), 2 et 3 (page des régions, contenu JSON borné : 4 096 caractères
-vers le serveur, 900 000 vers le client).
+vers le serveur, 900 000 vers le client), 20 et 21 (connexion : demande du joueur, état de la page ; voir §13).
 
 ## 6. Persistance
 
@@ -111,6 +111,9 @@ vers le serveur, 900 000 vers le client).
   `CefDownloadMixin` (`ClientPackSource.<clinit>`), `CefInitMixin` (`Minecraft#setScreen`), `CefRenderUpdateMixin`
   (boucle de messages CEF par image) et `CefWindowsShutdownMixin` (`Minecraft#close`). Le contenu d'essai a sa propre
   configuration (`erinium_roleplay.devcontent.mixins.json`), passée au seul run `clientProbe`.
+- Connexion par mot de passe (§13) : `auth.EntityTriggerMixin` (`Entity#isIgnoringBlockTriggers` : une session gelée ne
+  déclenche ni plaque ni fil-piège), `auth.PlayerListAuthMixin` (`PlayerList#canPlayerLogin`, refus d'un pseudo ; `placeNewPlayer`,
+  ouverture de la session) et `auth.PlayerDataStorageMixin` (`PlayerDataStorage#save`, jamais d'écriture pour un joueur gelé).
 - `compatibilityLevel` = **`JAVA_16`** (Mixin embarqué par Forge 47 ; `JAVA_17` produit un avertissement).
 - La refmap est produite par MixinGradle ; `reobfJar` la remappe. Le manifeste du jar déclare `MixinConfigs`.
 - Un mixin ajouté se valide **en lançant** `runServer` (et `runClient` s'il est client) : la compilation passe même quand
@@ -173,6 +176,7 @@ La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/wor
 | Génération de données | `.\gradlew runData` |
 | Captures de l'affichage des régions (client, sous le verrou) | `.\gradlew runClientRegions` |
 | Banc de cadence des pages web (sous le verrou de lancement) | `powershell -File tools\Lancer-Probe.ps1` |
+| Parcours de connexion avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc auth` (`runClientAuth`, verdict `run-auth/auth.json`) |
 
 Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PjvmCpus=8` (processeurs vus par Java, pour les essais automatiques),
 `-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
@@ -273,4 +277,36 @@ protection/
 - Ce que chaque flag applique, et les limites : `docs/protection-flags.md`.
 - Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur,
   et avec `SimulatedPlayer` (vrai `ServerPlayer` à connexion en mémoire) pour ce qui exige un joueur connecté.
+
+## 13. Connexion par mot de passe
+
+Un serveur en mode hors ligne (« crack ») ne prouve pas qui se connecte : le pseudo seul ouvre tout. Le module `auth/` demande
+un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/specs/2026-12-16-connexion-mot-de-passe-design.md`.
+
+- **Activation** : `AuthConfig.active(server)`, réglage `mode` de `erinium_roleplay-auth.toml` (`AUTO` : serveur dédié avec
+  `online-mode=false` ; `ON` ; `OFF`). Éteint, le module n'a aucun effet. Le journal de démarrage dit s'il est actif et pourquoi.
+- **Comptes** : `<serveur>/erinium_roleplay/auth/accounts.json` (hors monde, `format-version`), PBKDF2-HMAC-SHA256 à 600 000
+  itérations. Un fichier illisible n'est jamais écrasé : le module se bloque (résultat `BLOCKED`) jusqu'à réparation par le staff.
+- **Session** (`AuthSession`) : état porté par la connexion réseau (attribut Netty), pas par le joueur. Gelée tant qu'elle
+  n'est pas authentifiée : `AuthGate` (liste blanche Netty : seuls les paquets 20 à 29 du canal du mod passent, plus ceux sans
+  lesquels la connexion tomberait), `FrozenGuard` (gestes, chat, commandes, dégâts reçus et donnés, ramassage, conteneurs),
+  maintien en place (`AuthFeature#hold`) et les trois mixins du §7. Un joueur gelé n'écrit aucun état persistant. Délai de
+  300 s (renvoi `auth.kick.timeout`), au plus 2 sessions en attente par adresse.
+- **Pseudos** : refusés à l'arrivée (`AuthFeature#refusal`) s'ils sont invalides, d'une autre casse que le compte, ou déjà
+  portés par un joueur connecté. Un squatteur gelé est remplacé par le vrai propriétaire.
+- **Essais** (`AttemptPolicy`) : verrou par couple pseudo-adresse et par adresse, délais croissants ; `/auth unlock` le lève.
+- **Staff** : `/auth create|reset|unlock <pseudo>` (niveau 3 connecté, ou console) ; le mot de passe provisoire est tiré au
+  hasard, montré à l'auteur seul, jamais journalisé (depuis la console, la sortie console est le journal : préférer le jeu).
+  `/motdepasse` : un joueur connecté change le sien (page fermable).
+- **Page** (`html/auth/`, `auth/client/AuthPage`) : page MCEF **non fermable** tant que la session est gelée (`WebScreen#closable`),
+  qui revient d'elle-même si un autre écran la remplace. Aucun texte dans la page : le client lui envoie les clés
+  `auth.page.*` déjà traduites (`AuthPageKeys`). « Mot de passe oublié » = demander une réinitialisation au staff.
+  La touche Entrée est écoutée par la page (MCEF n'envoie pas de retour chariot).
+- **Langues** : tout texte vu par le joueur est une clé de traduction fr + en ; `LangParityTest` et `AuthPageTextTest`
+  échouent si une clé manque, si un texte est resté dans l'autre langue ou si la page contient du texte en dur.
+- **Preuves** : tests unitaires (règles, hachage, politique, service, paquets, textes), GameTests (`AuthGateGameTests`,
+  `AuthFreezeGameTests`, `AuthLoginGameTests`, `AuthCommandGameTests`) et `runClientAuth` (vrai client, vraie page).
+- **Limites connues** : pas de repli natif si Chromium n'est pas prêt (le délai expulse) ; `PlayerAdvancements` et
+  `ServerStatsCounter` d'une session gelée réécrivent encore leurs fichiers (contenu inchangé) ; pas de reconnexion automatique
+  par adresse (prévue plus tard).
 
