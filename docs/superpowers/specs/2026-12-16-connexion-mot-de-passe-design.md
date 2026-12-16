@@ -14,6 +14,14 @@ Particularité du mode crack : `ops.json` et les données du joueur sont lus par
 se connecte sous le pseudo d'un opérateur a donc ses droits **avant** d'avoir prouvé quoi que ce soit : tout ce qui suit
 part du principe qu'un joueur non connecté est potentiellement un opérateur hostile.
 
+## Quand le module est actif
+
+Réglage `auth.mode` de la configuration : `AUTO` (défaut), `ON`, `OFF`. En `AUTO`, le module est actif sur un **serveur dédié
+en `online-mode=false`** ; il est inactif sur un serveur dédié en `online-mode=true` (Mojang authentifie déjà), dans une partie
+solo ou ouverte au LAN, et dans les GameTests (ces serveurs ne sont pas des serveurs dédiés). Les essais qui ont besoin du module
+le forcent à `ON`. Décision ajoutée à la relecture du plan : sans elle, tout le client de développement et les 158 GameTests
+existants se retrouveraient gelés.
+
 ## Parcours
 
 1. Le joueur arrive. Tant qu'il n'est pas connecté, il est **gelé** et une page plein écran lui demande de s'inscrire (pseudo
