@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erinium</title>
+<link rel="stylesheet" href="auth.css">
+</head>
+<body>
+<!-- Aucun texte ici : tout vient des clés auth.page.* que le jeu envoie déjà traduites (voir auth.js). -->
+<main class="panel" id="panel" hidden>
+  <header>
+    <h1 id="title"></h1>
+    <p class="clock" id="clock" role="timer" hidden></p>
+  </header>
+  <div class="body">
+    <p class="plate" id="plate"></p>
+    <p class="intro" id="intro"></p>
+    <form id="form" autocomplete="off" novalidate>
+      <label class="field" id="row-1">
+        <span class="caption" id="label-1"></span>
+        <input id="input-1" type="password" autocomplete="new-password" maxlength="128" spellcheck="false" autocapitalize="off">
+      </label>
+      <label class="field" id="row-2">
+        <span class="caption" id="label-2"></span>
+        <input id="input-2" type="password" autocomplete="new-password" maxlength="128" spellcheck="false" autocapitalize="off">
+      </label>
+      <label class="field" id="row-3">
+        <span class="caption" id="label-3"></span>
+        <input id="input-3" type="password" autocomplete="new-password" maxlength="128" spellcheck="false" autocapitalize="off">
+      </label>
+      <button class="reveal" id="reveal" type="button" aria-pressed="false" data-text="auth.page.show"></button>
+      <p class="hint" id="hint" data-text="auth.page.hint.rules"></p>
+      <p class="note" id="note" role="alert"></p>
+      <div class="actions">
+        <button class="secondary" id="close" type="button" data-text="auth.page.close" hidden></button>
+        <button class="primary" id="submit" type="submit"></button>
+      </div>
+    </form>
+    <p class="forgot" id="forgot" data-text="auth.page.forgot" hidden></p>
+  </div>
+</main>
+<script src="auth.js"></script>
+</body>
+</html>

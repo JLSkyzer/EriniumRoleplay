@@ -291,7 +291,7 @@ public final class AuthFeature {
         });
     }
 
-    /** L'état de la page : phase (register, login, change, blocked, done), délai restant, résultat de la dernière demande. */
+    /** L'état de la page : phase (register, login, change, blocked, done), pseudo, page fermable, délai restant, dernier résultat. */
     private static void sendState(ServerPlayer player, AuthSession session, @Nullable AuthResult result, long waitMillis) {
         sendState(player, session, result, waitMillis, null);
     }
@@ -304,6 +304,8 @@ public final class AuthFeature {
         json.addProperty("v", STATE_VERSION);
         json.addProperty("phase", forcedPhase != null ? forcedPhase : phase(rt, session));
         json.addProperty("name", session.name());
+        // Une session connectée qui rouvre la page (/motdepasse) peut la fermer ; une session gelée, non.
+        json.addProperty("free", session.authenticated());
         int remaining = freeze == null ? 0
                 : Math.max(0, (AuthConfig.timeoutTicks() - (player.server.getTickCount() - freeze.beganTick)) / 20);
         json.addProperty("remaining", remaining);

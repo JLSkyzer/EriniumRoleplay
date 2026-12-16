@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
-/** Une page embarquée affichée plein écran : souris, molette et clavier transmis ; Échap ferme. */
+/** Une page embarquée affichée plein écran : souris, molette et clavier transmis ; Échap ferme, sauf page non fermable. */
 public class WebScreen extends Screen {
     /** Ce que l'écran remonte à celui qui l'a ouvert. */
     public interface Listener {
@@ -32,6 +32,11 @@ public class WebScreen extends Screen {
         super(title);
         this.url = url;
         this.listener = listener;
+    }
+
+    /** Faux pour une page qu'on ne quitte pas à volonté (la connexion) : Échap n'y fait rien. */
+    protected boolean closable() {
+        return true;
     }
 
     /** Faux tant que les natifs de Chromium ne sont pas installés et démarrés. */
@@ -97,7 +102,8 @@ public class WebScreen extends Screen {
         if (browser == null) {
             graphics.drawCenteredString(font, Component.translatable("gui.erinium_roleplay.web.indisponible"),
                     width / 2, height / 2 - 10, 0xFFFFFF);
-            graphics.drawCenteredString(font, Component.translatable("gui.erinium_roleplay.web.fermer"),
+            graphics.drawCenteredString(font, Component.translatable(closable()
+                            ? "gui.erinium_roleplay.web.fermer" : "gui.erinium_roleplay.web.patienter"),
                     width / 2, height / 2 + 6, 0xAAAAAA);
             return;
         }
@@ -166,7 +172,9 @@ public class WebScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            onClose();
+            if (closable()) {
+                onClose();
+            }
         } else if (browser != null) {
             browser.sendKeyPress(keyCode, scanCode, modifiers);
         }

@@ -1,6 +1,6 @@
 package fr.eriniumgroup.roleplay.auth;
 
-/** Le résultat d'une demande d'authentification ; la page le traduit en message (fr/en) par la clé {@code auth.result.<NOM>}. */
+/** Le résultat d'une demande d'authentification ; la page le traduit en message (fr/en) par la clé {@code auth.page.result.<NOM>}. */
 public enum AuthResult {
     /** Connecté. */
     OK,

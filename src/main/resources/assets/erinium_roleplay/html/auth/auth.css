@@ -1,0 +1,53 @@
+/* Page de connexion : même charte que le cadastre (ardoise, repère jaune), une seule pièce forte : la plaque du pseudo. */
+:root {
+  --nuit: #13252e;
+  --ardoise: #1d3441;
+  --ardoise-claire: #2b4857;
+  --repere: #ffd83d;
+  --encre: #15252d;
+  --clair: #e4eef1;
+  --discret: #9fb6c0;
+  --alerte: #ff9b8f;
+  --info: #8fe3ea;
+  --titre: "Bahnschrift", "DIN Alternate", "Barlow Semi Condensed", "Segoe UI", sans-serif;
+  --texte: "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: clamp(11px, 1.1vh + 7px, 17px); }
+body { font-family: var(--texte); height: 100vh; overflow: hidden; display: grid; place-items: center; color: var(--clair); background: rgba(8, 20, 26, .78); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 2px solid var(--repere); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.panel { width: min(30rem, 92vw); max-height: 96vh; overflow-y: auto; background: var(--ardoise); border: 2px solid var(--nuit); border-top: 4px solid var(--repere); box-shadow: 0 1rem 3rem rgba(5, 15, 20, .6); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1.1rem; background: var(--nuit); }
+header h1 { font-family: var(--titre); font-size: 1.45rem; font-weight: 600; letter-spacing: .01em; }
+.clock { font-variant-numeric: tabular-nums; color: var(--discret); font-size: .9rem; }
+.clock.urgent { color: var(--alerte); }
+
+.body { padding: 1.2rem 1.3rem 1.3rem; display: grid; gap: .9rem; }
+.plate { justify-self: start; font-family: var(--titre); font-weight: 700; font-size: 1.7rem; letter-spacing: .04em; color: var(--encre); background: var(--repere); padding: .1rem .9rem; border-radius: 4px; border: 2px solid var(--nuit); box-shadow: inset 0 0 0 2px rgba(21, 37, 45, .25); overflow-wrap: anywhere; }
+.intro { color: var(--clair); line-height: 1.45; max-width: 60ch; }
+
+form { display: grid; gap: .8rem; }
+.field { display: grid; gap: .25rem; }
+.caption { color: var(--discret); font-size: .85rem; }
+input { width: 100%; padding: .5rem .65rem; background: var(--nuit); border: 1px solid var(--ardoise-claire); border-radius: 4px; color: #fff; }
+input:focus { border-color: var(--repere); outline: none; box-shadow: 0 0 0 2px rgba(255, 216, 61, .35); }
+.reveal { justify-self: start; color: var(--info); font-size: .85rem; padding: .1rem 0; text-decoration: underline; text-underline-offset: 3px; }
+.hint { color: var(--discret); font-size: .85rem; }
+.note { min-height: 1.3rem; line-height: 1.35; color: var(--alerte); }
+.note.info { color: var(--info); }
+.actions { display: flex; justify-content: flex-end; gap: .7rem; }
+.primary { background: var(--repere); color: var(--encre); font-weight: 600; padding: .55rem 1.2rem; border-radius: 4px; }
+.primary:not(:disabled):hover { filter: brightness(1.08); }
+.secondary { color: var(--clair); padding: .55rem 1rem; border: 1px solid var(--ardoise-claire); border-radius: 4px; }
+.secondary:hover { background: var(--ardoise-claire); }
+.forgot { color: var(--discret); font-size: .85rem; line-height: 1.4; border-top: 1px solid var(--ardoise-claire); padding-top: .8rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel { animation: arrive .22s ease-out; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(.6rem); } to { opacity: 1; transform: none; } }
+}
