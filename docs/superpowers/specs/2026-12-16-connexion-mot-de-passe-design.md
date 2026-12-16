@@ -39,7 +39,7 @@ impossible de jouer, parler ou agir avant la connexion ; impossible de déloger 
 impossible de modifier les données d'un joueur depuis une session non connectée ; tous les textes en français et en anglais.
 
 Hors-buts (volontairement absents de la première version) : récupération par courriel, double authentification,
-connexion automatique des comptes Mojang, reconnexion automatique par adresse IP, chiffrement du mot de passe sur le réseau,
+connexion automatique des comptes Mojang, chiffrement du mot de passe sur le réseau,
 salon d'attente où l'on s'authentifie avant de charger les données du joueur (voir « Limites »).
 
 Anti-buts : un système qui enferme les joueurs honnêtes (page qui ne s'ouvre pas, délai trop court, verrouillage qu'un
@@ -181,6 +181,20 @@ pseudo est celui du joueur et s'affiche dans la liste des joueurs.
 - `/auth unlock <pseudo>` : lève un verrouillage.
 - Chaque action est journalisée (qui, quand, quel pseudo). Niveau d'opérateur 3 et console pour l'instant ; ces commandes
   passeront sur une permission d'`erinium_rank_renewed` quand ce mod sera branché (chantier de l'identité).
+
+## Suite demandée par Killian (2026-12-16) : reconnexion automatique par adresse IP
+
+Hors de cette version, à concevoir après elle : un joueur qui se reconnecte depuis la **même adresse IP** dans un délai fixé
+après sa déconnexion serait connecté sans retaper son mot de passe. Points à trancher à ce moment-là : durée du délai ; état tenu
+en mémoire seulement (perdu au redémarrage) ou conservé ; refus du mécanisme derrière un tunnel ou un proxy, où tous les
+joueurs partagent une adresse (n'importe qui pourrait alors prendre n'importe quel pseudo récemment connecté) ; refus si la
+dernière session s'est terminée sur un renvoi pour échecs ; un réglage pour le désactiver. Le risque principal est une adresse
+partagée (famille, école, VPN) : quelqu'un de la même adresse peut prendre le pseudo récemment déconnecté d'un autre pendant le délai.
+
+## Mot de passe oublié
+
+La page l'affiche : « Mot de passe oublié : demandez une réinitialisation au staff ». Le joueur ne peut pas fermer la page ; il
+attend le staff (`/auth reset`) ou se déconnecte du serveur par le menu de son jeu.
 
 ## Langues
 

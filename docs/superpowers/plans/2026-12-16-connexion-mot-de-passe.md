@@ -61,7 +61,7 @@ resources/data/erinium_roleplay/auth/common-passwords.txt
 
 ---
 
-### Tâche 1 : règles des pseudos et des mots de passe
+### Task 1: règles des pseudos et des mots de passe
 
 **Fichiers :** créer `auth/logic/AuthRules.java`, `resources/data/erinium_roleplay/auth/common-passwords.txt` (≈ 300 mots de passe
 courants, écrits pour le projet, un par ligne, minuscules) ; tests `src/test/java/.../auth/AuthRulesTest.java`.
@@ -80,7 +80,7 @@ courants, écrits pour le projet, un par ligne, minuscules) ; tests `src/test/ja
 - [ ] **Étape 3 :** implémenter `AuthRules` ; la liste est lue une fois depuis la ressource (jamais vide, sinon exception claire).
 - [ ] **Étape 4 :** relancer. Attendu : tous verts. - [ ] **Étape 5 :** commit `Ajoute les règles des pseudos et des mots de passe`.
 
-### Tâche 2 : empreinte et fichier de comptes
+### Task 2: empreinte et fichier de comptes
 
 **Fichiers :** créer `auth/data/PasswordHasher.java`, `Account.java`, `AccountStore.java` ; tests `PasswordHasherTest`, `AccountStoreTest`.
 
@@ -103,7 +103,7 @@ temporaire, `FileChannel.force`, renommage atomique ; un seul fil écrivain.
 - [ ] **Étape 2 :** lancer ; attendu : échec de compilation. - [ ] **Étape 3 :** implémenter (hachage hors fil appelant : `hash` est synchrone et coûteux,
   c'est l'appelant qui choisit le fil). - [ ] **Étape 4 :** lancer ; attendu : verts. - [ ] **Étape 5 :** commit `Ajoute l'empreinte et le fichier des comptes`.
 
-### Tâche 3 : essais, verrouillage et saturation
+### Task 3: essais, verrouillage et saturation
 
 **Fichiers :** créer `auth/logic/AttemptPolicy.java` ; test `AttemptPolicyTest`.
 
@@ -121,7 +121,7 @@ int maxPendingPerAddress, int registrationsPerAddressPerDay, int maxAccounts)` a
 - [ ] **Étape 2 :** lancer ; échec. - [ ] **Étape 3 :** implémenter (cartes en mémoire bornées : purge des entrées expirées). - [ ] **Étape 4 :** verts.
   - [ ] **Étape 5 :** commit `Ajoute la politique d'essais et de saturation`.
 
-### Tâche 4 : session et service d'authentification
+### Task 4: session et service d'authentification
 
 **Fichiers :** créer `auth/AuthSession.java`, `auth/AuthService.java`, `auth/AuthResult.java` ; test `AuthServiceTest` (exécuteur et horloge simulés,
 magasin sur dossier temporaire).
@@ -144,7 +144,7 @@ WEAK_PASSWORD, MISMATCH}`.
 - [ ] **Étape 2 :** lancer ; échec. - [ ] **Étape 3 :** implémenter ; la file de calcul est un `ThreadPoolExecutor` (2 fils, file de 8, rejet → `BUSY`).
   - [ ] **Étape 4 :** verts. - [ ] **Étape 5 :** commit `Ajoute le service d'authentification`.
 
-### Tâche 5 : configuration, paquets et filtre de paquets
+### Task 5: configuration, paquets et filtre de paquets
 
 **Fichiers :** créer `auth/AuthConfig.java`, `auth/network/{AuthRequestPacket,AuthStatePacket,AuthPackets,AuthGate}.java`, `auth/AuthFeature.java` (partie
 paquets et configuration) ; modifier `EriniumRoleplay.java` (une ligne : `AuthFeature.register(modBus);`), `core/network/Network.java` (commentaire : « auth 20 à 29 ») ;
@@ -169,7 +169,7 @@ octet du contenu (discriminateur) est compris entre 20 et 29. Tout le reste est 
 - [ ] **Étape 2 :** lancer `runGameTestServer` ; attendu : échec. - [ ] **Étape 3 :** implémenter ; enregistrer les paquets 20/21 (`consumerMainThread`, côté client par `DistExecutor` comme `ProtectionPackets`).
   - [ ] **Étape 4 :** verts ; vérifier que les 158 GameTests précédents le restent (module inactif). - [ ] **Étape 5 :** commit `Ajoute les paquets d'authentification et le filtre en liste blanche`.
 
-### Tâche 6 : gel complet d'une session non connectée
+### Task 6: gel complet d'une session non connectée
 
 **Fichiers :** créer `auth/event/FrozenGuard.java` ; compléter `AuthFeature` (arrivée, départ, rappel d'état toutes les 100 ticks, délai de connexion) ; test GameTests
 `dev/gametest/AuthFreezeGameTests.java`.
@@ -185,7 +185,7 @@ maintenu **sans état persistant** : position replacée si elle change, aucune �
   `releaseUnfreezesEverything` ; `timeoutKicksAfterConfiguredDelay` ; `stateReminderIsResentWhileFrozen`.
 - [ ] **Étape 2 :** lancer ; échec. - [ ] **Étape 3 :** implémenter. - [ ] **Étape 4 :** verts (sauf le test marqué). - [ ] **Étape 5 :** commit `Gèle les sessions non connectées`.
 
-### Tâche 7 : mixins d'arrivée, de connexion et de sauvegarde
+### Task 7: mixins d'arrivée, de connexion et de sauvegarde
 
 **Fichiers :** créer `mixin/auth/PlayerListAuthMixin.java`, `mixin/auth/PlayerDataStorageMixin.java` ; modifier `erinium_roleplay.mixins.json` (deux entrées) ; GameTests
 `AuthLoginGameTests` ; activer le test marqué de la Tâche 6.
@@ -203,7 +203,7 @@ place ; aucun événement ne permet d'annuler une sauvegarde).
 - [ ] **Étape 2 :** lancer ; échec. - [ ] **Étape 3 :** implémenter ; reprendre le style de `RelogMountMixin`. - [ ] **Étape 4 :** verts + `runServer` (serveur dédié, `online-mode=false`) : démarrage « Done », 0 erreur Mixin
   (**preuve de chargement**, voir §7 d'ARCHITECTURE). - [ ] **Étape 5 :** commit `Ajoute les mixins de connexion et de sauvegarde`.
 
-### Tâche 8 : commandes du staff et `/motdepasse`
+### Task 8: commandes du staff et `/motdepasse`
 
 **Fichiers :** créer `auth/command/AuthCommand.java` ; compléter `AuthFeature` (`RegisterCommandsEvent`) ; test `AuthCommandGameTests`.
 
@@ -214,19 +214,19 @@ session en cours du pseudo fermée), `/auth unlock <pseudo>`, exigeant « niveau
   `motdepasseRefusedWhenNotAuthenticated` ; `motdepasseSendsChangeMode` ; `auditLogLinesNeverContainPassword` (capture du journal).
 - [ ] **Étape 2 à 5 :** échec, implémentation, verts, commit `Ajoute les commandes /auth et /motdepasse`.
 
-### Tâche 9 : page, textes et traductions
+### Task 9: page, textes et traductions
 
 **Fichiers :** créer `auth/client/AuthPage.java`, `resources/assets/erinium_roleplay/html/auth/{index.html,auth.css,auth.js}` ; modifier `client/web/WebScreen.java` (méthode `protected boolean closable()`, Échap l'ignore si faux) ;
 modifier `fr_fr.json` et `en_us.json` (clés `auth.*`, et correction de `key.erinium_roleplay.regions` qui est en français dans le fichier anglais) ; tests `LangParityTest`, `AuthPageTextTest`.
 
 **Interfaces — consomme :** Tâche 5 (paquets). **Produit :** `AuthPage.accept(String json)` (ouvre la page si absente, la ferme sur `done`) ; l'état envoyé à la page contient `strings` : toutes les clés `auth.page.*` résolues par la langue du client
-(`I18n.get`), que `auth.js` lit ; la page ne contient aucun texte en dur ; champ mot de passe `type=password`, `autocomplete="new-password"`, bouton afficher/masquer ; aucune journalisation de la demande (`WebBridge` ne journalise pas : à vérifier).
+(`I18n.get`), que `auth.js` lit ; la page ne contient aucun texte en dur et affiche une mention « mot de passe oublié : demandez une réinitialisation au staff » (clé `auth.page.forgot`) ; champ mot de passe `type=password`, `autocomplete="new-password"`, bouton afficher/masquer ; aucune journalisation de la demande (`WebBridge` ne journalise pas : à vérifier).
 
 - [ ] **Étape 1 : tests qui échouent :** `LangParityTest` (mêmes clés dans les deux fichiers ; aucune valeur vide ; aucune valeur identique entre langues pour les clés `auth.*` sauf liste blanche) ; `AuthPageTextTest` (`index.html`/`auth.js` ne contiennent aucune
   lettre accentuée ni mot français courant hors du dossier de langue ; chaque clé `auth.page.*` utilisée par `auth.js` existe dans les deux fichiers) ; test navigateur (comme `RegionPageTextTest`) : sans cefQuery, la page affiche les chaînes reçues.
 - [ ] **Étape 2 :** lancer ; échec. - [ ] **Étape 3 :** implémenter (même charte visuelle que le Cadastre ; maquette dans `docs/maquettes/` à ajouter si Killian la veut). - [ ] **Étape 4 :** verts. - [ ] **Étape 5 :** commit `Ajoute la page de connexion et ses traductions`.
 
-### Tâche 10 : preuves en jeu, documentation, clôture
+### Task 10: preuves en jeu, documentation, clôture
 
 **Fichiers :** `dev/ProbeConfig.java` (`auth`), `dev/AuthFlow.java`, `build.gradle` (`clientAuth`), `tools/Banc-Fenetre.ps1` (valeur `auth`), `tools/Banc-Auth.ps1` (serveur dédié + deux clients de même pseudo), `ARCHITECTURE.md`
 (§5 ids 20–29 ; §7 trois mixins ; nouvelle §13 « Connexion »), `tasks/todo.md`, `tasks/lessons.md`.
