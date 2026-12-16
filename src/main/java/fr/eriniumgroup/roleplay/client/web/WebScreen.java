@@ -39,6 +39,10 @@ public class WebScreen extends Screen {
         return true;
     }
 
+    /** Échap sur une page qu'on ne ferme pas, alors que le navigateur n'existe pas (et que la page n'a donc aucun bouton). */
+    protected void escapeWithoutBrowser() {
+    }
+
     /** Faux tant que les natifs de Chromium ne sont pas installés et démarrés. */
     protected boolean pagesReady() {
         return MCEF.isInitialized();
@@ -174,6 +178,8 @@ public class WebScreen extends Screen {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (closable()) {
                 onClose();
+            } else if (browser == null) {
+                escapeWithoutBrowser();
             }
         } else if (browser != null) {
             browser.sendKeyPress(keyCode, scanCode, modifiers);

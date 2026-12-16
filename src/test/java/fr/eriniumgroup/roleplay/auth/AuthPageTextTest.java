@@ -117,4 +117,16 @@ class AuthPageTextTest {
         assertFalse(html.contains("type=\"text\""), "un champ de texte clair : un mot de passe pourrait s'y afficher");
         assertTrue(html.contains("autocomplete=\"new-password\""), "autocomplete=new-password attendu sur les champs");
     }
+
+    @Test
+    void aFrozenPlayerHasAWayOutOfTheServer() throws IOException {
+        assertTrue(read("index.html").contains("id=\"quit\""), "bouton de sortie absent de la page");
+        String script = read("auth.js");
+        assertTrue(script.contains("request('quit')"), "le bouton de sortie n'envoie rien au jeu");
+        assertTrue(script.contains("$('#quit').hidden = free"), "la sortie ne doit se voir que tant que le joueur est gelé");
+        assertTrue(AuthPageKeys.ALL.contains("auth.page.quit"));
+        String client = new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(
+                "src/main/java/fr/eriniumgroup/roleplay/auth/client/AuthPage.java")), StandardCharsets.UTF_8);
+        assertTrue(client.contains("case \"quit\""), "le relais ne traite pas la sortie");
+    }
 }

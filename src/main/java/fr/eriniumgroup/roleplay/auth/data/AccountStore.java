@@ -186,6 +186,37 @@ public final class AccountStore {
         }
     }
 
+    /**
+     * Remplace un compte seulement s'il est toujours celui que l'appelant a lu. Une réinitialisation du staff, ou un autre
+     * changement, passé entre la lecture et l'écriture l'emporte : un changement périmé ne la défait pas.
+     */
+    public CompletableFuture<Boolean> replaceIfCurrent(Account expected, Account next) {
+        String key = AuthRules.key(next.name());
+        synchronized (lock) {
+            if (blocked || accounts.get(key) != expected) {
+                return CompletableFuture.completedFuture(false);
+            }
+        }
+        try {
+            return CompletableFuture.supplyAsync(() -> {
+                synchronized (lock) {
+                    if (accounts.get(key) != expected) {
+                        return false;
+                    }
+                }
+                if (!write(key, next)) {
+                    return false;
+                }
+                synchronized (lock) {
+                    accounts.put(key, next);
+                }
+                return true;
+            }, writer);
+        } catch (RejectedExecutionException e) {
+            return CompletableFuture.completedFuture(false);
+        }
+    }
+
     private void unreserve(String name) {
         String key = AuthRules.key(name);
         if (reserved.remove(key)) {

@@ -3,6 +3,7 @@ package fr.eriniumgroup.roleplay.dev.gametest;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import fr.eriniumgroup.roleplay.auth.AuthFeature;
+import fr.eriniumgroup.roleplay.auth.AuthSession;
 import fr.eriniumgroup.roleplay.auth.data.Account;
 import fr.eriniumgroup.roleplay.auth.data.AccountStore;
 import fr.eriniumgroup.roleplay.auth.data.PasswordHasher;
@@ -212,6 +213,18 @@ public final class AuthCommandGameTests {
             helper.assertTrue("done".equals(states.get(states.size() - 1).get("phase").getAsString()),
                     "la page ne s'est pas fermée : " + states);
         });
+    }
+
+    /** Trouvé à la relecture : aucune limite de demandes par session (chaque excès coûtait un paquet d'état). */
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 300)
+    public static void aSessionSendingTooManyRequestsIsDisconnected(GameTestHelper helper) {
+        SimulatedPlayer player = joined(helper, "Inonde", 0);
+        for (int i = 0; i <= AuthSession.MAX_REQUESTS + 1; i++) {
+            AuthFeature.requestForTests(player, new AuthRequestPacket(AuthRequestPacket.Action.LOGIN,
+                    "Mauvais-mdp-1".toCharArray(), new char[0]));
+        }
+        helper.succeedWhen(() -> helper.assertFalse(player.received(ClientboundDisconnectPacket.class).isEmpty(),
+                "la session qui inonde le serveur de demandes n'a pas été renvoyée"));
     }
 
     // ------------------------------------------------------------------------------------------------ aides

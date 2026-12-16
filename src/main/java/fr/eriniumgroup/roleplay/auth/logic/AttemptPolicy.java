@@ -147,6 +147,26 @@ public final class AttemptPolicy {
                 < settings.registrationsPerAddressPerDay();
     }
 
+    /**
+     * Prend une inscription du quota de l'adresse, tout de suite et non quand le compte est écrit : des demandes en file
+     * se comptent les unes les autres. Faux si le quota est atteint.
+     */
+    public synchronized boolean takeRegistration(String address, int accountCount) {
+        if (!allowRegistration(address, accountCount)) {
+            return false;
+        }
+        registered(address);
+        return true;
+    }
+
+    /** Rend l'inscription prise par {@link #takeRegistration} quand le compte n'a finalement pas été créé. */
+    public synchronized void refundRegistration(String address) {
+        Deque<Long> taken = registrations.get(addressKey(address));
+        if (taken != null) {
+            taken.pollLast();
+        }
+    }
+
     public synchronized void registered(String address) {
         long now = clock.getAsLong();
         recent(registrations, addressKey(address), now, REGISTRATION_WINDOW).addLast(now);

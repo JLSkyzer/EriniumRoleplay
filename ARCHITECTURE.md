@@ -301,12 +301,21 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
 - **Page** (`html/auth/`, `auth/client/AuthPage`) : page MCEF **non fermable** tant que la session est gelée (`WebScreen#closable`),
   qui revient d'elle-même si un autre écran la remplace. Aucun texte dans la page : le client lui envoie les clés
   `auth.page.*` déjà traduites (`AuthPageKeys`). « Mot de passe oublié » = demander une réinitialisation au staff.
-  La touche Entrée est écoutée par la page (MCEF n'envoie pas de retour chariot).
+  La touche Entrée est écoutée par la page (MCEF n'envoie pas de retour chariot). Le joueur gelé n'est jamais enfermé : un
+  bouton « Quitter le serveur » (action `quit`) fait ce que fait le menu pause ; sans navigateur, Échap quitte.
+- **Saturation** : pool de calcul à file bornée (2 fils, 32 places, refus immédiat `BUSY` au-delà) ; quota d'inscription par
+  adresse pris à la réservation et rendu si le compte n'est pas créé ; inscription d'une session déjà fermée abandonnée avant
+  le calcul ; au plus `AuthSession.MAX_REQUESTS` demandes par session (au-delà : renvoi) ; paquets jetés par `AuthGate` libérés
+  (sinon fuite de tampons). Un changement de mot de passe ne s'applique que si le compte est resté celui qui a été vérifié
+  (`AccountStore#replaceIfCurrent`) : un `/auth reset` du staff n'est jamais défait par un changement en vol.
 - **Langues** : tout texte vu par le joueur est une clé de traduction fr + en ; `LangParityTest` et `AuthPageTextTest`
   échouent si une clé manque, si un texte est resté dans l'autre langue ou si la page contient du texte en dur.
 - **Preuves** : tests unitaires (règles, hachage, politique, service, paquets, textes), GameTests (`AuthGateGameTests`,
   `AuthFreezeGameTests`, `AuthLoginGameTests`, `AuthCommandGameTests`) et `runClientAuth` (vrai client, vraie page).
-- **Limites connues** : pas de repli natif si Chromium n'est pas prêt (le délai expulse) ; `PlayerAdvancements` et
+- **Limites connues** : une session gelée reçoit encore tout le trafic **sortant** (chat, messages privés adressés à son pseudo,
+  retours de commandes diffusés aux opérateurs) pendant au plus 5 minutes : décision de propriétaire en attente ; pas de repli
+  natif si Chromium n'est pas prêt (Échap quitte, le délai expulse) ; configuration de production (serveur dédié hors ligne +
+  deux vrais clients de même pseudo) non essayée de bout en bout ; `PlayerAdvancements` et
   `ServerStatsCounter` d'une session gelée réécrivent encore leurs fichiers (contenu inchangé) ; pas de reconnexion automatique
   par adresse (prévue plus tard).
 

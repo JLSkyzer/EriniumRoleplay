@@ -99,6 +99,11 @@ public final class AuthGate extends ChannelInboundHandlerAdapter {
             ctx.fireChannelRead(msg);
             return;
         }
+        // Un paquet jeté ne passe jamais par le gestionnaire qui libère son tampon : on le libère ici, sinon chaque
+        // charge personnalisée d'une session non connectée (même celle d'un client honnête) fuirait.
+        if (msg instanceof ServerboundCustomPayloadPacket custom) {
+            custom.getData().release();
+        }
         if (dropped.incrementAndGet() == 1) {
             Reference.LOGGER.debug("Session non connectée de {} : paquets filtrés (premier : {})", session.name(),
                     msg.getClass().getSimpleName());

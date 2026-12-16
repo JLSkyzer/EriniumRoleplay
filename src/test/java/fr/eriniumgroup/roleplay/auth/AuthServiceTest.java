@@ -19,12 +19,15 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AuthServiceTest {
@@ -466,5 +469,78 @@ class AuthServiceTest {
             }
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------- relecture finale : saturation et courses
+
+    @Test
+    void registrationQuotaIsTakenBeforeTheComputeRuns() {
+        int allowed = Settings.defaults().registrationsPerAddressPerDay();
+        for (int i = 0; i < allowed; i++) {
+            service.register(session("Joueur" + i), pw(STRONG + i), pw(STRONG + i), r -> { });
+        }
+        // Aucun calcul n'a encore tourné : la demande suivante de la même adresse est déjà refusée.
+        AuthResult[] last = capture();
+        service.register(session("Autre"), pw(OTHER), pw(OTHER), r -> last[0] = r);
+        drain();
+        assertEquals(AuthResult.REGISTRATION_LIMIT, last[0]);
+        assertEquals(allowed, store.count());
+    }
+
+    @Test
+    void registerOfASessionClosedBeforeTheComputeIsAbandonedAndGivesItsQuotaBack() {
+        int allowed = Settings.defaults().registrationsPerAddressPerDay();
+        for (int i = 0; i < allowed; i++) {
+            AuthSession gone = session("Parti" + i);
+            service.register(gone, pw(STRONG + i), pw(STRONG + i), r -> { });
+            gone.markClosed();
+        }
+        drain();
+        assertEquals(0, store.count(), "un compte a été créé pour une session déjà fermée");
+        assertTrue(store.find("parti0").isEmpty());
+        assertEquals(AuthResult.OK, register(session("Parti0"), STRONG, STRONG), "pseudo et quota rendus");
+    }
+
+    @Test
+    void aChangeInFlightLosesAgainstAStaffReset() throws Exception {
+        existing("Alice", STRONG, false);
+        AuthSession alice = session("Alice");
+        alice.authenticate();
+        AuthResult[] change = capture();
+        AuthResult[] reset = capture();
+        service.change(alice, pw(STRONG), pw(OTHER), r -> change[0] = r);
+        service.resetByStaff("Alice", pw("Provisoire-42x"), r -> reset[0] = r);
+        // La réinitialisation du staff passe avant l'écriture du changement qui était déjà en route.
+        pool.queue.pollLast().run();
+        drain();
+        assertEquals(AuthResult.OK, reset[0]);
+        assertEquals(AuthResult.BAD_CREDENTIALS, change[0], "le changement périmé ne doit pas l'emporter");
+        Account stored = store.find("alice").orElseThrow();
+        assertTrue(stored.mustChange());
+        assertTrue(PasswordHasher.verify(pw("Provisoire-42x"), stored.hash()));
+    }
+
+    @Test
+    void boundedPoolRefusesBeyondItsQueue() throws Exception {
+        java.util.concurrent.ExecutorService bounded = AuthService.boundedPool(1, 2, Thread::new);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        try {
+            bounded.execute(() -> {
+                started.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            bounded.execute(() -> { });
+            bounded.execute(() -> { });
+            assertThrows(RejectedExecutionException.class, () -> bounded.execute(() -> { }));
+        } finally {
+            release.countDown();
+            bounded.shutdownNow();
+        }
     }
 }

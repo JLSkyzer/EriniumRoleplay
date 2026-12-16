@@ -59,6 +59,8 @@
     $('#hint').textContent = text('auth.page.hint.rules', { min: s.min });
     $('#forgot').hidden = phase !== 'login';
     $('#forgot').textContent = text('auth.page.forgot');
+    $('#quit').hidden = free;
+    $('#quit').textContent = text('auth.page.quit');
     $('#close').hidden = !free;
     $('#close').textContent = text('auth.page.close');
     $('#submit').hidden = fields.length === 0;
@@ -128,6 +130,7 @@
 
   $('#reveal').addEventListener('click', function () { setReveal(!revealed); });
   $('#close').addEventListener('click', function () { request('close'); });
+  $('#quit').addEventListener('click', function () { request('quit'); });
 
   window.erinium = { recevoir: receive };
 

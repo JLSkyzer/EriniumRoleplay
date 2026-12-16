@@ -17,7 +17,7 @@ public final class AuthPageKeys {
             "auth.page.field.password", "auth.page.field.confirm", "auth.page.field.current", "auth.page.field.new",
             "auth.page.show", "auth.page.hide", "auth.page.hint.rules",
             "auth.page.submit.register", "auth.page.submit.login", "auth.page.submit.change",
-            "auth.page.close", "auth.page.forgot", "auth.page.timer", "auth.page.working", "auth.page.offline",
+            "auth.page.close", "auth.page.quit", "auth.page.forgot", "auth.page.timer", "auth.page.working", "auth.page.offline",
             "auth.page.changed",
             "auth.page.result.MUST_CHANGE", "auth.page.result.NEED_REGISTER", "auth.page.result.BAD_CREDENTIALS",
             "auth.page.result.LOCKED", "auth.page.result.BUSY", "auth.page.result.BLOCKED",

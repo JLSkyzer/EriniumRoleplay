@@ -195,4 +195,22 @@ public final class AuthGateGameTests {
         helper.assertTrue(gate.dropped() == 2, "compteur : " + gate.dropped());
         helper.succeed();
     }
+
+    /** Trouvé à la relecture : un paquet jeté par le filtre n'était pas libéré (fuite de tampon avant connexion). */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void droppedCustomPayloadsAreReleasedAndAuthOnesAreNot(GameTestHelper helper) {
+        Rig rig = rig();
+        FriendlyByteBuf foreign = new FriendlyByteBuf(Unpooled.buffer());
+        foreign.writeByte(1);
+        helper.assertTrue(!rig.passes(new ServerboundCustomPayloadPacket(new ResourceLocation("minecraft", "brand"), foreign)),
+                "une charge étrangère a traversé le filtre");
+        helper.assertTrue(foreign.refCnt() == 0, "le tampon d'un paquet jeté n'a pas été libéré (refCnt " + foreign.refCnt() + ")");
+
+        FriendlyByteBuf ours = new FriendlyByteBuf(Unpooled.buffer());
+        ours.writeByte(20);
+        helper.assertTrue(rig.passes(new ServerboundCustomPayloadPacket(Reference.id("main"), ours)),
+                "une demande d'authentification doit traverser");
+        helper.assertTrue(ours.refCnt() == 1, "le filtre ne doit pas libérer un paquet qu'il laisse passer");
+        helper.succeed();
+    }
 }

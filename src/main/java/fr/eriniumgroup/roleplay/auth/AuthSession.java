@@ -26,6 +26,7 @@ public final class AuthSession {
     private volatile boolean mustChange;
     private volatile boolean closed;
     private final AtomicBoolean inFlight = new AtomicBoolean();
+    private final java.util.concurrent.atomic.AtomicInteger requests = new java.util.concurrent.atomic.AtomicInteger();
 
     public AuthSession(UUID sessionId, String name, String address) {
         this.sessionId = sessionId;
@@ -38,6 +39,14 @@ public final class AuthSession {
         // Une connexion fictive (joueur simulé d'un mod, FakePlayer) n'a pas de canal : pas de session.
         io.netty.channel.Channel channel = connection.channel();
         return channel == null ? Optional.empty() : Optional.ofNullable(channel.attr(KEY).get());
+    }
+
+    /** Nombre de demandes d'authentification qu'une session peut émettre avant d'être renvoyée. */
+    public static final int MAX_REQUESTS = 40;
+
+    /** Compte une demande ; faux quand la session en a émis trop. */
+    public boolean allowRequest() {
+        return requests.incrementAndGet() <= MAX_REQUESTS;
     }
 
     public UUID sessionId() {

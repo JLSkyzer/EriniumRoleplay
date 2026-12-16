@@ -82,6 +82,9 @@ public final class AuthFeature {
         final AccountStore store;
         final AttemptPolicy policy;
         final AuthService service;
+        /** Demandes de calcul qui peuvent attendre derrière les deux fils ; au-delà : « réessayez ». */
+        static final int HASH_QUEUE = 32;
+
         final ExecutorService writer;
         final ExecutorService hasher;
         final ScheduledExecutorService scheduler;
@@ -95,7 +98,7 @@ public final class AuthFeature {
             Path file = server.getServerDirectory().toPath().resolve("erinium_roleplay").resolve("auth")
                     .resolve("accounts.json");
             this.writer = Executors.newSingleThreadExecutor(daemon("erinium-auth-ecriture"));
-            this.hasher = Executors.newFixedThreadPool(2, daemon("erinium-auth-calcul"));
+            this.hasher = AuthService.boundedPool(2, HASH_QUEUE, daemon("erinium-auth-calcul"));
             this.scheduler = Executors.newSingleThreadScheduledExecutor(daemon("erinium-auth-delai"));
             this.store = given != null ? given : AccountStore.load(file, writer);
             this.policy = new AttemptPolicy(System::currentTimeMillis, AuthConfig.settings());
@@ -261,6 +264,11 @@ public final class AuthFeature {
             return;
         }
         AuthSession session = found.get();
+        if (!session.allowRequest()) {
+            packet.wipe();
+            kick(player.connection.connection, player, Component.translatable("auth.kick.flood"));
+            return;
+        }
         Runtime rt = runtime(player.server);
         Consumer<AuthResult> done = result -> {
             Freeze freeze = FREEZES.get(session.sessionId());

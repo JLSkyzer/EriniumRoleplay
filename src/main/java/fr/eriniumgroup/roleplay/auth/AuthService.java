@@ -42,6 +42,14 @@ public final class AuthService {
 
     private static final long WRITE_TIMEOUT_SECONDS = 15;
 
+    /** Le pool de calcul : {@code threads} fils et une file de {@code queue} places ; au-delà, l'exécution est refusée. */
+    public static java.util.concurrent.ExecutorService boundedPool(int threads, int queue,
+                                                                    java.util.concurrent.ThreadFactory factory) {
+        return new java.util.concurrent.ThreadPoolExecutor(threads, threads, 0L, TimeUnit.MILLISECONDS,
+                new java.util.concurrent.ArrayBlockingQueue<>(queue), factory,
+                new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
+    }
+
     private final AccountStore store;
     private final AttemptPolicy policy;
     private final java.util.concurrent.Executor hashPool;
@@ -89,22 +97,33 @@ public final class AuthService {
             refuse(session, AuthResult.WEAK_PASSWORD, done, password, confirm);
             return;
         }
-        if (!policy.allowRegistration(session.address(), store.count())) {
+        String address = session.address();
+        if (!policy.takeRegistration(address, store.count())) {
             refuse(session, AuthResult.REGISTRATION_LIMIT, done, password, confirm);
             return;
         }
         if (!store.reserve(name)) {
+            policy.refundRegistration(address);
             refuse(session, AuthResult.NAME_RESERVED, done, password, confirm);
             return;
         }
+        Runnable giveBack = () -> {
+            store.release(name);
+            policy.refundRegistration(address);
+        };
         compute(session, done, () -> {
+            if (session.closed()) {
+                // Partie pendant l'attente dans la file : on ne calcule pas, on ne crée pas de compte, on rend tout.
+                giveBack.run();
+                return AuthResult.BUSY;
+            }
             Account account = new Account(name, PasswordHasher.hash(password), now.getAsLong(), false);
             if (!writeNew(account)) {
+                policy.refundRegistration(address);
                 return AuthResult.BLOCKED;
             }
-            policy.registered(session.address());
             return AuthResult.OK;
-        }, () -> store.release(name), password, confirm);
+        }, giveBack, password, confirm);
     }
 
     // ------------------------------------------------------------------------------------------------ connexion
@@ -188,7 +207,13 @@ public final class AuthService {
             }
             policy.success(key, session.address());
             Account changed = new Account(account.name(), PasswordHasher.hash(newPassword), account.createdAt(), false);
-            return writeReplace(changed) ? AuthResult.OK : AuthResult.BLOCKED;
+            if (waitFor(store.replaceIfCurrent(account, changed))) {
+                return AuthResult.OK;
+            }
+            // Le compte n'est plus celui dont le mot de passe vient d'être vérifié (réinitialisation du staff, autre
+            // changement) : cette vérification est périmée, on ne l'applique pas.
+            return store.find(key).map(current -> current != account).orElse(false) ? AuthResult.BAD_CREDENTIALS
+                    : AuthResult.BLOCKED;
         }, null, oldPassword, newPassword));
     }
 
