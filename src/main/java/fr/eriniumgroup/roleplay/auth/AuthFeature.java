@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay.auth;
 
 import com.google.gson.JsonObject;
+import fr.eriniumgroup.roleplay.auth.command.AuthCommand;
 import fr.eriniumgroup.roleplay.auth.data.AccountStore;
 import fr.eriniumgroup.roleplay.auth.event.FrozenGuard;
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy;
@@ -21,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -129,6 +131,7 @@ public final class AuthFeature {
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerStarting);
+        MinecraftForge.EVENT_BUS.addListener(AuthFeature::onRegisterCommands);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerStopped);
     }
 
@@ -196,6 +199,36 @@ public final class AuthFeature {
         return Optional.empty();
     }
 
+    /** Un joueur connecté (session présente et libérée) peut demander à changer son mot de passe. */
+    public static boolean canChangePassword(ServerPlayer player) {
+        return sessionOf(player).map(AuthSession::authenticated).orElse(false);
+    }
+
+    /** {@code /motdepasse} : la page de changement s'ouvre ; la demande elle-même passe par le paquet d'authentification. */
+    public static void openChange(ServerPlayer player) {
+        sessionOf(player).filter(AuthSession::authenticated)
+                .ifPresent(session -> sendState(player, session, null, 0, "change"));
+    }
+
+    /** Le service de comptes du serveur (commandes du staff). */
+    public static AuthService service(MinecraftServer server) {
+        return runtime(server).service;
+    }
+
+    /** Une action du staff au journal : auteur, action, pseudo. Jamais le mot de passe, qui n'existe pas encore ici. */
+    public static void audit(net.minecraft.commands.CommandSourceStack source, String action, String name) {
+        Reference.LOGGER.info("[auth] {} lance /auth {} {}", source.getTextName(), action, name);
+    }
+
+    public static void auditResult(net.minecraft.commands.CommandSourceStack source, String action, String name, AuthResult result) {
+        Reference.LOGGER.info("[auth] /auth {} {} par {} : {}", action, name, source.getTextName(), result);
+    }
+
+    /** Essais seulement : la politique d'essais en place. */
+    public static AttemptPolicy policyForTests(MinecraftServer server) {
+        return runtime(server).policy;
+    }
+
     /** Lève le gel de cette session (connexion réussie, ou décision du staff) et en informe la page. */
     public static void release(ServerPlayer player) {
         sessionOf(player).ifPresent(session -> {
@@ -260,11 +293,16 @@ public final class AuthFeature {
 
     /** L'état de la page : phase (register, login, change, blocked, done), délai restant, résultat de la dernière demande. */
     private static void sendState(ServerPlayer player, AuthSession session, @Nullable AuthResult result, long waitMillis) {
+        sendState(player, session, result, waitMillis, null);
+    }
+
+    private static void sendState(ServerPlayer player, AuthSession session, @Nullable AuthResult result, long waitMillis,
+                                  @Nullable String forcedPhase) {
         Runtime rt = runtime(player.server);
         Freeze freeze = FREEZES.get(session.sessionId());
         JsonObject json = new JsonObject();
         json.addProperty("v", STATE_VERSION);
-        json.addProperty("phase", phase(rt, session));
+        json.addProperty("phase", forcedPhase != null ? forcedPhase : phase(rt, session));
         json.addProperty("name", session.name());
         int remaining = freeze == null ? 0
                 : Math.max(0, (AuthConfig.timeoutTicks() - (player.server.getTickCount() - freeze.beganTick)) / 20);
@@ -317,6 +355,10 @@ public final class AuthFeature {
         if (active) {
             runtime(server);
         }
+    }
+
+    private static void onRegisterCommands(RegisterCommandsEvent event) {
+        AuthCommand.register(event.getDispatcher());
     }
 
     private static void onServerStopped(ServerStoppedEvent event) {
