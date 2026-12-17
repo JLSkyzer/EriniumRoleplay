@@ -15,7 +15,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -25,10 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** La page nomme tous les flags qui agissent, et eux seuls. */
+/** La page range tous les flags qui agissent, et eux seuls. Leurs noms sont dans les fichiers de langue. */
 class FlagCatalogueTest {
 
-    private static List<JsonObject> catalogue() throws IOException {
+    private static List<String> catalogue() throws IOException {
         try (InputStream in = FlagCatalogueTest.class
                 .getResourceAsStream("/assets/erinium_roleplay/html/regions/catalogue.js")) {
             assertNotNull(in, "catalogue.js absent");
@@ -37,10 +36,10 @@ class FlagCatalogueTest {
             assertTrue(text.startsWith(prefix) && text.endsWith(";"), "forme : window.CATALOGUE = <JSON>;");
             JsonObject root = JsonParser.parseString(text.substring(prefix.length(), text.length() - 1))
                     .getAsJsonObject();
-            List<JsonObject> flags = new ArrayList<>();
+            List<String> flags = new ArrayList<>();
             for (JsonElement theme : root.getAsJsonArray("themes")) {
-                assertFalse(theme.getAsJsonObject().get("nom").getAsString().isBlank());
-                theme.getAsJsonObject().getAsJsonArray("flags").forEach(f -> flags.add(f.getAsJsonObject()));
+                assertFalse(theme.getAsJsonObject().get("id").getAsString().isBlank());
+                theme.getAsJsonObject().getAsJsonArray("flags").forEach(f -> flags.add(f.getAsString()));
             }
             return flags;
         }
@@ -60,15 +59,10 @@ class FlagCatalogueTest {
     }
 
     @Test
-    void namesEveryEnforcedFlagOnceAndNothingElse() throws Exception {
+    void listsEveryEnforcedFlagOnceAndNothingElse() throws Exception {
         Set<String> ids = new TreeSet<>();
-        Set<String> names = new HashSet<>();
-        for (JsonObject flag : catalogue()) {
-            String id = flag.get("id").getAsString();
-            String name = flag.get("nom").getAsString();
+        for (String id : catalogue()) {
             assertTrue(ids.add(id), "identifiant en double : " + id);
-            assertFalse(name.isBlank(), id);
-            assertTrue(names.add(name), "nom en double : " + name);
         }
         assertEquals(enforced(), ids);
     }

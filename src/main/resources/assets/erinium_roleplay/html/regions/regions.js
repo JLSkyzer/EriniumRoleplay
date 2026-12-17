@@ -5,13 +5,12 @@
 (function () {
   'use strict';
 
-  var ENVOI_REFUSE = 'Le jeu ne répond pas.';
-  var GROUPES = { all: 'Pour tout le monde', nonmembers: 'Pour les non-membres', members: 'Pour les membres',
-    owners: 'Pour les propriétaires', nonowners: 'Pour les non-propriétaires' };
+  var GROUPES = ['all', 'nonmembers', 'members', 'owners', 'nonowners'];
   var MESSAGES = { greeting: true, farewell: true };
   var PORTEE_F7 = 128;
-  var CHOIX_ACCES = [['members', 'Les membres'], ['everyone', 'Tout le monde']];
-  var MOTS = { allow: 'autorisé', deny: 'refusé' };
+  var CHOIX_ACCES = ['members', 'everyone'];
+  /* Les textes dans la langue du joueur, reçus du jeu avant tout état : la page n'en contient aucun. */
+  var T = {};
 
   var $ = function (s) { return document.querySelector(s); };
   var carte = $('#carte');
@@ -28,12 +27,32 @@
     });
   }
 
+  /* Un texte reçu, ses {trous} remplis ; une clé inconnue s'affiche telle quelle (défaut visible). */
+  function t(cle, trous) {
+    var brut = T[cle] === undefined ? cle : T[cle];
+    return brut.replace(/\{(\w+)\}/g, function (m, nom) { return trous && trous[nom] !== undefined ? trous[nom] : m; });
+  }
+  /* Le même, prêt à entrer dans le document. */
+  function h(cle, trous) { return esc(t(cle, trous)); }
+  /* Un nom traduit quand il existe, sinon le repli (règle, monde ou choix qu'un autre mod aurait ajouté). */
+  function nomme(cle, repli) { return T[cle] === undefined ? repli : T[cle]; }
+  function nomRegle(id) { return nomme('cadastre.page.flag.' + id, id); }
+
+  function traduireFixes() {
+    [['data-t', null], ['data-t-aria', 'aria-label'], ['data-t-placeholder', 'placeholder']].forEach(function (paire) {
+      document.querySelectorAll('[' + paire[0] + ']').forEach(function (e) {
+        var texte = t(e.getAttribute(paire[0]));
+        if (paire[1]) { e.setAttribute(paire[1], texte); } else { e.textContent = texte; }
+      });
+    });
+  }
+
   function demander(a, champs) {
     var demande = { a: a };
     if (etat && a !== 'open') { demande.monde = etat.monde; }
     Object.keys(champs || {}).forEach(function (k) { demande[k] = champs[k]; });
-    if (typeof window.cefQuery !== 'function') { dire(ENVOI_REFUSE, false); return; }
-    window.cefQuery({ request: JSON.stringify(demande), onFailure: function () { dire(ENVOI_REFUSE, false); } });
+    if (typeof window.cefQuery !== 'function') { dire(t('cadastre.page.no_reply'), false); return; }
+    window.cefQuery({ request: JSON.stringify(demande), onFailure: function () { dire(t('cadastre.page.no_reply'), false); } });
   }
   function agir(a, champs, region) {
     var complet = { region: region || choisie };
@@ -53,7 +72,11 @@
 
   window.erinium = {
     recevoir: function (message) {
-      if (message.t === 'message') {
+      if (message.t === 'textes') {
+        T = message.textes;
+        traduireFixes();
+        rendre();
+      } else if (message.t === 'message') {
         if (!message.ok) { suppression = null; }
         dire(message.texte, message.ok);
       } else if (message.t === 'etat') {
@@ -75,7 +98,7 @@
     var perdue = etat && choisie && choisie !== suppression && etat.monde === nouveau.monde;
     etat = nouveau;
     if (perdue && !trouver(choisie)) {
-      dire(staff() ? 'Cette région n’existe plus' : 'Cette région ne vous est plus accessible', false);
+      dire(t(staff() ? 'cadastre.page.gone' : 'cadastre.page.no_longer_yours'), false);
     }
     var annoncee = nouveau.choisie ? nouveau.choisie.id : null;
     if (annoncee && annoncee !== avant && trouver(annoncee)) {
@@ -109,9 +132,7 @@
   }
 
   function nomMonde(id) {
-    var nom = id.replace(/^minecraft:/, '');
-    return nom === 'overworld' ? 'Monde principal' : nom === 'the_nether' ? 'Nether'
-      : nom === 'the_end' ? 'End' : id;
+    return nomme('cadastre.page.world.' + id.replace(/^minecraft:/, ''), id);
   }
 
   function enSaisie() {
@@ -131,8 +152,8 @@
       return '<option value="' + esc(m) + '"' + (m === etat.monde ? ' selected' : '') + '>' + esc(nomMonde(m)) + '</option>';
     }).join('');
     $('#note').textContent = etat.manquantes
-      ? etat.manquantes + ' région(s) non affichée(s) : la liste est trop longue'
-      : etat.regions.length + ' région(s)';
+      ? t('cadastre.page.hidden_regions', { n: etat.manquantes })
+      : t('cadastre.page.region_count', { n: etat.regions.length });
     $('#nouvelle').hidden = !staff();
     rendreListe();
     rendrePlan();
@@ -161,10 +182,10 @@
     ul.innerHTML = liste.length ? liste.map(function (r) {
       return '<li><button type="button" data-region="' + esc(r.id) + '" aria-current="' + (r.id === choisie) + '">'
         + '<span class="nom">' + esc(r.id) + '</span>'
-        + (r.ici && r.forme !== 'global' ? '<span class="ici">ici</span>' : '')
+        + (r.ici && r.forme !== 'global' ? '<span class="ici">' + h('cadastre.page.here') + '</span>' : '')
         + '<span class="prio">' + Number(r.priorite) + '</span></button></li>';
-    }).join('') : '<li class="vide">' + (etat.regions.length ? 'Aucune région ne correspond.'
-      : staff() ? 'Aucune région dans ce monde.' : 'Vous n’êtes propriétaire d’aucune région.') + '</li>';
+    }).join('') : '<li class="vide">' + h(etat.regions.length ? 'cadastre.page.none_match'
+      : staff() ? 'cadastre.page.none_here' : 'cadastre.page.none_owned') + '</li>';
     ul.scrollTop = haut;
   }
 
@@ -220,11 +241,11 @@
     });
     s += '<g transform="translate(' + Number(etat.moi[0]) + ' ' + Number(etat.moi[1]) + ') scale(' + bloc + ')">'
       + '<circle r="7" fill="#fff" stroke="#13252e" stroke-width="3"/>'
-      + '<text class="etiquette" y="20" text-anchor="middle" font-size="12">vous</text></g>';
+      + '<text class="etiquette" y="20" text-anchor="middle" font-size="12">' + h('cadastre.page.you') + '</text></g>';
     carte.innerHTML = s;
     var pas = [5, 10, 25, 50, 100, 200, 500, 1000, 2000, 5000].filter(function (v) { return v / bloc >= 50; })[0] || 10000;
     $('#barre').style.width = pas / bloc + 'px';
-    $('#longueur').textContent = pas + ' blocs';
+    $('#longueur').textContent = t('cadastre.page.blocks', { n: pas });
   }
   function zoomer(facteur, px, pz) {
     if (!etat) { return; }
@@ -284,183 +305,191 @@
   }
 
   function ongletGeneral(r) {
-    var champs = '<div class="champ"><span>Priorité</span>' + (staff() && r.forme !== 'global'
-      ? '<input type="number" step="1" id="priorite" value="' + Number(r.priorite) + '" aria-label="Priorité">'
+    var champs = '<div class="champ"><span>' + h('cadastre.page.priority') + '</span>' + (staff() && r.forme !== 'global'
+      ? '<input type="number" step="1" id="priorite" value="' + Number(r.priorite) + '" aria-label="' + h('cadastre.page.priority') + '">'
       : '<span class="valeur">' + Number(r.priorite) + '</span>') + '</div>';
-    champs += '<div class="champ"><span>Région parente</span>';
+    champs += '<div class="champ"><span>' + h('cadastre.page.parent') + '</span>';
     if (staff() && r.forme !== 'global') {
       var parents = [''].concat(etat.regions.filter(function (p) {
         return p.id !== r.id && p.forme !== 'global' && !descend(p.id, r.id);
       }).map(function (p) { return p.id; }));
       if (r.parent && parents.indexOf(r.parent) < 0) { parents.push(r.parent); }
-      champs += '<select id="parent" aria-label="Région parente">' + parents.map(function (p) {
-        return '<option value="' + esc(p) + '"' + (p === (r.parent || '') ? ' selected' : '') + '>' + esc(p || 'aucune') + '</option>';
+      champs += '<select id="parent" aria-label="' + h('cadastre.page.parent') + '">' + parents.map(function (p) {
+        return '<option value="' + esc(p) + '"' + (p === (r.parent || '') ? ' selected' : '') + '>' + esc(p || t('cadastre.page.no_parent')) + '</option>';
       }).join('') + '</select></div>';
     } else {
-      champs += '<span>' + esc(r.parent || 'aucune') + '</span></div>';
+      champs += '<span>' + esc(r.parent || t('cadastre.page.no_parent')) + '</span></div>';
     }
     if (r.forme === 'global') {
-      return champs + '<p class="vide" style="margin-top:.8rem">Cette région couvre tout le monde.</p>';
+      return champs + '<p class="vide" style="margin-top:.8rem">' + h('cadastre.page.covers_world') + '</p>';
     }
     var xs = r.points.map(function (p) { return p[0]; }), zs = r.points.map(function (p) { return p[1]; });
     var bord = r.forme === 'polygon' ? 1 : 0;
-    champs += '<div class="champ"><span>Forme</span><span>'
-      + (r.forme === 'polygon' ? 'polygone à ' + r.points.length + ' points' : 'pavé') + '</span></div>'
-      + '<div class="champ"><span>Emprise au sol</span><span class="valeur">'
-      + (Math.max.apply(null, xs) - Math.min.apply(null, xs) + bord) + ' × '
-      + (Math.max.apply(null, zs) - Math.min.apply(null, zs) + bord) + ' blocs</span></div>'
-      + '<div class="champ"><span>Hauteur</span><span class="valeur">de y ' + Number(r.y[0]) + ' à y ' + Number(r.y[1]) + '</span></div>';
+    champs += '<div class="champ"><span>' + h('cadastre.page.shape') + '</span><span>'
+      + (r.forme === 'polygon' ? h('cadastre.page.shape.polygon', { n: r.points.length }) : h('cadastre.page.shape.cuboid')) + '</span></div>'
+      + '<div class="champ"><span>' + h('cadastre.page.footprint') + '</span><span class="valeur">'
+      + h('cadastre.page.footprint_value', { w: Math.max.apply(null, xs) - Math.min.apply(null, xs) + bord,
+        h: Math.max.apply(null, zs) - Math.min.apply(null, zs) + bord }) + '</span></div>'
+      + '<div class="champ"><span>' + h('cadastre.page.height') + '</span><span class="valeur">'
+      + h('cadastre.page.height_value', { min: Number(r.y[0]), max: Number(r.y[1]) }) + '</span></div>';
     if (staff()) {
       champs += '<p style="margin-top:.8rem"><button type="button" class="secondaire" data-action="redefinir">'
-        + 'Remplacer la forme par ma sélection WorldEdit</button></p>';
+        + h('cadastre.page.redefine') + '</button></p>';
     }
     return champs;
   }
 
-  function groupePersonnes(r, role, titre, liste, peut, vide) {
-    var html = '<h3>' + titre + '</h3>';
+  function groupePersonnes(r, role, liste, peut, vide) {
+    var html = '<h3>' + h('cadastre.page.' + role) + '</h3>';
     html += liste.length ? liste.map(function (p) {
       return '<div class="personne"><span class="tete">' + esc(Array.from(p.nom)[0] || '?') + '</span><span class="pseudo">'
-        + esc(p.nom) + '</span>' + (peut ? '<button type="button" data-retirer="' + role + '" data-id="' + esc(p.id) + '">Retirer</button>' : '')
+        + esc(p.nom) + '</span>' + (peut ? '<button type="button" data-retirer="' + role + '" data-id="' + esc(p.id) + '">' + h('cadastre.page.remove') + '</button>' : '')
         + '</div>';
-    }).join('') : '<p class="vide">' + vide + '</p>';
+    }).join('') : '<p class="vide">' + h(vide) + '</p>';
     if (peut) {
       html += '<form class="ajout" data-ajout="' + role + '"><input id="ajout-' + role + '" maxlength="16" autocomplete="off" spellcheck="false"'
-        + ' placeholder="Pseudo du joueur" aria-label="Pseudo du joueur à ajouter aux ' + titre.toLowerCase() + '">'
-        + '<button class="secondaire">Ajouter</button></form>';
+        + ' placeholder="' + h('cadastre.page.player_name') + '" aria-label="' + h('cadastre.page.add_aria.' + role) + '">'
+        + '<button class="secondaire">' + h('cadastre.page.add') + '</button></form>';
     }
     return html;
   }
   function ongletPersonnes(r) {
-    var html = groupePersonnes(r, 'owners', 'Propriétaires', r.proprios, staff(), 'Aucun propriétaire.')
-      + groupePersonnes(r, 'members', 'Membres', r.membres, true, 'Aucun membre.');
+    var html = groupePersonnes(r, 'owners', r.proprios, staff(), 'cadastre.page.no_owner')
+      + groupePersonnes(r, 'members', r.membres, true, 'cadastre.page.no_member');
     if (r.groupes.length) {
-      html += '<h3>Groupes</h3><p class="vide">' + r.groupes.map(esc).join(', ') + '</p>';
+      html += '<h3>' + h('cadastre.page.groups') + '</h3><p class="vide">' + r.groupes.map(esc).join(', ') + '</p>';
     }
     return html;
   }
 
   function mot(v) {
-    return MOTS[v] || '« ' + String(v) + ' »';
+    return nomme('cadastre.page.word.' + v, t('cadastre.page.quoted', { value: String(v) }));
   }
 
   function segments(attribut, flag, choix, courant, desactive) {
     return '<span class="segments">' + choix.map(function (c) {
       return '<button type="button" ' + attribut + '="' + esc(flag) + '" data-v="' + esc(c[0]) + '" aria-pressed="'
-        + (courant === c[0]) + '"' + (desactive ? ' disabled' : '') + '>' + c[1] + '</button>';
+        + (courant === c[0]) + '"' + (desactive ? ' disabled' : '') + '>' + h(c[1]) + '</button>';
     }).join('') + '</span>';
   }
 
   function commandeFlag(id, nom, meta, regle) {
     var v = regle && regle.v !== undefined ? regle.v : '';
     if (meta.type === 'state') {
-      return { droite: segments('data-etat', id, [['', 'Non réglé'], ['allow', 'Autorisé'], ['deny', 'Refusé']], v), dessous: '' };
+      return { droite: segments('data-etat', id, [['', 'cadastre.page.unset'], ['allow', 'cadastre.page.allow'],
+        ['deny', 'cadastre.page.deny']], v), dessous: '' };
     }
     if (meta.type === 'boolean') {
-      return { droite: segments('data-etat', id, [['', 'Non réglé'], ['true', 'Oui'], ['false', 'Non']], v), dessous: '' };
+      return { droite: segments('data-etat', id, [['', 'cadastre.page.unset'], ['true', 'cadastre.page.yes'],
+        ['false', 'cadastre.page.no']], v), dessous: '' };
     }
     if (meta.type === 'choice') {
       var choix = [''].concat(meta.choix || []);
       if (v && choix.indexOf(v) < 0) { choix.push(v); }
       return { droite: '', dessous: '<select id="flag-' + esc(id) + '" data-valeur="' + esc(id) + '" aria-label="' + esc(nom) + '">'
         + choix.map(function (c) {
-          return '<option value="' + esc(c) + '"' + (c === v ? ' selected' : '') + '>' + esc(c || 'Non réglé') + '</option>';
+          return '<option value="' + esc(c) + '"' + (c === v ? ' selected' : '') + '>'
+            + esc(c ? nomme('cadastre.page.choice.' + c, c) : t('cadastre.page.unset')) + '</option>';
         }).join('') + '</select>' };
     }
     if (meta.type === 'location') {
-      return { droite: '<span><button type="button" class="secondaire" data-ici="' + esc(id) + '">Ici</button>'
-        + (v ? ' <button type="button" class="lien" data-oter="' + esc(id) + '">Retirer</button>' : '') + '</span>',
+      return { droite: '<span><button type="button" class="secondaire" data-ici="' + esc(id) + '">' + h('cadastre.page.set_here') + '</button>'
+        + (v ? ' <button type="button" class="lien" data-oter="' + esc(id) + '">' + h('cadastre.page.remove') + '</button>' : '') + '</span>',
         dessous: v ? '<p class="detail">' + esc(v) + '</p>' : '' };
     }
-    var indication = meta.type === 'set' ? 'Valeurs séparées par des virgules'
-      : meta.type === 'number' ? 'Un nombre' : 'Aucun texte';
+    var indication = h(meta.type === 'set' ? 'cadastre.page.hint.set'
+      : meta.type === 'number' ? 'cadastre.page.hint.number' : 'cadastre.page.hint.text');
     return { droite: '', dessous: '<input type="text" id="flag-' + esc(id) + '" data-valeur="' + esc(id) + '" maxlength="256" value="'
       + esc(v) + '" placeholder="' + indication + '" aria-label="' + esc(nom) + '" autocomplete="off" spellcheck="false">' };
   }
 
-  function ligneRegle(flag, regle, acces) {
-    var meta = types[flag.id];
-    var nom = flag.nom, commande = { droite: '', dessous: '' }, detail = '';
+  function ligneRegle(id, regle, acces) {
+    var meta = types[id], cleAide = 'cadastre.page.flag.' + id + '.hint';
+    /* {what} : le mot-clé que le staff écrit dans un message de refus, montré tel quel. */
+    var aide = T[cleAide] === undefined ? '' : t(cleAide, { what: '%what%' });
+    var nom = nomRegle(id), commande = { droite: '', dessous: '' }, detail = '';
     var posee = regle && regle.v !== undefined;
     if (acces) {
       /* Réglage d'accès d'un propriétaire : membres ou tout le monde. */
-      commande.droite = segments('data-acces', flag.id, CHOIX_ACCES, acces.choix, acces.verrou);
+      commande.droite = segments('data-acces', id, CHOIX_ACCES.map(function (c) { return [c, 'cadastre.page.access.' + c]; }),
+        acces.choix, acces.verrou);
       posee = acces.choix === 'everyone';
-      detail = acces.verrou ? 'Verrouillé par le staff' : '';
+      detail = acces.verrou ? h('cadastre.page.locked') : '';
     } else {
-      commande = commandeFlag(flag.id, nom, meta, regle);
+      commande = commandeFlag(id, nom, meta, regle);
       if (!posee && regle && regle.herite) {
-        detail = 'Hérité de ' + esc(regle.herite.de) + ' : ' + esc(mot(regle.herite.v));
+        detail = h('cadastre.page.inherited', { from: regle.herite.de, value: mot(regle.herite.v) });
       } else if (!posee) {
-        detail = esc(flag.aide || 'Non réglé');
-      } else if (flag.aide) {
-        detail = esc(flag.aide);
+        detail = esc(aide || t('cadastre.page.unset'));
+      } else if (aide) {
+        detail = esc(aide);
       }
     }
     var pourQui = '';
     if (!acces && staff() && posee) {
       var courant = regle.groupe || meta.groupeDefaut || 'all';
-      pourQui = '<select id="groupe-' + esc(flag.id) + '" data-groupe="' + esc(flag.id) + '" aria-label="' + esc(nom) + ' : pour qui">'
-        + Object.keys(GROUPES).map(function (g) {
-          return '<option value="' + g + '"' + (g === courant ? ' selected' : '') + '>' + GROUPES[g] + '</option>';
+      pourQui = '<select id="groupe-' + esc(id) + '" data-groupe="' + esc(id) + '" aria-label="' + h('cadastre.page.for_whom', { name: nom }) + '">'
+        + GROUPES.map(function (g) {
+          return '<option value="' + g + '"' + (g === courant ? ' selected' : '') + '>' + h('cadastre.page.group.' + g) + '</option>';
         }).join('') + '</select>';
     }
-    return '<div class="regle' + (posee ? ' posee' : '') + '"><div class="ligne"><span class="libelle" title="' + esc(flag.id) + '">'
+    return '<div class="regle' + (posee ? ' posee' : '') + '"><div class="ligne"><span class="libelle" title="' + esc(id) + '">'
       + esc(nom) + '</span>' + commande.droite + '</div>' + commande.dessous + pourQui
       + (detail ? '<p class="detail">' + detail + '</p>' : '') + '</div>';
   }
 
   function lignesRegles() {
     var f = fiche();
-    if (!f) { return '<p class="vide">Chargement…</p>'; }
+    if (!f) { return '<p class="vide">' + h('cadastre.page.loading') + '</p>'; }
     var q = rechercheRegle.toLowerCase(), html = '';
     var themes = window.CATALOGUE.themes.slice(), connus = {};
-    themes.forEach(function (t) { t.flags.forEach(function (x) { connus[x.id] = true; }); });
-    var autres = Object.keys(types).filter(function (id) { return !connus[id]; })
-      .map(function (id) { return { id: id, nom: id }; });
-    if (autres.length) { themes.push({ nom: 'Autres', flags: autres }); }
+    themes.forEach(function (theme) { theme.flags.forEach(function (id) { connus[id] = true; }); });
+    var autres = Object.keys(types).filter(function (id) { return !connus[id]; });
+    if (autres.length) { themes.push({ id: 'other', flags: autres }); }
     themes.forEach(function (theme) {
-      var lignes = theme.flags.filter(function (flag) {
-        var regle = f.regles[flag.id], acces = !staff() && f.acces ? f.acces[flag.id] : null;
-        if (staff() ? !types[flag.id] : !acces && !(types[flag.id] && MESSAGES[flag.id])) { return false; }
+      var lignes = theme.flags.filter(function (id) {
+        var regle = f.regles[id], acces = !staff() && f.acces ? f.acces[id] : null;
+        if (staff() ? !types[id] : !acces && !(types[id] && MESSAGES[id])) { return false; }
         if (posees && !(regle && regle.v !== undefined)) { return false; }
-        return !q || (flag.nom + ' ' + flag.id).toLowerCase().indexOf(q) >= 0;
+        return !q || (nomRegle(id) + ' ' + id).toLowerCase().indexOf(q) >= 0;
       });
       if (!lignes.length) { return; }
-      html += '<h3>' + esc(theme.nom) + '</h3>' + lignes.map(function (flag) {
-        return ligneRegle(flag, f.regles[flag.id], !staff() && f.acces ? f.acces[flag.id] : null);
+      html += '<h3>' + h('cadastre.page.theme.' + theme.id) + '</h3>' + lignes.map(function (id) {
+        return ligneRegle(id, f.regles[id], !staff() && f.acces ? f.acces[id] : null);
       }).join('');
     });
-    return html || '<p class="vide">Aucune règle ne correspond.</p>';
+    return html || '<p class="vide">' + h('cadastre.page.no_rule') + '</p>';
   }
 
   function ongletRegles() {
-    return '<div class="filtres"><input type="search" id="chercheRegle" placeholder="Chercher une règle" aria-label="Chercher une règle"'
+    return '<div class="filtres"><input type="search" id="chercheRegle" placeholder="' + h('cadastre.page.search_rule')
+      + '" aria-label="' + h('cadastre.page.search_rule') + '"'
       + ' autocomplete="off" spellcheck="false" value="' + esc(rechercheRegle) + '">'
-      + '<label><input type="checkbox" id="posees"' + (posees ? ' checked' : '') + '> Seulement celles réglées ici</label></div>'
+      + '<label><input type="checkbox" id="posees"' + (posees ? ' checked' : '') + '> ' + h('cadastre.page.only_set') + '</label></div>'
       + '<div id="regles">' + lignesRegles() + '</div>';
   }
 
   function rendreFiche() {
     var r = trouver(choisie), aside = $('#fiche');
     if (!r) {
-      aside.innerHTML = '<p class="vide">' + (etat.regions.length ? 'Choisissez une région.'
-        : staff() ? 'Aucune région dans ce monde.' : 'Vous n’êtes propriétaire d’aucune région dans ce monde.') + '</p>';
+      aside.innerHTML = '<p class="vide">' + h(etat.regions.length ? 'cadastre.page.choose'
+        : staff() ? 'cadastre.page.none_here' : 'cadastre.page.none_owned_here') + '</p>';
       return;
     }
     var corps = aside.querySelector('.corps'), haut = corps ? corps.scrollTop : 0;
     var contenu = onglet === 'general' ? ongletGeneral(r) : onglet === 'personnes' ? ongletPersonnes(r) : ongletRegles();
-    var situation = r.forme === 'global' ? 'Le monde entier' : r.ici ? 'Vous êtes dedans'
-      : r.distance >= 0 ? 'Vous êtes à ' + Number(r.distance) + ' blocs' : 'Vous êtes dehors';
+    var situation = r.forme === 'global' ? h('cadastre.page.whole_world') : r.ici ? h('cadastre.page.inside')
+      : r.distance >= 0 ? h('cadastre.page.distance', { n: Number(r.distance) }) : h('cadastre.page.outside');
     aside.innerHTML = '<div class="fiche-tete" data-region-fiche="' + esc(r.id) + '"><h2>' + esc(r.id) + '</h2><p>' + situation + '</p><div class="onglets" role="tablist">'
-      + [['general', 'Général'], ['personnes', 'Personnes (' + personnes(r).length + ')'], ['regles', 'Règles (' + Number(r.regles) + ')']]
+      + [['general', h('cadastre.page.tab.general')], ['personnes', h('cadastre.page.tab.people', { n: personnes(r).length })],
+        ['regles', h('cadastre.page.tab.rules', { n: Number(r.regles) })]]
         .map(function (o) {
           return '<button type="button" role="tab" data-onglet="' + o[0] + '" aria-selected="' + (onglet === o[0]) + '">' + o[1] + '</button>';
         }).join('') + '</div></div><div class="corps">' + contenu + '</div>'
       + (r.forme === 'global' ? '' : '<div class="pied"><button type="button" class="secondaire" data-action="voir"'
-        + (r.distance < 0 || r.distance > PORTEE_F7 ? ' disabled title="Trop loin pour être affichée"' : '') + '>Voir en jeu</button>'
-        + (staff() ? '<button type="button" class="secondaire" data-action="tp">M’y téléporter</button>'
-          + '<button type="button" class="lien" data-action="supprimer">Supprimer la région</button>' : '') + '</div>');
+        + (r.distance < 0 || r.distance > PORTEE_F7 ? ' disabled title="' + h('cadastre.page.too_far') + '"' : '') + '>' + h('cadastre.page.show') + '</button>'
+        + (staff() ? '<button type="button" class="secondaire" data-action="tp">' + h('cadastre.page.teleport') + '</button>'
+          + '<button type="button" class="lien" data-action="supprimer">' + h('cadastre.page.delete') + '</button>' : '') + '</div>');
     aside.querySelector('.corps').scrollTop = haut;
     /* Chaque champ retient sa région : une saisie validée pendant que la sélection change ne part pas vers une autre. */
     aside.querySelectorAll('input, select, form').forEach(function (e) { e.dataset.pour = r.id; });
@@ -483,11 +512,12 @@
   }
 
   function nouvelle() {
-    ouvrirBoite('<h2>Nouvelle région</h2><p>Elle prend la forme de votre sélection WorldEdit.</p>'
-      + '<div class="champ"><span>Nom</span><input id="nomNouvelle" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="boulangerie" aria-label="Nom"></div>'
-      + '<div class="champ"><span>Priorité</span><input id="prioNouvelle" type="number" step="1" value="0" aria-label="Priorité"></div>'
-      + '<div class="actions"><button type="button" class="secondaire" data-action="annuler">Annuler</button>'
-      + '<button class="principal">Créer la région</button></div>', function () {
+    ouvrirBoite('<h2>' + h('cadastre.page.new_region') + '</h2><p>' + h('cadastre.page.new.intro') + '</p>'
+      + '<div class="champ"><span>' + h('cadastre.page.new.name') + '</span><input id="nomNouvelle" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="'
+      + h('cadastre.page.new.example') + '" aria-label="' + h('cadastre.page.new.name') + '"></div>'
+      + '<div class="champ"><span>' + h('cadastre.page.priority') + '</span><input id="prioNouvelle" type="number" step="1" value="0" aria-label="' + h('cadastre.page.priority') + '"></div>'
+      + '<div class="actions"><button type="button" class="secondaire" data-action="annuler">' + h('cadastre.page.new.cancel') + '</button>'
+      + '<button class="principal">' + h('cadastre.page.new.create') + '</button></div>', function () {
       var nom = $('#nomNouvelle').value.trim();
       if (!nom) { return false; }
       demander('create', { region: nom, priorite: $('#prioNouvelle').value || '0' });
@@ -497,10 +527,10 @@
   function supprimer() {
     var id = choisie;
     var enfants = etat.regions.filter(function (r) { return r.parent === id; }).map(function (r) { return r.id; });
-    ouvrirBoite('<h2>Supprimer « ' + esc(id) + ' » ?</h2><p>La région, ses membres et ses règles seront effacés. Les blocs ne bougent pas.</p>'
-      + (enfants.length ? '<p>Ses régions enfants (' + enfants.map(esc).join(', ') + ') seront conservées, sans parente.</p>' : '')
-      + '<div class="actions"><button type="button" class="secondaire" data-action="annuler">Annuler</button>'
-      + '<button class="danger">Supprimer la région</button></div>', function () {
+    ouvrirBoite('<h2>' + h('cadastre.page.delete.title', { name: id }) + '</h2><p>' + h('cadastre.page.delete.warning') + '</p>'
+      + (enfants.length ? '<p>' + h('cadastre.page.delete.children', { list: enfants.join(', ') }) + '</p>' : '')
+      + '<div class="actions"><button type="button" class="secondaire" data-action="annuler">' + h('cadastre.page.new.cancel') + '</button>'
+      + '<button class="danger">' + h('cadastre.page.delete') + '</button></div>', function () {
       suppression = id;
       demander('delete', { region: id });
       return true;

@@ -1,32 +1,32 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cadastre</title>
+<title data-t="cadastre.page.title"></title>
 <link rel="stylesheet" href="regions.css">
 </head>
 <body>
 <div class="page">
   <header>
-    <h1>Cadastre</h1>
-    <select id="monde" aria-label="Monde"></select>
-    <span class="note" id="note">Chargement…</span>
-    <button class="fermer" type="button" aria-label="Fermer" data-action="fermer">✕</button>
+    <h1 data-t="cadastre.page.title"></h1>
+    <select id="monde" data-t-aria="cadastre.page.world"></select>
+    <span class="note" id="note" data-t="cadastre.page.loading"></span>
+    <button class="fermer" type="button" data-t-aria="cadastre.page.close" data-action="fermer">✕</button>
   </header>
   <main>
     <nav>
-      <input class="recherche" type="search" id="recherche" placeholder="Chercher" aria-label="Chercher une région ou un joueur" autocomplete="off" spellcheck="false">
-      <div class="entete"><span>Région</span><span>Priorité</span></div>
+      <input class="recherche" type="search" id="recherche" data-t-placeholder="cadastre.page.search" data-t-aria="cadastre.page.search_aria" autocomplete="off" spellcheck="false">
+      <div class="entete"><span data-t="cadastre.page.region"></span><span data-t="cadastre.page.priority"></span></div>
       <ul id="liste"></ul>
-      <button class="principal" type="button" id="nouvelle" data-action="nouvelle" hidden>Nouvelle région</button>
+      <button class="principal" type="button" id="nouvelle" data-action="nouvelle" data-t="cadastre.page.new_region" hidden></button>
     </nav>
     <div class="plan">
-      <svg id="carte" aria-label="Plan des régions vu du dessus"></svg>
+      <svg id="carte" data-t-aria="cadastre.page.map_aria"></svg>
       <div class="outils">
-        <button type="button" data-zoom="0.75" aria-label="Zoomer">+</button>
-        <button type="button" data-zoom="1.33" aria-label="Dézoomer">−</button>
-        <button type="button" data-action="recentrer" aria-label="Voir toutes les régions">⛶</button>
+        <button type="button" data-zoom="0.75" data-t-aria="cadastre.page.zoom_in">+</button>
+        <button type="button" data-zoom="1.33" data-t-aria="cadastre.page.zoom_out">−</button>
+        <button type="button" data-action="recentrer" data-t-aria="cadastre.page.recenter">⛶</button>
       </div>
       <div class="echelle"><i id="barre"></i><span id="longueur"></span></div>
       <div class="nord">▲<br>N</div>

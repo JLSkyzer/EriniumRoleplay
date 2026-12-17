@@ -21,8 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class LangParityTest {
 
-    /** Les textes qui sont les mêmes dans les deux langues parce que ce sont des noms propres. */
-    private static final Set<String> SAME_IN_BOTH = Set.of("key.categories.erinium_roleplay");
+    /** Les textes qui sont les mêmes dans les deux langues parce que ce sont des noms propres ou des mots communs aux deux langues. */
+    private static final Set<String> SAME_IN_BOTH = Set.of("key.categories.erinium_roleplay",
+            "cadastre.page.flag.pistons", "cadastre.page.flag.tnt"); // mêmes mots dans les deux langues
 
     private static final Pattern FORMAT = Pattern.compile("%(?:\\d+\\$)?[sd]");
     private static final Pattern BRACES = Pattern.compile("\\{[a-z]+}");
@@ -82,7 +83,7 @@ class LangParityTest {
     void pageTextsContainNoPercentSign() throws IOException {
         for (String language : List.of("fr_fr", "en_us")) {
             load(language).forEach((key, value) -> {
-                if (key.startsWith("auth.page.")) {
+                if (key.startsWith("auth.page.") || key.startsWith("cadastre.page.")) {
                     assertFalse(value.contains("%"), language + " : « % » dans " + key);
                 }
             });

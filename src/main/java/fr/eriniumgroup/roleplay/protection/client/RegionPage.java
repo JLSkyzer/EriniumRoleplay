@@ -1,7 +1,9 @@
 package fr.eriniumgroup.roleplay.protection.client;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import fr.eriniumgroup.roleplay.client.web.PageTexts;
 import fr.eriniumgroup.roleplay.client.web.WebScreen;
 import fr.eriniumgroup.roleplay.core.Reference;
 import fr.eriniumgroup.roleplay.core.network.Network;
@@ -50,6 +52,11 @@ public final class RegionPage {
                 return;
             }
             switch (action(request)) {
+                case "open" -> {
+                    // La page n'a aucun texte : elle les reçoit avant que le serveur ne lui envoie son premier état.
+                    page.push(texts());
+                    Network.CHANNEL.sendToServer(new PageRequestPacket(request));
+                }
                 case "fermer" -> page.onClose();
                 case "voir" -> {
                     page.onClose();
@@ -65,6 +72,13 @@ public final class RegionPage {
             if (Minecraft.getInstance().getConnection() != null) {
                 Network.CHANNEL.sendToServer(new PageRequestPacket("{\"a\":\"close\"}"));
             }
+        }
+
+        private static String texts() {
+            JsonObject message = new JsonObject();
+            message.addProperty("t", "textes");
+            message.add("textes", PageTexts.translated("cadastre.page."));
+            return message.toString();
         }
 
         private static String action(String request) {
