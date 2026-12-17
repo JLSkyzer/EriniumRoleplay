@@ -13,9 +13,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.LastSeenMessages;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
+import net.minecraft.network.protocol.game.ClientboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
@@ -194,6 +199,31 @@ public final class AuthGateGameTests {
         AuthGate gate = (AuthGate) channel.pipeline().get(AuthGate.NAME);
         helper.assertTrue(gate.dropped() == 2, "compteur : " + gate.dropped());
         helper.succeed();
+    }
+
+    /** Ce que le serveur écrit vers une session non connectée : ni message système ni chat déguisé. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void gateDropsOutgoingChatWhileFrozenAndNothingElse(GameTestHelper helper) {
+        Rig rig = rig();
+        var registries = helper.getLevel().registryAccess();
+        ChatType.BoundNetwork bound = ChatType.bind(ChatType.CHAT, registries, Component.literal("Bob"))
+                .toNetwork(registries);
+        Packet<?> system = new ClientboundSystemChatPacket(Component.literal("retour admin"), false);
+        Packet<?> disguised = new ClientboundDisguisedChatPacket(Component.literal("psst"), bound);
+        helper.assertTrue(!leaves(rig, system), "un message système est parti vers une session non connectée");
+        helper.assertTrue(!leaves(rig, disguised), "un chat déguisé est parti vers une session non connectée");
+        helper.assertTrue(leaves(rig, new ClientboundKeepAlivePacket(1L)), "le signal de vie doit partir");
+        rig.session().authenticate();
+        helper.assertTrue(leaves(rig, system), "connectée : le message système doit partir");
+        helper.assertTrue(leaves(rig, disguised), "connectée : le chat déguisé doit partir");
+        helper.succeed();
+    }
+
+    /** Écrit le paquet vers le client et dit s'il a traversé le filtre. */
+    private static boolean leaves(Rig rig, Packet<?> packet) {
+        rig.channel().writeOutbound(packet);
+        rig.channel().runPendingTasks();
+        return rig.channel().readOutbound() != null;
     }
 
     /** Trouvé à la relecture : un paquet jeté par le filtre n'était pas libéré (fuite de tampon avant connexion). */

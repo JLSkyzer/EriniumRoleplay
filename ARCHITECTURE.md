@@ -312,8 +312,11 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
   échouent si une clé manque, si un texte est resté dans l'autre langue ou si la page contient du texte en dur.
 - **Preuves** : tests unitaires (règles, hachage, politique, service, paquets, textes), GameTests (`AuthGateGameTests`,
   `AuthFreezeGameTests`, `AuthLoginGameTests`, `AuthCommandGameTests`) et `runClientAuth` (vrai client, vraie page).
-- **Limites connues** : une session gelée reçoit encore tout le trafic **sortant** (chat, messages privés adressés à son pseudo,
-  retours de commandes diffusés aux opérateurs) pendant au plus 5 minutes : décision de propriétaire en attente ; pas de repli
+- **Chat sortant** : une session gelée ne reçoit ni discussion, ni message privé, ni message système (retours diffusés aux
+  opérateurs compris). `AuthGate` retient les paquets système et de chat déguisé ; `FrozenChatMixin` arrête la discussion des
+  joueurs avant son envoi, pour ne pas dérégler la chaîne de signatures.
+- **Limites connues** : une session gelée reçoit encore le reste du trafic sortant (titres, barre d'action envoyée par
+  `/title`, liste des joueurs, monde alentour) pendant au plus 5 minutes ; pas de repli
   natif si Chromium n'est pas prêt (Échap quitte, le délai expulse) ; configuration de production (serveur dédié hors ligne +
   deux vrais clients de même pseudo) non essayée de bout en bout ; `PlayerAdvancements` et
   `ServerStatsCounter` d'une session gelée réécrivent encore leurs fichiers (contenu inchangé) ; pas de reconnexion automatique

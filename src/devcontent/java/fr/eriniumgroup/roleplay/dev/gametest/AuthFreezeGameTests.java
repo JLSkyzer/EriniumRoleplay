@@ -11,7 +11,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundDisconnectPacket;
 import net.minecraft.world.InteractionHand;
@@ -91,6 +96,30 @@ public final class AuthFreezeGameTests {
             run(player, "gamemode creative");
             helper.assertTrue(player.gameMode.getGameModeForPlayer() == GameType.CREATIVE,
                     "l'opérateur libéré n'a pas pu changer de mode");
+        }
+        helper.succeed();
+    }
+
+    /** Un intrus gelé sous le pseudo d'un autre ne doit lire ni ses messages privés ni ce qui se dit sur le serveur. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void frozenPlayerReceivesNoChatNorSystemNotice(GameTestHelper helper) {
+        try (SimulatedPlayer target = frozen(helper, "gel_courrier", 3);
+             SimulatedPlayer sender = SimulatedPlayer.join(helper, "gel_bavard", STAND)) {
+            int[] before = chatReceived(target);
+            int[] sent = chatReceived(sender);
+            talk(sender, target);
+            helper.assertTrue(java.util.Arrays.equals(before, chatReceived(target)), "reçu pendant le gel "
+                    + "(système, déguisé, joueur) : " + java.util.Arrays.toString(before) + " puis "
+                    + java.util.Arrays.toString(chatReceived(target)));
+            // Témoin : le voisin connecté, lui, a bien reçu la discussion.
+            helper.assertTrue(chatReceived(sender)[2] > sent[2], "la discussion n'est partie vers personne : essai invalide");
+            AuthFeature.release(target);
+            int[] freed = chatReceived(target);
+            talk(sender, target);
+            int[] after = chatReceived(target);
+            helper.assertTrue(after[0] > freed[0], "libéré : aucun message système");
+            helper.assertTrue(after[1] > freed[1], "libéré : aucun message privé");
+            helper.assertTrue(after[2] > freed[2], "libéré : aucune discussion");
         }
         helper.succeed();
     }
@@ -240,6 +269,22 @@ public final class AuthFreezeGameTests {
 
     private static void run(SimulatedPlayer player, String line) {
         player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), line);
+    }
+
+    /** Les trois chemins d'un message vers un joueur : avis du serveur, message privé, discussion. */
+    private static void talk(SimulatedPlayer sender, SimulatedPlayer target) {
+        target.sendSystemMessage(Component.literal("retour d'administration"));
+        run(sender, "msg " + target.getGameProfile().getName() + " rendez-vous au port");
+        sender.server.getPlayerList().broadcastChatMessage(
+                PlayerChatMessage.unsigned(sender.getUUID(), "bonjour à tous"), sender,
+                ChatType.bind(ChatType.CHAT, sender));
+    }
+
+    /** Nombre de paquets de chat reçus depuis la connexion : système, déguisé, joueur. */
+    private static int[] chatReceived(SimulatedPlayer player) {
+        return new int[] {player.received(ClientboundSystemChatPacket.class).size(),
+                player.received(ClientboundDisguisedChatPacket.class).size(),
+                player.received(ClientboundPlayerChatPacket.class).size()};
     }
 
     /** Fait ce que ferait le déplacement du joueur sur la plaque. */

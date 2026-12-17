@@ -4,11 +4,14 @@ import fr.eriniumgroup.roleplay.auth.AuthSession;
 import fr.eriniumgroup.roleplay.core.Reference;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelPipeline;
+import io.netty.channel.ChannelPromise;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundClientInformationPacket;
@@ -29,8 +32,12 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>Ce filtre travaille en amont de tout événement Forge et de toute permission : un opérateur non connecté est filtré
  * comme n'importe qui. Les événements de {@code FrozenGuard} ne sont qu'un filet derrière lui.
+ *
+ * <p>Vers le client, il retient les <strong>messages système et le chat déguisé</strong> : un intrus sous le pseudo
+ * d'un autre ne lit rien de ce qui se dit. La discussion signée ({@code ClientboundPlayerChatPacket}) est arrêtée plus
+ * tôt, par {@code FrozenChatMixin} : la retenir ici dérèglerait la chaîne de signatures suivie par le serveur.
  */
-public final class AuthGate extends ChannelInboundHandlerAdapter {
+public final class AuthGate extends ChannelDuplexHandler {
 
     public static final String NAME = "erinium_auth_gate";
 
@@ -91,6 +98,16 @@ public final class AuthGate extends ChannelInboundHandlerAdapter {
     /** Nombre de paquets jetés par ce filtre. */
     public int dropped() {
         return dropped.get();
+    }
+
+    @Override
+    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+        if (!session.authenticated()
+                && (msg instanceof ClientboundSystemChatPacket || msg instanceof ClientboundDisguisedChatPacket)) {
+            promise.trySuccess(); // tenu pour envoyé : ce que l'appelant attache à l'envoi se déroule normalement
+            return;
+        }
+        super.write(ctx, msg, promise);
     }
 
     @Override
