@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay.protection.page;
 
 import com.google.gson.JsonObject;
+import net.minecraft.network.chat.Component;
 import fr.eriniumgroup.roleplay.core.network.Network;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import fr.eriniumgroup.roleplay.protection.logic.PageRequest;
@@ -70,7 +71,7 @@ public final class RegionPageHandler {
                 JsonObject message = new JsonObject();
                 message.addProperty("t", "message");
                 message.addProperty("ok", result.ok());
-                message.addProperty("texte", result.message());
+                message.add("texte", Component.Serializer.toJsonTree(result.message()));
                 transmit(player, message.toString());
                 Watcher watcher = WATCHERS.get(id);
                 if (watcher != null) {

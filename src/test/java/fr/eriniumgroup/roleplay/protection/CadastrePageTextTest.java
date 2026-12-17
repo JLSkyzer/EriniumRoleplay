@@ -129,6 +129,23 @@ class CadastrePageTextTest {
     }
 
     @Test
+    void everyAnswerOfTheServerExistsInBothLanguages() throws IOException {
+        String code = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/java/fr/eriniumgroup/roleplay/protection/page/RegionPageActions.java"));
+        Matcher matcher = Pattern.compile("(?:msg|new Refusal|notGlobal\\(region,)\\(?\\s*\"([a-z_]+)\"").matcher(code);
+        Set<String> keys = new TreeSet<>();
+        while (matcher.find()) {
+            keys.add("cadastre.msg." + matcher.group(1));
+        }
+        matcher = Pattern.compile("\"(parent_removed|parent_saved)\"").matcher(code);
+        while (matcher.find()) {
+            keys.add("cadastre.msg." + matcher.group(1));
+        }
+        assertTrue(keys.size() > 30, "réponses trouvées : " + keys);
+        assertEquals(List.of(), missingIn(keys));
+    }
+
+    @Test
     void twoFlagsNeverShareAName() throws IOException {
         for (Map<String, String> language : List.of(french(), english())) {
             Set<String> names = new HashSet<>();

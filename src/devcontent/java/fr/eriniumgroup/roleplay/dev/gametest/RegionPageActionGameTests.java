@@ -18,6 +18,7 @@ import fr.eriniumgroup.roleplay.protection.logic.PageRequest.Action;
 import fr.eriniumgroup.roleplay.protection.page.RegionPageActions;
 import fr.eriniumgroup.roleplay.protection.page.RegionPageState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -292,7 +293,7 @@ public final class RegionPageActionGameTests {
         try (RegionFixture region = RegionFixture.define(helper, "act_here", MIN, MAX);
              SimulatedPlayer staff = SimulatedPlayer.join(helper, "act_lost", INSIDE, 2)) {
             RegionPageActions.Result gone = apply(staff, Action.DELETE, "nexiste_pas", Map.of());
-            helper.assertTrue(!gone.ok() && gone.message().contains("n'existe plus"), "disparue : " + gone);
+            helper.assertTrue(!gone.ok() && "cadastre.msg.region_gone".equals(key(gone)), "disparue : " + gone);
             RegionPageActions.Result elsewhere = RegionPageActions.apply(staff,
                     new PageRequest(Action.DELETE, "minecraft:nulle_part", "act_here", Map.of()));
             helper.assertTrue(!elsewhere.ok() && ProtectionFeature.regions(helper.getLevel()).hasRegion("act_here"),
@@ -310,13 +311,19 @@ public final class RegionPageActionGameTests {
     private static void expect(GameTestHelper helper, ServerPlayer player, Action action, String region,
                                Map<String, String> args) {
         RegionPageActions.Result result = apply(player, action, region, args);
-        helper.assertTrue(result.ok(), action + " " + region + " " + args + " refuse : " + result.message());
+        helper.assertTrue(result.ok() && key(result).startsWith("cadastre.msg."),
+                action + " " + region + " " + args + " refuse : " + result.message());
     }
 
     private static void refused(GameTestHelper helper, ServerPlayer player, Action action, String region,
                                 Map<String, String> args, String why) {
         RegionPageActions.Result result = apply(player, action, region, args);
-        helper.assertTrue(!result.ok() && !result.message().isBlank(), why + " accepte : " + result);
+        helper.assertTrue(!result.ok() && !result.message().getString().isBlank(), why + " accepte : " + result);
+    }
+
+    /** La clé de traduction de la réponse ; vide si c'est une phrase (message d'un lecteur de valeur de WorldGuard). */
+    private static String key(RegionPageActions.Result result) {
+        return result.message().getContents() instanceof TranslatableContents contents ? contents.getKey() : "";
     }
 
     private static BlockVector3 at(GameTestHelper helper, BlockPos relative) {

@@ -31,8 +31,18 @@ public final class RegionPage {
     public static void accept(String json) {
         if (Minecraft.getInstance().screen instanceof Page page) {
             // Relu puis réécrit : la page exécute ce texte, il ne doit pouvoir contenir que des données.
-            page.push(JsonParser.parseString(json).toString());
+            page.push(translate(JsonParser.parseString(json).getAsJsonObject()).toString());
         }
+    }
+
+    /** La réponse à une demande arrive en clé ({@code texte} : un composant) : la page ne reçoit qu'une phrase. */
+    private static JsonObject translate(JsonObject message) {
+        JsonElement texte = message.get("texte");
+        if (texte != null && texte.isJsonObject()) {
+            Component component = Component.Serializer.fromJson(texte);
+            message.addProperty("texte", component == null ? "" : component.getString());
+        }
+        return message;
     }
 
     private static final class Page extends WebScreen {

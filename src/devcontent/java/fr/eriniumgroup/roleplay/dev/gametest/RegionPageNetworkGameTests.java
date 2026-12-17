@@ -88,8 +88,12 @@ public final class RegionPageNetworkGameTests {
         RegionPageHandler.receive(owner, "{\"a\":\"priority\",\"monde\":\"minecraft:overworld\","
                 + "\"region\":\"net_act\",\"valeur\":\"9\"}");
         JsonObject answer = messages(owner).get(1);
-        helper.assertTrue("message".equals(answer.get("t").getAsString()) && !answer.get("ok").getAsBoolean()
-                && !answer.get("texte").getAsString().isBlank(), "reponse : " + answer);
+        helper.assertTrue("message".equals(answer.get("t").getAsString()) && !answer.get("ok").getAsBoolean(),
+                "reponse : " + answer);
+        // Le serveur n'envoie aucune phrase : une clé, que le client traduit dans la langue du joueur.
+        helper.assertTrue(answer.get("texte").isJsonObject() && answer.getAsJsonObject("texte").has("translate")
+                && answer.getAsJsonObject("texte").get("translate").getAsString().startsWith("cadastre.msg."),
+                "la réponse n'est pas une clé : " + answer);
         helper.runAfterDelay(3, () -> {
             try (region; owner) {
                 List<JsonObject> messages = messages(owner);
