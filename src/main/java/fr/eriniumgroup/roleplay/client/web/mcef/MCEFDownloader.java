@@ -80,7 +80,7 @@ public class MCEFDownloader {
 
     public void downloadJavaCefBuild() throws IOException {
         File mcefLibrariesPath = new File(System.getProperty("mcef.libraries.path"));
-        MCEFDownloadListener.INSTANCE.setTask("Downloading Chromium Embedded Framework");
+        MCEFDownloadListener.INSTANCE.setTask("browser.download.chromium");
         downloadFile(getJavaCefDownloadUrl(), new File(mcefLibrariesPath, platform.getNormalizedName() + ".tar.gz"));
     }
 
@@ -94,7 +94,7 @@ public class MCEFDownloader {
         File jcefBuildHashFileTemp = new File(mcefLibrariesPath, platform.getNormalizedName() + ".tar.gz.sha256.temp");
         File jcefBuildHashFile = new File(mcefLibrariesPath, platform.getNormalizedName() + ".tar.gz.sha256");
 
-        MCEFDownloadListener.INSTANCE.setTask("Downloading Checksum");
+        MCEFDownloadListener.INSTANCE.setTask("browser.download.checksum");
         downloadFile(getJavaCefChecksumDownloadUrl(), jcefBuildHashFileTemp);
 
         if (jcefBuildHashFile.exists()) {
@@ -208,7 +208,7 @@ public class MCEFDownloader {
     }
 
     static void extractTarGz(File tarGzFile, File outputDirectory) throws IOException {
-        MCEFDownloadListener.INSTANCE.setTask("Extracting");
+        MCEFDownloadListener.INSTANCE.setTask("browser.download.extract");
 
         outputDirectory.mkdirs();
 

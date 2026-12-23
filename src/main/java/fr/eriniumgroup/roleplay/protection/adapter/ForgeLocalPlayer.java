@@ -23,6 +23,7 @@ import net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPac
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerPlayer;
+import fr.eriniumgroup.roleplay.protection.logic.DenyMessages;
 import net.minecraft.server.players.UserBanListEntry;
 
 /** Un joueur Forge tel que WorldGuard le voit. Objet jetable : l'etat durable reste sur le {@link ServerPlayer}. */
@@ -41,6 +42,22 @@ public final class ForgeLocalPlayer extends ForgePlayer implements LocalPlayer {
 
     public ServerPlayer handle() {
         return handle;
+    }
+
+    /** Un message déjà construit, que le client traduit. */
+    public void send(Component message) {
+        handle.sendSystemMessage(message);
+    }
+
+    /** Les messages d'entrée et de sortie par défaut passent par ici : leur valeur est une clé. */
+    @Override
+    public void printRaw(String msg) {
+        Component standard = DenyMessages.standard(msg, null);
+        if (standard != null) {
+            send(standard);
+        } else {
+            super.printRaw(msg);
+        }
     }
 
     @Override

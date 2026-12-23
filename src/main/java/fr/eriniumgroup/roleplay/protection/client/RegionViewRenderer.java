@@ -16,6 +16,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -74,7 +75,7 @@ public final class RegionViewRenderer {
         GuiGraphics graphics = event.getGuiGraphics();
         int y = 4;
         for (RegionShape shape : RegionViewRules.around(view.regions(), player.x, player.y, player.z)) {
-            graphics.drawString(minecraft.font, "Ici : " + name(shape), 4, y, INSIDE);
+            graphics.drawString(minecraft.font, Component.translatable("protection.view.here", name(shape)), 4, y, INSIDE);
             y += 10;
         }
     }
@@ -87,8 +88,8 @@ public final class RegionViewRenderer {
                 || !minecraft.level.dimension().location().equals(view.dimension()) ? null : view;
     }
 
-    private static String name(RegionShape shape) {
-        return shape.id() + " (priorité " + shape.priority() + ")";
+    private static Component name(RegionShape shape) {
+        return Component.translatable("protection.view.name", shape.id(), shape.priority());
     }
 
     private static int color(RegionShape shape, Vec3 player) {
@@ -174,7 +175,7 @@ public final class RegionViewRenderer {
             Vec3 offset = name.offset();
             // La même taille à l'écran à toute distance, sans jamais remplir la vue de près.
             float scale = TEXT_PIXEL * (float) Math.max(offset.length(), 3);
-            String text = name(name.shape());
+            Component text = name(name.shape());
             pose.pushPose();
             pose.translate(offset.x, offset.y, offset.z);
             pose.mulPose(camera.rotation());

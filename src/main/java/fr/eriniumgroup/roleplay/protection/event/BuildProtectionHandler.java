@@ -46,7 +46,7 @@ public final class BuildProtectionHandler {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && event.getLevel() instanceof ServerLevel level
-                && !ProtectionGuard.canBuild(player, level, event.getPos(), "casser ce bloc", Flags.BLOCK_BREAK)) {
+                && !ProtectionGuard.canBuild(player, level, event.getPos(), "break", Flags.BLOCK_BREAK)) {
             event.setCanceled(true);
         }
     }
@@ -72,12 +72,12 @@ public final class BuildProtectionHandler {
     private static boolean canPlace(ServerPlayer player, ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof BaseFireBlock) {
-            return ProtectionGuard.canBuild(player, level, pos, "allumer un feu", Flags.BLOCK_PLACE, Flags.LIGHTER);
+            return ProtectionGuard.canBuild(player, level, pos, "fire", Flags.BLOCK_PLACE, Flags.LIGHTER);
         }
         if (state.is(Blocks.FROSTED_ICE)) {
             return ProtectionGuard.canBuild(player, level, pos, null, Flags.BLOCK_PLACE, Flags.FROSTED_ICE_FORM);
         }
-        return ProtectionGuard.canBuild(player, level, pos, "poser ce bloc", Flags.BLOCK_PLACE);
+        return ProtectionGuard.canBuild(player, level, pos, "place", Flags.BLOCK_PLACE);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -97,7 +97,7 @@ public final class BuildProtectionHandler {
     public static void onToolModification(BlockEvent.BlockToolModificationEvent event) {
         if (!event.isSimulated() && event.getPlayer() instanceof ServerPlayer player
                 && event.getLevel() instanceof ServerLevel level
-                && !ProtectionGuard.canBuild(player, level, event.getPos(), "modifier ce bloc", Flags.BLOCK_PLACE)) {
+                && !ProtectionGuard.canBuild(player, level, event.getPos(), "modify_block", Flags.BLOCK_PLACE)) {
             event.setCanceled(true);
         }
     }
@@ -114,7 +114,7 @@ public final class BuildProtectionHandler {
         StateFlag[] placing = UseRules.placingEntity(event.getItemStack().getItem());
         Direction face = event.getFace();
         if (placing != null && face != null
-                && !ProtectionGuard.canBuild(player, level, pos.relative(face), "poser des objets", placing)) {
+                && !ProtectionGuard.canBuild(player, level, pos.relative(face), "place_items", placing)) {
             event.setUseItem(Event.Result.DENY);
             resync(player);
         }
@@ -157,8 +157,8 @@ public final class BuildProtectionHandler {
             return;
         }
         boolean allowed = boat
-                ? ProtectionGuard.canBuild(player, level, hit.getBlockPos(), "poser un véhicule", Flags.PLACE_VEHICLE)
-                : ProtectionGuard.canBuild(player, level, hit.getBlockPos().above(), "poser ce bloc", Flags.BLOCK_PLACE);
+                ? ProtectionGuard.canBuild(player, level, hit.getBlockPos(), "place_vehicle", Flags.PLACE_VEHICLE)
+                : ProtectionGuard.canBuild(player, level, hit.getBlockPos().above(), "place", Flags.BLOCK_PLACE);
         if (!allowed) {
             event.setCanceled(true);
             resync(player);
@@ -175,14 +175,14 @@ public final class BuildProtectionHandler {
         BlockPos pos = hit.getBlockPos();
         boolean allowed;
         if (!(bucket.getItem() instanceof BucketItem item) || item.getFluid() == Fluids.EMPTY) {
-            allowed = ProtectionGuard.canBuild(player, level, pos, "utiliser ce seau", Flags.BLOCK_BREAK);
+            allowed = ProtectionGuard.canBuild(player, level, pos, "bucket", Flags.BLOCK_BREAK);
         } else {
             // Meme case que le seau : dans le bloc vise s'il peut contenir l'eau, sinon contre la face visee.
             BlockState state = level.getBlockState(pos);
             boolean inside = state.getBlock() instanceof LiquidBlockContainer container
                     && container.canPlaceLiquid(level, pos, state, item.getFluid());
             allowed = ProtectionGuard.canBuild(player, level, inside ? pos : pos.relative(hit.getDirection()),
-                    "poser ce bloc", Flags.BLOCK_PLACE);
+                    "place", Flags.BLOCK_PLACE);
         }
         if (!allowed) {
             event.setCanceled(true);

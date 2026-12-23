@@ -118,7 +118,7 @@ public final class PlayerStateGameTests {
                  SimulatedPlayer outside = SimulatedPlayer.join(helper, "mute_out", OUTSIDE)) {
                 helper.assertTrue(said(outside) != null, "chat : le temoin ne parle pas");
                 helper.assertTrue(said(inside) == null, "send-chat : parle depuis la region");
-                helper.assertTrue(heard(inside, "vous ne pouvez pas discuter"), "send-chat : pas de message de refus");
+                helper.assertTrue(Heard.keys(inside, "protection.deny", "protection.what.chat"), "send-chat : pas de message de refus");
             }
         }
         helper.succeed();
@@ -155,13 +155,13 @@ public final class PlayerStateGameTests {
                 helper.assertTrue(listings(outside) == 1, "commande : le temoin n'a pas de reponse");
                 run(inside, "list");
                 helper.assertTrue(listings(inside) == 0, "blocked-cmds : /list passe dans la region");
-                helper.assertTrue(heard(inside, "vous ne pouvez pas utiliser /list"), "blocked-cmds : pas de message de refus");
+                helper.assertTrue(Heard.keys(inside, "protection.what.command", "/list"), "blocked-cmds : pas de message de refus");
                 region.region().setFlag(Flags.BLOCKED_CMDS, null);
                 region.region().setFlag(Flags.ALLOWED_CMDS, Set.of("/list"));
                 run(inside, "list");
                 helper.assertTrue(listings(inside) == 1, "allowed-cmds : la commande permise est refusee");
                 run(inside, "help");
-                helper.assertTrue(heard(inside, "vous ne pouvez pas utiliser /help"), "allowed-cmds : une autre commande passe");
+                helper.assertTrue(Heard.keys(inside, "protection.what.command", "/help"), "allowed-cmds : une autre commande passe");
             }
         }
         helper.succeed();
@@ -169,16 +169,18 @@ public final class PlayerStateGameTests {
 
     /** Sans message réglé sur la région, un joueur lit les refus en français. */
     @GameTest(template = TEMPLATE, batch = BATCH)
-    public static void defaultRefusalsAreInFrench(GameTestHelper helper) {
+    public static void defaultRefusalsAreTranslationKeys(GameTestHelper helper) {
         try (RegionFixture region = region(helper, "french")) {
             helper.setBlock(INSIDE.below(), Blocks.STONE);
             try (SimulatedPlayer stranger = survivor(helper, "french_in", INSIDE)) {
                 int result = ForgeHooks.onBlockBreakEvent(helper.getLevel(), GameType.SURVIVAL, stranger,
                         helper.absolutePos(INSIDE.below()));
                 helper.assertTrue(result == -1, "casse : non refusee");
-                helper.assertTrue(heard(stranger, "vous ne pouvez pas casser ce bloc"), "refus pas en francais");
-                helper.assertTrue(Flags.ENTRY_DENY_MESSAGE.getDefault().contains("entrer"), "entree pas en francais");
-                helper.assertTrue(Flags.EXIT_DENY_MESSAGE.getDefault().contains("sortir"), "sortie pas en francais");
+                helper.assertTrue(Heard.keys(stranger, "protection.deny", "protection.what.break"),
+                        "le refus n'est pas une cle");
+                helper.assertTrue("protection.deny.entry".equals(Flags.ENTRY_DENY_MESSAGE.getDefault())
+                        && "protection.deny.exit".equals(Flags.EXIT_DENY_MESSAGE.getDefault()),
+                        "les messages par defaut d'entree et de sortie ne sont pas des cles");
             }
         }
         helper.succeed();
@@ -192,6 +194,23 @@ public final class PlayerStateGameTests {
 
     private static boolean hurts(ServerPlayer player, DamageSource source) {
         return ForgeHooks.onPlayerAttack(player, source, 4.0F);
+    }
+
+    /** Le message du staff reste son texte ; seul le geste, que le serveur ajoute, est traduit chez le joueur. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void aStaffRefusalKeepsItsTextAndTranslatesTheGesture(GameTestHelper helper) {
+        try (RegionFixture region = region(helper, "words")) {
+            region.region().setFlag(Flags.DENY_MESSAGE, "&cInterdit de %what% ici !");
+            helper.setBlock(INSIDE.below(), Blocks.STONE);
+            try (SimulatedPlayer stranger = survivor(helper, "words_in", INSIDE)) {
+                ForgeHooks.onBlockBreakEvent(helper.getLevel(), GameType.SURVIVAL, stranger,
+                        helper.absolutePos(INSIDE.below()));
+                helper.assertTrue(heard(stranger, "Interdit de ") && heard(stranger, " ici !"), "texte du staff perdu");
+                helper.assertTrue(Heard.keys(stranger, "protection.what.break"), "le geste n'est pas traduit");
+                helper.assertTrue(!heard(stranger, "%what%"), "%what% est reste tel quel");
+            }
+        }
+        helper.succeed();
     }
 
     private static Component said(ServerPlayer player) {

@@ -32,7 +32,7 @@ public class MCEFDownloaderMenu extends Screen {
     private final Screen menu;
 
     public MCEFDownloaderMenu(Screen menu) {
-        super(Component.literal("MCEF is downloading required libraries..."));
+        super(Component.translatable("browser.download.title"));
         this.menu = menu;
     }
 
@@ -74,7 +74,7 @@ public class MCEFDownloaderMenu extends Screen {
         // putting this here incase I want to re-add a third line later on
         // allows me to generalize the code to not care about line count
         String[] text = new String[]{
-                MCEFDownloadListener.INSTANCE.getTask(),
+                task(),
                 Math.round(MCEFDownloadListener.INSTANCE.getProgress() * 100) + "%",
         };
 
@@ -113,6 +113,12 @@ public class MCEFDownloaderMenu extends Screen {
         poseStack.popPose();
 
         // TODO: if listener.isFailed(), draw some "Failed to initialize MCEF" text with an "OK" button to proceed
+    }
+
+    /** La tâche en cours, vide tant que le téléchargement n'en a pas annoncé. */
+    private static String task() {
+        String key = MCEFDownloadListener.INSTANCE.getTask();
+        return key == null ? "" : Component.translatable(key).getString();
     }
 
     @Override

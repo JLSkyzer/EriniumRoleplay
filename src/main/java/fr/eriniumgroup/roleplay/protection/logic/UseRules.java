@@ -28,7 +28,7 @@ import java.util.List;
  */
 public final class UseRules {
 
-    /** @param what ce que le joueur essayait de faire, pour le message de refus */
+    /** @param what le geste refusé ({@code protection.what.<geste>}) */
     public record Check(String what, StateFlag[] flags) {
     }
 
@@ -39,30 +39,30 @@ public final class UseRules {
     public static Check of(BlockState state, @Nullable BlockEntity entity) {
         Block block = state.getBlock();
         if (isBuildingIfUsed(block)) {
-            return check("utiliser ceci");
+            return check("use");
         }
         if (isInventory(block) || entity instanceof Container) {
-            return check("ouvrir ceci", Flags.CHEST_ACCESS);
+            return check("open", Flags.CHEST_ACCESS);
         }
         if (state.is(BlockTags.ANVIL)) {
-            return check("utiliser ceci", Flags.USE_ANVIL);
+            return check("use", Flags.USE_ANVIL);
         }
         if (state.is(BlockTags.BEDS)) {
-            return check("dormir", Flags.INTERACT, Flags.SLEEP);
+            return check("sleep", Flags.INTERACT, Flags.SLEEP);
         }
         if (block instanceof RespawnAnchorBlock) {
-            return check("utiliser les ancres de réapparition", Flags.INTERACT, Flags.RESPAWN_ANCHORS);
+            return check("respawn_anchor", Flags.INTERACT, Flags.RESPAWN_ANCHORS);
         }
         if (block instanceof TntBlock) {
-            return check("utiliser des explosifs", Flags.INTERACT, Flags.TNT);
+            return check("explosives", Flags.INTERACT, Flags.TNT);
         }
         if (isUse(state, block)) {
-            return check("utiliser ceci", Flags.INTERACT, Flags.USE);
+            return check("use", Flags.INTERACT, Flags.USE);
         }
         // Un bloc ajoute par un mod est suppose reagir au clic, comme un bloc inconnu du plugin.
         if (isOtherInteractive(state, block)
                 || !"minecraft".equals(BuiltInRegistries.BLOCK.getKey(block).getNamespace())) {
-            return check("utiliser ceci", Flags.INTERACT);
+            return check("use", Flags.INTERACT);
         }
         return null;
     }

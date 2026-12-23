@@ -31,7 +31,7 @@ public final class ClientRegionView {
         announceIfEmpty = show;
         view = null;
         Network.CHANNEL.sendToServer(new ShowRegionsPacket(show));
-        tell(show ? "Régions affichées" : "Régions masquées");
+        tell(show ? "protection.view.shown" : "protection.view.hidden");
     }
 
     public static void accept(RegionViewPacket packet) {
@@ -41,7 +41,7 @@ public final class ClientRegionView {
         }
         view = packet;
         if (announceIfEmpty && packet.regions().isEmpty()) {
-            tell("Aucune région à afficher ici");
+            tell("protection.view.none");
         }
         announceIfEmpty = false;
     }
@@ -57,9 +57,9 @@ public final class ClientRegionView {
         return view;
     }
 
-    private static void tell(String message) {
+    private static void tell(String key) {
         if (Minecraft.getInstance().player != null) {
-            Minecraft.getInstance().player.displayClientMessage(Component.literal(message), true);
+            Minecraft.getInstance().player.displayClientMessage(Component.translatable(key), true);
         }
     }
 }

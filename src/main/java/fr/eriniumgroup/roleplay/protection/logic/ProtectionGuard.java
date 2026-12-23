@@ -15,6 +15,7 @@ import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +41,7 @@ public final class ProtectionGuard {
      * Regle de construction : membre ou proprietaire de la zone, sauf si un des flags l'autorise ou l'interdit.
      * Les operateurs passent outre.
      *
-     * @param what ce que le joueur essayait de faire, pour le message de refus ; {@code null} refuse sans rien dire
+     * @param what le geste refusé ({@code protection.what.<geste>}) ; {@code null} refuse sans rien dire
      */
     public static boolean canBuild(ServerPlayer player, ServerLevel level, BlockPos pos, @Nullable String what,
                                    StateFlag... flags) {
@@ -58,7 +59,7 @@ public final class ProtectionGuard {
             return true;
         }
         if (what != null) {
-            tell(player, local, query.queryValue(location, local, Flags.DENY_MESSAGE), what);
+            tell(player, local, query.queryValue(location, local, Flags.DENY_MESSAGE), DenyMessages.what(what));
         }
         return false;
     }
@@ -98,7 +99,7 @@ public final class ProtectionGuard {
                 && query.queryState(target, local, Flags.PVP) != StateFlag.State.DENY) {
             return true;
         }
-        tell(attacker, local, query.queryValue(target, local, Flags.DENY_MESSAGE), "PvP");
+        tell(attacker, local, query.queryValue(target, local, Flags.DENY_MESSAGE), DenyMessages.what("pvp"));
         return false;
     }
 
@@ -132,7 +133,7 @@ public final class ProtectionGuard {
         return new Location(world, pos.getX(), pos.getY(), pos.getZ());
     }
 
-    private static void tell(ServerPlayer player, LocalPlayer local, @Nullable String message, String what) {
+    private static void tell(ServerPlayer player, LocalPlayer local, @Nullable String message, Component what) {
         long now = System.currentTimeMillis();
         Long last = LAST_MESSAGE.get(player.getUUID());
         if (message == null || message.isEmpty() || last != null && now - last < MESSAGE_DELAY_MS) {
@@ -142,12 +143,17 @@ public final class ProtectionGuard {
         say(local, message, what);
     }
 
-    /** Le refus tel que le plugin l'écrit, avec {@code %what%} ; rien si la région n'a pas de message. */
-    public static void say(LocalPlayer local, @Nullable String message, String what) {
-        if (message != null && !message.isEmpty()) {
-            String text = WorldGuard.getInstance().getPlatform().getMatcher().replaceMacros(local, message);
-            local.printRaw(CommandUtils.replaceColorMacros(text).replace("%what%", what));
+    /** Le message par défaut traduit, ou le texte du staff ; rien si la région n'a pas de message. */
+    public static void say(LocalPlayer local, @Nullable String message, Component what) {
+        if (message == null || message.isEmpty()) {
+            return;
         }
+        Component refusal = DenyMessages.standard(message, what);
+        if (refusal == null) {
+            String text = WorldGuard.getInstance().getPlatform().getMatcher().replaceMacros(local, message);
+            refusal = DenyMessages.custom(CommandUtils.replaceColorMacros(text), what);
+        }
+        ((ForgeLocalPlayer) local).send(refusal);
     }
 
     private static final String ORIGIN = "erinium_roleplay:origin";

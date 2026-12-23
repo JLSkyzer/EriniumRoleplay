@@ -7,6 +7,7 @@ import com.sk89q.worldguard.util.command.CommandFilter;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
+import fr.eriniumgroup.roleplay.protection.logic.DenyMessages;
 import fr.eriniumgroup.roleplay.protection.logic.ProtectionGuard;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +33,7 @@ public final class ChatHandler {
         ForgeLocalPlayer local = ForgeLocalPlayer.of(player);
         ApplicableRegionSet set = regionsAt(local);
         if (!set.testState(local, Flags.SEND_CHAT)) {
-            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), "discuter");
+            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), DenyMessages.what("chat"));
             event.setCanceled(true);
         }
     }
@@ -54,7 +55,7 @@ public final class ChatHandler {
         String typed = text.startsWith("/") ? text : "/" + text;
         if (!new CommandFilter(set.queryValue(local, Flags.ALLOWED_CMDS), set.queryValue(local, Flags.BLOCKED_CMDS))
                 .apply(typed)) {
-            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), "utiliser " + typed);
+            ProtectionGuard.say(local, set.queryValue(local, Flags.DENY_MESSAGE), DenyMessages.what("command", typed));
             event.setCanceled(true);
         }
     }

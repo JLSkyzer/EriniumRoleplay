@@ -58,6 +58,21 @@ public final class MovementGameTests {
         });
     }
 
+    /** Sans message du staff, le refus d'entrer est une clé que le client traduit. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void theDefaultEntryRefusalIsATranslationKey(GameTestHelper helper) {
+        RegionFixture region = region(helper, "keyin");
+        region.region().setFlag(Flags.ENTRY, StateFlag.State.DENY);
+        SimulatedPlayer stranger = SimulatedPlayer.join(helper, "key_no", OUTSIDE);
+        helper.runAfterDelay(2, () -> walk(helper, stranger, INSIDE));
+        helper.runAfterDelay(6, () -> {
+            try (region; stranger) {
+                helper.assertTrue(Heard.keys(stranger, "protection.deny.entry"), "entry : pas la cle par defaut");
+                helper.succeed();
+            }
+        });
+    }
+
     /** {@code /tp} dans la région : ramené une fois, sans ping-pong. */
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void entryDenySendsATeleportBackOnce(GameTestHelper helper) {

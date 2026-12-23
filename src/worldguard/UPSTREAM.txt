@@ -26,3 +26,5 @@ Fichiers retouches (et pourquoi) :
   moment de la pose.
 - YamlRegionFile.loadAll : toute faute de syntaxe (YAMLException), l'absence de table 'regions' dans un fichier non vide
   ou une region illisible font echouer le chargement. En amont : plantage, monde vide ou region effacee en silence.
+- Flags.java : les messages par defaut deny-message, entry-deny-message et exit-deny-message sont des cles de
+  traduction (protection.deny...), traduites par le client (protection/logic/DenyMessages).
