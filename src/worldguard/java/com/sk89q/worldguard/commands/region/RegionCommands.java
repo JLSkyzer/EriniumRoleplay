@@ -43,6 +43,8 @@ import com.sk89q.worldedit.util.formatting.text.format.TextColor;
 import com.sk89q.worldedit.util.formatting.text.format.TextDecoration;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.gamemode.GameModes;
+import com.sk89q.worldguard.util.Texts;
+import com.sk89q.worldguard.util.TranslatedCommandException;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.commands.task.RegionAdder;
@@ -731,7 +733,7 @@ public final class RegionCommands extends RegionCommandsBase {
 
         existing.setPriority(priority);
 
-        sender.print("Priority of '" + existing.getId() + "' set to " + priority + " (higher numbers override).");
+        sender.print(Texts.message("rg.priority_set", existing.getId(), priority));
         checkSpawnOverlap(sender, world, existing);
     }
 
@@ -865,7 +867,7 @@ public final class RegionCommands extends RegionCommandsBase {
         World world = null;
         try {
             world = checkWorld(args, sender, 'w'); // Get the world
-        } catch (CommandException ignored) {
+        } catch (CommandException | TranslatedCommandException ignored) {
             // assume the user wants to reload all worlds
         }
 
@@ -925,7 +927,7 @@ public final class RegionCommands extends RegionCommandsBase {
         World world = null;
         try {
             world = checkWorld(args, sender, 'w'); // Get the world
-        } catch (CommandException ignored) {
+        } catch (CommandException | TranslatedCommandException ignored) {
             // assume user wants to save all worlds
         }
 
@@ -1117,7 +1119,7 @@ public final class RegionCommands extends RegionCommandsBase {
         World world = null;
         try {
             world = checkWorld(args, sender, 'w');
-        } catch (CommandException ignored) {
+        } catch (CommandException | TranslatedCommandException ignored) {
         }
 
         LoggerToChatHandler handler = null;

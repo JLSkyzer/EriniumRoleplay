@@ -11,8 +11,12 @@ import com.sk89q.minecraft.util.commands.SimpleInjector;
 import com.sk89q.minecraft.util.commands.WrappedCommandException;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.forge.ForgeAdapter;
+import com.sk89q.worldedit.util.formatting.text.Component;
+import com.sk89q.worldedit.util.formatting.text.format.TextColor;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.commands.ProtectionCommands;
+import com.sk89q.worldguard.util.Texts;
+import com.sk89q.worldguard.util.TranslatedCommandException;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
 import fr.eriniumgroup.roleplay.protection.adapter.Permissions;
 import net.minecraft.commands.CommandSourceStack;
@@ -101,19 +105,40 @@ public final class RegionCommandBridge {
             execute(actor, split(line));
             return 1;
         } catch (CommandPermissionsException e) {
-            actor.printError("You don't have permission.");
+            error(actor, Texts.of("rg.no_permission"));
         } catch (MissingNestedCommandException e) {
-            actor.printError(e.getUsage());
+            error(actor, Texts.of("rg.usage", e.getUsage()));
         } catch (CommandUsageException e) {
-            actor.printError(e.getMessage());
-            actor.printError(e.getUsage());
+            error(actor, usageProblem(e.getMessage()));
+            error(actor, Texts.of("rg.usage", e.getUsage()));
         } catch (WrappedCommandException e) {
             LOGGER.error("Protection : /rg {} a echoue", line, e.getCause());
-            actor.printError(String.valueOf(e.getCause().getMessage()));
+            error(actor, Texts.of("rg.failed", String.valueOf(e.getCause().getMessage())));
+        } catch (TranslatedCommandException e) {
+            error(actor, e.component());
         } catch (CommandException e) {
             actor.printError(e.getMessage());
         }
         return 0;
+    }
+
+    private static void error(Actor actor, Component message) {
+        actor.print(message.color(TextColor.RED));
+    }
+
+    /** Le lecteur de commandes (bibliothèque de WorldEdit) écrit ses fautes en anglais : on les reconnaît. */
+    private static Component usageProblem(String message) {
+        String said = String.valueOf(message);
+        if (said.startsWith("Too few arguments")) {
+            return Texts.of("rg.too_few");
+        }
+        if (said.startsWith("Too many arguments")) {
+            return Texts.of("rg.too_many");
+        }
+        if (said.startsWith("Unknown flag")) {
+            return Texts.of("rg.unknown_switch", said.substring(said.indexOf(':') + 1).trim());
+        }
+        return Texts.of("rg.bad_usage", said);
     }
 
     /** Traduit les erreurs de WorldEdit et de WorldGuard en messages de commande, comme le plugin. */
@@ -123,6 +148,10 @@ public final class RegionCommandBridge {
         } catch (Throwable thrown) {
             Throwable next = thrown;
             do {
+                // L'ancien cadre l'a emballée : elle garde sa clé.
+                if (next instanceof TranslatedCommandException translated) {
+                    throw translated;
+                }
                 try {
                     WorldGuard.getInstance().getExceptionConverter().convert(next);
                 } catch (org.enginehub.piston.exception.CommandException converted) {

@@ -362,5 +362,17 @@
   "browser.download.title": "Téléchargement des bibliothèques du navigateur…",
   "browser.download.chromium": "Téléchargement de Chromium",
   "browser.download.checksum": "Téléchargement de la somme de contrôle",
-  "browser.download.extract": "Extraction"
+  "browser.download.extract": "Extraction",
+
+  "rg.no_permission": "Vous n’avez pas la permission.",
+  "rg.usage": "Utilisation : %s",
+  "rg.too_few": "Il manque des arguments.",
+  "rg.too_many": "Trop d’arguments.",
+  "rg.unknown_switch": "Option inconnue : %s",
+  "rg.bad_usage": "Commande mal écrite : %s",
+  "rg.failed": "La commande a échoué : %s",
+  "rg.region_missing": "Aucune région ne porte le nom « %s ».",
+  "rg.priority_set": "Priorité de « %s » fixée à %s (le plus grand nombre l’emporte).",
+
+  "rg.has_children": "La région « %s » a des régions enfants. -f les supprime avec elle, -u les détache."
 }

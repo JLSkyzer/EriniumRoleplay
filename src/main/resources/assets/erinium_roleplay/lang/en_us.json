@@ -362,5 +362,17 @@
   "browser.download.title": "Downloading the browser libraries…",
   "browser.download.chromium": "Downloading Chromium",
   "browser.download.checksum": "Downloading the checksum",
-  "browser.download.extract": "Extracting"
+  "browser.download.extract": "Extracting",
+
+  "rg.no_permission": "You do not have permission.",
+  "rg.usage": "Usage: %s",
+  "rg.too_few": "Too few arguments.",
+  "rg.too_many": "Too many arguments.",
+  "rg.unknown_switch": "Unknown switch: %s",
+  "rg.bad_usage": "Bad command: %s",
+  "rg.failed": "The command failed: %s",
+  "rg.region_missing": "No region could be found with the name of '%s'.",
+  "rg.priority_set": "Priority of '%s' set to %s (higher numbers override).",
+
+  "rg.has_children": "The region '%s' has child regions. Use -f to force removal of children or -u to unset the parent value of these children."
 }

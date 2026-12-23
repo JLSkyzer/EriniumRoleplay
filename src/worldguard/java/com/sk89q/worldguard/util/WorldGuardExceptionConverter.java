@@ -19,6 +19,7 @@
 
 package com.sk89q.worldguard.util;
 
+import com.google.common.collect.ImmutableList;
 import com.sk89q.minecraft.util.commands.CommandException;
 import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.internal.command.exception.ExceptionConverterHelper;
@@ -41,6 +42,19 @@ public class WorldGuardExceptionConverter extends ExceptionConverterHelper {
 
     private CommandException newCommandException(String message, Throwable cause) {
         return new CommandException(message, cause);
+    }
+
+    /* Erinium : une erreur dite par une clé garde son composant. getMessage non vide, sinon WorldEdit écrit
+       « Unknown error. » à sa place. */
+    @ExceptionMatch
+    public void convert(TranslatedCommandException e) {
+        String key = e.getMessage();
+        throw new org.enginehub.piston.exception.CommandException(e.component(), ImmutableList.of()) {
+            @Override
+            public String getMessage() {
+                return key;
+            }
+        };
     }
 
     @ExceptionMatch

@@ -39,6 +39,7 @@ import com.sk89q.worldedit.util.formatting.text.event.ClickEvent;
 import com.sk89q.worldedit.util.formatting.text.event.HoverEvent;
 import com.sk89q.worldedit.util.formatting.text.format.TextColor;
 import com.sk89q.worldedit.world.World;
+import com.sk89q.worldguard.util.Texts;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.internal.permission.RegionPermissionModel;
@@ -160,8 +161,7 @@ class RegionCommandsBase {
                 return region;
             }
 
-            throw new CommandException(
-                    "No region could be found with the name of '" + id + "'.");
+            throw Texts.error("rg.region_missing", id);
         }
 
         return region;

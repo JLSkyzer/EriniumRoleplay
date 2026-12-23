@@ -19,6 +19,17 @@ final class Heard {
                 .anyMatch(packet -> packet.content() != null && parts(packet.content()).containsAll(List.of(wanted)));
     }
 
+    /** Tout ce que le joueur a reçu, pour le message d'un essai en échec. */
+    static List<List<String>> all(SimulatedPlayer player) {
+        return player.received(ClientboundSystemChatPacket.class).stream()
+                .filter(packet -> packet.content() != null)
+                .map(packet -> {
+                    List<String> parts = parts(packet.content());
+                    return parts.isEmpty() ? List.of(packet.content().getString()) : parts;
+                })
+                .toList();
+    }
+
     /** Les clés et les arguments texte d'un composant, à toute profondeur. */
     static List<String> parts(Component component) {
         List<String> parts = new ArrayList<>();

@@ -28,3 +28,5 @@ Fichiers retouches (et pourquoi) :
   ou une region illisible font echouer le chargement. En amont : plantage, monde vide ou region effacee en silence.
 - Flags.java : les messages par defaut deny-message, entry-deny-message et exit-deny-message sont des cles de
   traduction (protection.deny...), traduites par le client (protection/logic/DenyMessages).
+- Textes des commandes : des cles de traduction (util/Texts, util/TranslatedCommandException) au lieu des phrases
+  anglaises de l'amont.
