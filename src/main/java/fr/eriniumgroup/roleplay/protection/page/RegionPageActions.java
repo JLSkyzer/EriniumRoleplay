@@ -411,7 +411,7 @@ public final class RegionPageActions {
             if (!(flag.getExtent() instanceof World)) {
                 throw new Refusal("teleport_failed");
             }
-            local.teleport(flag, "", "");
+            local.teleport(flag);
         } else {
             BlockPos spot = freeSpot(level, region);
             if (spot == null) {

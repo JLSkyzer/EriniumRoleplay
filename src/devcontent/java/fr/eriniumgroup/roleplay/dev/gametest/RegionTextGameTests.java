@@ -65,6 +65,28 @@ public final class RegionTextGameTests {
         });
     }
 
+    /** La fiche, la liste et une faute de saisie : rien n'arrive en phrase toute faite. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void theSheetTheListAndAMistakeAreKeys(GameTestHelper helper) {
+        RegionFixture region = RegionFixture.define(helper, "text_sheet", MIN, MAX);
+        SimulatedPlayer admin = SimulatedPlayer.join(helper, "text_reader", INSIDE, 2);
+        run(helper, admin.createCommandSourceStack(), "rg info text_sheet");
+        run(helper, admin.createCommandSourceStack(), "rg list -i text_sheet");
+        run(helper, admin.createCommandSourceStack(), "rg flags text_sheet");
+        run(helper, admin.createCommandSourceStack(), "rg remove text_sheet -f -u");
+        helper.runAfterDelay(20, () -> {
+            try (region; admin) {
+                helper.assertTrue(Heard.keys(admin, "rg.info.title", "rg.info.region", "rg.info.flags", "rg.info.owners",
+                        "rg.info.members", "rg.info.bounds"), "fiche : clés manquantes");
+                helper.assertTrue(Heard.keys(admin, "rg.list.title", "rg.button.info"), "liste : clés manquantes");
+                helper.assertTrue(Heard.keys(admin, "rg.flags.title", "rg.value.allow", "rg.value.deny"),
+                        "aide aux flags : clés manquantes");
+                helper.assertTrue(Heard.keys(admin, "rg.remove_both"), "faute de saisie : pas de clé");
+                helper.succeed();
+            }
+        });
+    }
+
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void theConsoleReadsEnglish(GameTestHelper helper) {
         List<String> read = new ArrayList<>();

@@ -32,8 +32,6 @@ import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.regions.Polygonal2DRegion;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.regions.RegionSelector;
-import com.sk89q.worldedit.util.formatting.component.ErrorFormat;
-import com.sk89q.worldedit.util.formatting.component.SubtleFormat;
 import com.sk89q.worldedit.util.formatting.text.TextComponent;
 import com.sk89q.worldedit.util.formatting.text.event.ClickEvent;
 import com.sk89q.worldedit.util.formatting.text.event.HoverEvent;
@@ -98,7 +96,7 @@ class RegionCommandsBase {
                     World override = WorldEdit.getInstance().getSessionManager().get(sender).getWorldOverride();
                     if (override != null) {
                         if (sender instanceof LocalPlayer && !override.equals(((LocalPlayer) sender).getWorld())) {
-                            sender.printDebug(TextComponent.of("Using //world override for region command: " + override.getName()));
+                            sender.printDebug(Texts.of("rg.world_override", override.getName()));
                         }
                         return override;
                     }
@@ -108,7 +106,7 @@ class RegionCommandsBase {
             if (sender instanceof LocalPlayer) {
                 return ((LocalPlayer) sender).getWorld();
             } else {
-                throw new CommandException("Please specify " + "the world with -" + flag + " world_name.");
+                throw Texts.error("rg.specify_world", flag);
             }
         }
     }
@@ -123,13 +121,11 @@ class RegionCommandsBase {
      */
     protected static String checkRegionId(String id, boolean allowGlobal) throws CommandException {
         if (!ProtectedRegion.isValidId(id)) {
-            throw new CommandException(
-                    "The region name of '" + id + "' contains characters that are not allowed.");
+            throw Texts.error("rg.bad_name", id);
         }
 
         if (!allowGlobal && id.equalsIgnoreCase("__global__")) { // Sorry, no global
-            throw new CommandException(
-                    "Sorry, you can't use __global__ here.");
+            throw Texts.error("rg.no_global");
         }
 
         return id;
@@ -208,13 +204,10 @@ class RegionCommandsBase {
         if (set.size() == 0) {
             if (allowGlobal) {
                 ProtectedRegion global = checkExistingRegion(regionManager, "__global__", true);
-                player.printDebug("You're not standing in any " +
-                        "regions. Using the global region for this world instead.");
+                player.printDebug(Texts.of("rg.using_global"));
                 return global;
             }
-            throw new CommandException(
-                    "You're not standing in a region. " +
-                            "Specify an ID if you want to select a specific region.");
+            throw Texts.error("rg.not_standing");
         } else if (set.size() > 1) {
             boolean first = true;
             Set<ProtectedRegion> filteredRegions = set.getRegions().stream().filter(permissionPredicate).collect(Collectors.toSet());
@@ -222,7 +215,7 @@ class RegionCommandsBase {
 
             final TextComponent.Builder builder = TextComponent.builder("");
             if (!filteredRegions.isEmpty()) {
-                builder.append(TextComponent.of("Current regions: ", TextColor.GOLD));
+                builder.append(Texts.of("rg.current_regions").color(TextColor.GOLD));
                 for (ProtectedRegion region : filteredRegions) {
                     if (!first) {
                         builder.append(TextComponent.of(", "));
@@ -230,20 +223,20 @@ class RegionCommandsBase {
                     first = false;
                     TextComponent regionComp = TextComponent.of(region.getId(), TextColor.AQUA);
                     if (rgCmd != null && rgCmd.contains("%id%")) {
-                        regionComp = regionComp.hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, TextComponent.of("Click to pick this region")))
+                        regionComp = regionComp.hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, Texts.of("rg.pick")))
                                 .clickEvent(ClickEvent.of(ClickEvent.Action.RUN_COMMAND, rgCmd.replace("%id%", region.getId())));
                     }
                     builder.append(regionComp);
                 }
                 if (hiddenRegions > 0) {
-                    builder.append(TextComponent.of(", and " + hiddenRegions + " hidden regions", TextColor.GRAY));
+                    builder.append(TextComponent.of(", ")).append(Texts.of("rg.hidden", hiddenRegions).color(TextColor.GRAY));
                 }
             } else {
-                builder.append(TextComponent.of("Current regions: ", TextColor.GOLD));
-                builder.append(TextComponent.of(hiddenRegions + " hidden regions", TextColor.GRAY));
+                builder.append(Texts.of("rg.current_regions").color(TextColor.GOLD));
+                builder.append(Texts.of("rg.hidden", hiddenRegions).color(TextColor.GRAY));
             }
             player.print(builder.build());
-            throw new CommandException("You're standing in several regions (please pick one).");
+            throw Texts.error("rg.several");
         }
 
         return set.iterator().next();
@@ -265,9 +258,7 @@ class RegionCommandsBase {
             }
             return localSession.getRegionSelector(localSession.getSelectionWorld()).getRegion();
         } catch (IncompleteRegionException e) {
-            throw new CommandException("Please select an area first. " +
-                    "Use WorldEdit to make a selection! " +
-                    "(see: https://worldedit.enginehub.org/en/latest/usage/regions/selections/).");
+            throw Texts.error("rg.no_selection", "https://worldedit.enginehub.org/en/latest/usage/regions/selections/");
         }
     }
 
@@ -280,8 +271,7 @@ class RegionCommandsBase {
      */
     protected static void checkRegionDoesNotExist(RegionManager manager, String id, boolean mayRedefine) throws CommandException {
         if (manager.hasRegion(id)) {
-            throw new CommandException("A region with that name already exists. Please choose another name." +
-                    (mayRedefine ? " To change the shape, use /region redefine " + id + "." : ""));
+            throw mayRedefine ? Texts.error("rg.exists_redefine", "/region redefine " + id) : Texts.error("rg.exists");
         }
     }
 
@@ -293,15 +283,12 @@ class RegionCommandsBase {
      */
     protected static RegionManager checkRegionManager(World world) throws CommandException {
         if (!WorldGuard.getInstance().getPlatform().getGlobalStateManager().get(world).useRegions) {
-            throw new CommandException("Region support is disabled in the target world. " +
-                    "It can be enabled per-world in WorldGuard's configuration files. " +
-                    "However, you may need to restart your server afterwards.");
+            throw Texts.error("rg.disabled_here");
         }
 
         RegionManager manager = WorldGuard.getInstance().getPlatform().getRegionContainer().get(world);
         if (manager == null) {
-            throw new CommandException("Region data failed to load for this world. " +
-                    "Please ask a server administrator to read the logs to identify the reason.");
+            throw Texts.error("rg.load_failed");
         }
         return manager;
     }
@@ -328,7 +315,7 @@ class RegionCommandsBase {
             BlockVector3 max = selection.getMaximumPoint();
             return new ProtectedCuboidRegion(id, min, max);
         } else {
-            throw new CommandException("Sorry, you can only use cuboids and polygons for WorldGuard regions.");
+            throw Texts.error("rg.bad_shape");
         }
     }
 
@@ -345,8 +332,7 @@ class RegionCommandsBase {
             String failingList = Joiner.on(", ").join(failures.stream()
                     .map(regionManager -> "'" + regionManager.getName() + "'").collect(Collectors.toList()));
 
-            sender.print(TextComponent.of("(Warning: The background saving of region data is failing for these worlds: " + failingList + ". " +
-                    "Your changes are getting lost. See the server log for more information.)", TextColor.GOLD));
+            sender.print(Texts.of("rg.save_failing", failingList).color(TextColor.GOLD));
         }
     }
 
@@ -362,7 +348,7 @@ class RegionCommandsBase {
         }
         int height = region.getMaximumPoint().getY() - region.getMinimumPoint().getY();
         if (height <= 2) {
-            sender.printDebug("(Warning: The height of the region was " + (height + 1) + " block(s).)");
+            sender.printDebug(Texts.of("rg.low_height", height + 1));
         }
     }
 
@@ -375,9 +361,9 @@ class RegionCommandsBase {
      */
     protected static void informNewUser(Actor sender, RegionManager manager, ProtectedRegion region) {
         if (manager.size() <= 2) {
-            sender.print(SubtleFormat.wrap("(This region is NOW PROTECTED from modification from others. Don't want that? Use ")
-                            .append(TextComponent.of("/rg flag " + region.getId() + " passthrough allow", TextColor.AQUA))
-                            .append(TextComponent.of(")", TextColor.GRAY)));
+            sender.print(Texts.of("rg.now_protected",
+                    TextComponent.of("/rg flag %s passthrough allow".formatted(region.getId()), TextColor.AQUA))
+                    .color(TextColor.GRAY));
         }
     }
 
@@ -392,9 +378,10 @@ class RegionCommandsBase {
         ProtectedRegion spawn = WorldGuard.getInstance().getPlatform().getSpawnProtection(world);
         if (spawn != null) {
             if (!spawn.getIntersectingRegions(ImmutableList.of(region)).isEmpty()) {
-                sender.print(ErrorFormat.wrap("Warning!")
-                        .append(TextComponent.of(" This region overlaps vanilla's spawn protection. WorldGuard cannot " +
-                                "override this, and only server operators will be able to interact with this area.", TextColor.WHITE)));
+                sender.print(TextComponent.empty()
+                        .append(Texts.of("rg.warning").color(TextColor.RED))
+                        .append(TextComponent.space())
+                        .append(Texts.of("rg.spawn_overlap").color(TextColor.WHITE)));
                 return true;
             }
         }
@@ -416,10 +403,9 @@ class RegionCommandsBase {
             selector.setWorld(world);
             session.setRegionSelector(world, selector);
             selector.explainRegionAdjust(actor, session);
-            actor.print("Region selected as " + region.getType().getName());
+            actor.print(Texts.message("rg.selected", Texts.kind(region.getType().getName())));
         } else {
-            throw new CommandException("Can't select that region! " +
-                    "The region type '" + region.getType().getName() + "' can't be selected.");
+            throw Texts.error("rg.cannot_select", Texts.kind(region.getType().getName()));
         }
     }
 

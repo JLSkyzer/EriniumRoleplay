@@ -266,13 +266,12 @@ public final class ForgeLocalPlayer extends ForgePlayer implements LocalPlayer {
     }
 
     @Override
-    public void teleport(Location location, String successMessage, String failMessage) {
+    public boolean teleport(Location location) {
         if (location.getExtent() instanceof World world) {
             handle.teleportTo(ForgeAdapter.adapt(world), location.getX(), location.getY(), location.getZ(),
                     location.getYaw(), location.getPitch());
-            print(successMessage);
-        } else {
-            printError(failMessage);
+            return true;
         }
+        return false;
     }
 }

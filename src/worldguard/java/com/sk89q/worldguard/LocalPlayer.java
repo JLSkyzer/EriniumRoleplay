@@ -214,10 +214,10 @@ public interface LocalPlayer extends Player, RegionAssociable {
     void resetFallDistance();
 
     /**
-     * Teleport the player, potentially async, displaying the message on a success.
-     *  @param location location to teleport to
-     * @param successMessage message to display on success
-     * @param failMessage message to display on failure
+     * Teleport the player. Erinium : les messages sont écrits par l'appelant, qui les traduit.
+     *
+     * @param location location to teleport to
+     * @return false if the location is not in a world
      */
-    void teleport(Location location, String successMessage, String failMessage);
+    boolean teleport(Location location);
 }

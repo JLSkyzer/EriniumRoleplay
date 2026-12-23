@@ -21,11 +21,12 @@ package com.sk89q.worldguard.commands.task;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
+import com.sk89q.worldguard.util.Boxes;
+import com.sk89q.worldguard.util.Texts;
 import com.sk89q.minecraft.util.commands.CommandException;
 import org.enginehub.squirrelid.Profile;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.util.Location;
-import com.sk89q.worldedit.util.formatting.component.PaginationBox;
 import com.sk89q.worldedit.util.formatting.text.Component;
 import com.sk89q.worldedit.util.formatting.text.TextComponent;
 import com.sk89q.worldedit.util.formatting.text.event.ClickEvent;
@@ -133,14 +134,14 @@ public class RegionLister implements Callable<Integer> {
                         profile = WorldGuard.getInstance().getProfileService().findByName(name);
                     } catch (IOException e) {
                         log.log(Level.WARNING, "Failed UUID lookup of '" + name + "'", e);
-                        throw new CommandException("Failed to lookup the UUID of '" + name + "'");
+                        throw Texts.error("rg.list.uuid_failed", name);
                     } catch (InterruptedException e) {
                         log.log(Level.WARNING, "Failed UUID lookup of '" + name + "'", e);
-                        throw new CommandException("The lookup the UUID of '" + name + "' was interrupted");
+                        throw Texts.error("rg.list.uuid_interrupted", name);
                     }
 
                     if (profile == null) {
-                        throw new CommandException("A user by the name of '" + name + "' does not seem to exist.");
+                        throw Texts.error("rg.list.no_user", name);
                     }
 
                     uniqueId = profile.getUniqueId();
@@ -194,15 +195,15 @@ public class RegionLister implements Callable<Integer> {
         }
 
         RegionPermissionModel perms = sender.isPlayer() ? new RegionPermissionModel(sender) : null;
-        String title = ownerMatcher == null ? "Regions" : "Regions for " + ownerMatcher.getName();
+        Component title = ownerMatcher == null ? Texts.of("rg.list.title") : Texts.of("rg.list.title_of", ownerMatcher.getName());
         String cmd = "/rg list -w \"" + world + "\""
                 + (playerName != null ? " -p " + playerName : "")
                 + (nameOnly ? " -n" : "")
                 + (filterByIntersecting != null ? " -s" : "")
                 + (idFilter != null ? " -i " + idFilter : "")
                 + " %page%";
-        PaginationBox box = new RegionListBox(title, cmd, perms, entries, world);
-        sender.print(box.create(page));
+        RegionListLines lines = new RegionListLines(perms, entries, world);
+        sender.print(Boxes.page(title, cmd, page, entries.size(), Boxes.PER_PAGE, lines::line));
 
         return page;
     }
@@ -256,55 +257,48 @@ public class RegionLister implements Callable<Integer> {
         }
     }
 
-    private static class RegionListBox extends PaginationBox {
+    private static class RegionListLines {
         private final RegionPermissionModel perms;
         private final List<RegionListEntry> entries;
         private String world;
 
-        RegionListBox(String title, String cmd, RegionPermissionModel perms, List<RegionListEntry> entries, String world) {
-            super(title, cmd);
+        RegionListLines(RegionPermissionModel perms, List<RegionListEntry> entries, String world) {
             this.perms = perms;
             this.entries = entries;
             this.world = world;
         }
 
-        @Override
-        public Component getComponent(int number) {
+        Component line(int number) {
             final RegionListEntry entry = entries.get(number);
             final TextComponent.Builder builder = TextComponent.builder(number + 1 + ".").color(TextColor.LIGHT_PURPLE);
             if (entry.isOwner()) {
                 builder.append(TextComponent.space()).append(TextComponent.of("+", TextColor.DARK_AQUA)
-                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, TextComponent.of("Region Owner", TextColor.GOLD))));
+                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, Texts.of("rg.list.owner").color(TextColor.GOLD))));
             } else if (entry.isMember()) {
                 builder.append(TextComponent.space()).append(TextComponent.of("-", TextColor.AQUA)
-                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, TextComponent.of("Region Member", TextColor.GOLD))));
+                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, Texts.of("rg.list.member").color(TextColor.GOLD))));
             }
             builder.append(TextComponent.space()).append(TextComponent.of(entry.getRegion().getId(), TextColor.GOLD));
             if (perms != null && perms.mayLookup(entry.region)) {
-                builder.append(TextComponent.space().append(TextComponent.of("[Info]", TextColor.GRAY)
-                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, TextComponent.of("Click for info")))
+                builder.append(TextComponent.space().append(Texts.of("rg.button.info").color(TextColor.GRAY)
+                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, Texts.of("rg.click_info")))
                         .clickEvent(ClickEvent.of(ClickEvent.Action.RUN_COMMAND,
                                 "/rg info -w \"" + world + "\" " + entry.region.getId()))));
             }
             final Location teleFlag = FlagValueCalculator.getEffectiveFlagOf(entry.region, Flags.TELE_LOC, perms != null && perms.getSender() instanceof RegionAssociable ? (RegionAssociable) perms.getSender() : null);
             if (perms != null && teleFlag != null && perms.mayTeleportTo(entry.region)) {
-                builder.append(TextComponent.space().append(TextComponent.of("[TP]", TextColor.GRAY)
-                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, TextComponent.of("Click to teleport")))
+                builder.append(TextComponent.space().append(Texts.of("rg.button.tp").color(TextColor.GRAY)
+                        .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT, Texts.of("rg.click_teleport")))
                         .clickEvent(ClickEvent.of(ClickEvent.Action.RUN_COMMAND,
                                 "/rg tp -w \"" + world + "\" " + entry.region.getId()))));
             } else if (perms != null && perms.mayTeleportToCenter(entry.getRegion()) && entry.getRegion().isPhysicalArea()) {
-                builder.append(TextComponent.space().append(TextComponent.of("[TP-Center]", TextColor.GRAY)
+                builder.append(TextComponent.space().append(Texts.of("rg.button.tp_center").color(TextColor.GRAY)
                         .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT,
-                                TextComponent.of("Click to teleport to the center")))
+                                Texts.of("rg.click_center")))
                         .clickEvent(ClickEvent.of(ClickEvent.Action.RUN_COMMAND,
                                 "/rg tp -c -w \"" + world + "\" " + entry.region.getId()))));
             }
             return builder.build();
-        }
-
-        @Override
-        public int getComponentsSize() {
-            return entries.size();
         }
     }
 }

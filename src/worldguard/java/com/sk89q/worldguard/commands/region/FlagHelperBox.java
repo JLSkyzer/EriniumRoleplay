@@ -22,10 +22,13 @@ package com.sk89q.worldguard.commands.region;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterators;
+import java.util.Locale;
+import com.sk89q.worldguard.util.TranslatedCommandException;
+import com.sk89q.worldguard.util.Boxes;
+import com.sk89q.worldguard.util.Texts;
 import com.sk89q.worldedit.registry.Keyed;
 import com.sk89q.worldedit.registry.Registry;
 import com.sk89q.worldedit.util.Location;
-import com.sk89q.worldedit.util.formatting.component.PaginationBox;
 import com.sk89q.worldedit.util.formatting.text.Component;
 import com.sk89q.worldedit.util.formatting.text.TextComponent;
 import com.sk89q.worldedit.util.formatting.text.TranslatableComponent;
@@ -61,7 +64,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-class FlagHelperBox extends PaginationBox {
+class FlagHelperBox {
 
     private static final List<Flag<?>> FLAGS = WorldGuard.getInstance().getFlagRegistry().getAll().stream()
             .sorted((f1, f2) -> {
@@ -76,34 +79,43 @@ class FlagHelperBox extends PaginationBox {
             .collect(Collectors.toList());
     private static final int SIZE = FLAGS.size() == Flags.INBUILT_FLAGS.size() ? FLAGS.size() : FLAGS.size() + 1;
     private static final int PAD_PX_SIZE = 180;
+    private static final Set<String> KINDS = ImmutableSet.of("string", "boolean", "integer", "double", "location", "state",
+            "vector", "block_type", "item_type", "entity_type", "weather_type", "game_mode", "command");
     static final Set<Flag<?>> DANGER_ZONE = ImmutableSet.of(Flags.BUILD, Flags.PASSTHROUGH, Flags.BLOCK_PLACE, Flags.BLOCK_BREAK);
 
     private final World world;
     private final ProtectedRegion region;
     private final RegionPermissionModel perms;
     private boolean monoSpace;
+    private final String pageCommand;
+    private int componentsPerPage = Boxes.PER_PAGE;
+    private int currentPage = 1;
 
     FlagHelperBox(World world, ProtectedRegion region, RegionPermissionModel perms) {
-        super("Flags for " + region.getId(), "/rg flags -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" -p %page% " + region.getId());
+        this.pageCommand = "/rg flags -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" -p %page% " + region.getId();
         this.world = world;
         this.region = region;
         this.perms = perms;
     }
 
-    @Override
-    public Component getComponent(int number) {
+    void setComponentsPerPage(int componentsPerPage) {
+        this.componentsPerPage = componentsPerPage;
+    }
+
+    Component create(int page) throws TranslatedCommandException {
+        this.currentPage = page;
+        return Boxes.page(Texts.of("rg.flags.title", region.getId()), pageCommand, page, SIZE, componentsPerPage,
+                this::getComponent);
+    }
+
+    private Component getComponent(int number) {
         if (number == Flags.INBUILT_FLAGS.size()) {
-            return centerAndBorder(TextComponent.of("Third-Party Flags", TextColor.AQUA));
+            return Boxes.border(Texts.of("rg.flags.third_party").color(TextColor.AQUA));
         } else if (number > Flags.INBUILT_FLAGS.size()) {
             number -= 1;
         }
         Flag<?> flag = FLAGS.get(number);
         return createLine(flag, number >= Flags.INBUILT_FLAGS.size());
-    }
-
-    @Override
-    public int getComponentsSize() {
-        return SIZE;
     }
 
     private Component createLine(Flag<?> flag, boolean thirdParty) {
@@ -121,13 +133,13 @@ class FlagHelperBox extends PaginationBox {
         if (flag.usesMembershipAsDefault()) {
             builder.append(TextComponent.empty().append(TextComponent.of("*", TextColor.AQUA))
                     .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT,
-                            TextComponent.of("This is a special flag which defaults to allow for members, and deny for non-members"))));
+                            Texts.of("rg.flags.members_default"))));
             length += monoSpace ? 1 : FlagFontInfo.getPxLength('*');
         }
         if (flag == Flags.PASSTHROUGH) {
             builder.append(TextComponent.empty().append(TextComponent.of("*", TextColor.AQUA))
                     .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT,
-                            TextComponent.of("This is a special flag which overrides build checks. (Not movement related!)"))));
+                            Texts.of("rg.flags.passthrough_note"))));
             length += monoSpace ? 1 : FlagFontInfo.getPxLength('*');
         }
         int leftover = (monoSpace ? PAD_PX_SIZE / 3 : PAD_PX_SIZE) - length;
@@ -194,20 +206,21 @@ class FlagHelperBox extends PaginationBox {
             TextColor col = isExplicitSet ? TextColor.WHITE : inherited && currVal == choice ? TextColor.GRAY : TextColor.DARK_GRAY;
             Set<TextDecoration> styles = choice == defVal ? ImmutableSet.of(TextDecoration.UNDERLINED) : Collections.emptySet();
 
-            Component choiceComponent = TextComponent.empty().append(TextComponent.of(capitalize(String.valueOf(choice)), col, styles));
+            Component choiceComponent = TextComponent.empty().append(choiceName(choice, col, styles));
 
             List<Component> hoverTexts = new ArrayList<>();
             if (maySet) {
                 if (isExplicitSet) {
-                    hoverTexts.add(TextComponent.of("Click to unset", TextColor.GOLD));
+                    hoverTexts.add(Texts.of("rg.click_unset").color(TextColor.GOLD));
                 } else if (DANGER_ZONE.contains(flag) && !(ProtectedRegion.GLOBAL_REGION.equals(region.getId()) && flag == Flags.PASSTHROUGH)) {
-                    hoverTexts.add(TextComponent.of("Setting this flag may have unintended consequences.", TextColor.RED)
+                    hoverTexts.add(TextComponent.empty()
+                            .append(Texts.of("rg.flags.danger").color(TextColor.RED))
                             .append(TextComponent.newline())
-                            .append(TextComponent.of("Please read the documentation and set this flag manually if you really intend to.")
+                            .append(Texts.of("rg.flags.danger_read"))
                             .append(TextComponent.newline())
-                            .append(TextComponent.of("(Hint: You do not need to set this to protect the region!)"))));
+                            .append(Texts.of("rg.flags.danger_hint")));
                 } else {
-                    hoverTexts.add(TextComponent.of("Click to set", TextColor.GOLD));
+                    hoverTexts.add(Texts.of("rg.click_set").color(TextColor.GOLD));
                 }
             }
             Component valType = getToolTipHint(defVal, choice, inherited);
@@ -236,14 +249,18 @@ class FlagHelperBox extends PaginationBox {
             builder.append(TextComponent.space());
         }
         if (suggestChoice != null && perms.maySetFlag(region, flag)) {
-            builder.append(TextComponent.of(suggestChoice, TextColor.DARK_GRAY)
+            builder.append(Texts.of(suggestChoice).color(TextColor.DARK_GRAY)
                     .hoverEvent(HoverEvent.of(HoverEvent.Action.SHOW_TEXT,
-                            TextComponent.of("Click to set custom value", TextColor.GOLD)))
+                            Texts.of("rg.click_set_custom").color(TextColor.GOLD)))
                     .clickEvent(ClickEvent.of(ClickEvent.Action.SUGGEST_COMMAND, makeCommand(flag, ""))));
         }
     }
 
     private <V> void appendValueText(TextComponent.Builder builder, Flag<V> flag, String display, @Nullable Component hover) {
+        appendValueText(builder, flag, TextComponent.of(display), hover);
+    }
+
+    private <V> void appendValueText(TextComponent.Builder builder, Flag<V> flag, Component display, @Nullable Component hover) {
         V defVal = flag.getDefault();
         V currVal = region.getFlag(flag);
         boolean inherited = false;
@@ -261,14 +278,17 @@ class FlagHelperBox extends PaginationBox {
         TextColor col = isExplicitSet ? TextColor.WHITE : inherited ? TextColor.GRAY : TextColor.DARK_GRAY;
         Set<TextDecoration> styles = currVal == defVal ? ImmutableSet.of(TextDecoration.UNDERLINED) : Collections.emptySet();
 
-        Component displayComponent = TextComponent.empty().append(TextComponent.of(display, col, styles));
+        Component displayComponent = TextComponent.empty().append(display.color(col));
+        for (TextDecoration style : styles) {
+            displayComponent = displayComponent.decoration(style, true);
+        }
 
         List<Component> hoverTexts = new ArrayList<>();
         if (maySet) {
             if (isExplicitSet) {
-                hoverTexts.add(TextComponent.of("Click to change", TextColor.GOLD));
+                hoverTexts.add(Texts.of("rg.click_change").color(TextColor.GOLD));
             } else {
-                hoverTexts.add(TextComponent.of("Click to set", TextColor.GOLD));
+                hoverTexts.add(Texts.of("rg.click_set").color(TextColor.GOLD));
             }
         }
         Component valType = getToolTipHint(defVal, currVal, inherited);
@@ -302,16 +322,19 @@ class FlagHelperBox extends PaginationBox {
     }
 
     private String makeCommand(Flag<?> flag, Object choice) {
-        return "/rg flag -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" -h " + getCurrentPage()
+        return "/rg flag -w \"" + com.sk89q.worldguard.WorldGuard.worldKey(world) + "\" -h " + currentPage
                 + " " + region.getId() + " " + flag.getName() + " " + choice;
     }
 
-    private String capitalize(String value) {
-        if (value.isEmpty()) return value;
-        value = value.toLowerCase();
-        return value.length() > 1
-                ? Character.toUpperCase(value.charAt(0)) + value.substring(1)
-                : String.valueOf(Character.toUpperCase(value.charAt(0)));
+    /** Les choix d'un flag d'état ou oui/non sont traduits ; un nombre est montré tel quel. */
+    private static Component choiceName(Object choice, TextColor color, Set<TextDecoration> styles) {
+        Component name = choice instanceof StateFlag.State || choice instanceof Boolean
+                ? Texts.of("rg.value." + String.valueOf(choice).toLowerCase(Locale.ROOT)).color(color)
+                : TextComponent.of(String.valueOf(choice), color);
+        for (TextDecoration style : styles) {
+            name = name.decoration(style, true);
+        }
+        return name;
     }
 
     @Nullable
@@ -319,19 +342,13 @@ class FlagHelperBox extends PaginationBox {
         Component valType;
         if (inherited) {
             if (currVal == defVal) {
-                valType = TextComponent.of("Inherited & ")
-                        .append(TextComponent.of("default")
-                                .decoration(TextDecoration.UNDERLINED, true))
-                        .append(TextComponent.of(" value"));
+                valType = Texts.of("rg.flags.inherited_default");
             } else {
-                valType = TextComponent.of("Inherited value");
+                valType = Texts.of("rg.flags.inherited");
             }
         } else {
             if (currVal == defVal) {
-                valType = TextComponent.empty()
-                        .append(TextComponent.of("Default")
-                                .decoration(TextDecoration.UNDERLINED, true))
-                        .append(TextComponent.of(" value"));
+                valType = Texts.of("rg.flags.default");
             } else {
                 valType = null;
             }
@@ -360,12 +377,13 @@ class FlagHelperBox extends PaginationBox {
         if (currVal == null) {
             currVal = getInheritedValue(region, flag);
         }
-        String display = (currVal == null ? "" : currVal.size() + "x ") + subName;
+        Component kind = kindName(subName);
+        Component display = currVal == null ? kind : TextComponent.of(currVal.size() + "x ").append(kind);
         final String stringValue = currVal == null ? ""
                 : currVal.stream().map(String::valueOf).collect(Collectors.joining(","));
         TextComponent hoverComp = TextComponent.of("");
         if (currVal != null) {
-            hoverComp = hoverComp.append(TextComponent.of("Current values:"))
+            hoverComp = hoverComp.append(Texts.of("rg.flags.values"))
                     .append(TextComponent.newline()).append(TextComponent.of(stringValue));
         }
         appendValueText(builder, flag, display, hoverComp);
@@ -378,7 +396,7 @@ class FlagHelperBox extends PaginationBox {
         if (currVal == null) {
             currVal = getInheritedValue(region, flag);
         }
-        String display = currVal == null ? regName : currVal.getId();
+        Component display = currVal == null ? kindName(regName) : TextComponent.of(currVal.getId());
         appendValueText(builder, flag, display, null);
     }
 
@@ -390,13 +408,13 @@ class FlagHelperBox extends PaginationBox {
         if (currVal == null) {
             final Location defVal = flag.getDefault();
             if (defVal == null) {
-                appendValueText(builder, flag, "unset location", null);
+                appendValueText(builder, flag, Texts.of("rg.flags.unset_location"), null);
             } else {
-                appendValueText(builder, flag, defVal.toString(), TextComponent.of("Default value:")
+                appendValueText(builder, flag, defVal.toString(), TextComponent.empty().append(Texts.of("rg.flags.default_value"))
                         .append(TextComponent.newline()).append(TextComponent.of(defVal.toString())));
             }
         } else {
-            appendValueText(builder, flag, currVal.toString(), TextComponent.of("Current value:")
+            appendValueText(builder, flag, currVal.toString(), TextComponent.empty().append(Texts.of("rg.flags.current_value"))
                     .append(TextComponent.newline()).append(TextComponent.of(currVal.toString())));
         }
     }
@@ -419,7 +437,7 @@ class FlagHelperBox extends PaginationBox {
             choices.addAll(Arrays.asList(suggested));
         }
         //noinspection unchecked
-        appendValueChoices(builder, flag, (Iterator<V>) choices.iterator(), choices.isEmpty() ? "unset number" : "[custom]");
+        appendValueChoices(builder, flag, (Iterator<V>) choices.iterator(), choices.isEmpty() ? "rg.flags.unset_number" : "rg.flags.custom");
     }
 
     private void appendStringFlagValue(TextComponent.Builder builder, StringFlag flag) {
@@ -430,7 +448,12 @@ class FlagHelperBox extends PaginationBox {
         if (currVal == null) {
             final String defVal = flag.getDefault();
             if (defVal == null) {
-                appendValueText(builder, flag, "unset string", null);
+                appendValueText(builder, flag, Texts.of("rg.flags.unset_string"), null);
+            } else if (defVal.startsWith("protection.") || defVal.startsWith("rg.")) {
+                // Erinium : ces valeurs par défaut sont des clés de traduction, pas des phrases.
+                Component sentence = Texts.of(defVal, "…");
+                appendValueText(builder, flag, Texts.of("rg.flags.default_message"), TextComponent.empty()
+                        .append(Texts.of("rg.flags.default_value")).append(TextComponent.newline()).append(sentence));
             } else {
                 final TextComponent defComp = LegacyComponentSerializer.INSTANCE.deserialize(defVal);
                 String display = reduceToText(defComp);
@@ -438,7 +461,7 @@ class FlagHelperBox extends PaginationBox {
                 if (display.length() > 23) {
                     display = display.substring(0, 20) + "...";
                 }
-                appendValueText(builder, flag, display, TextComponent.of("Default value:")
+                appendValueText(builder, flag, display, TextComponent.empty().append(Texts.of("rg.flags.default_value"))
                         .append(TextComponent.newline()).append(defComp));
             }
         } else {
@@ -448,9 +471,15 @@ class FlagHelperBox extends PaginationBox {
             if (display.length() > 23) {
                 display = display.substring(0, 20) + "...";
             }
-            appendValueText(builder, flag, display, TextComponent.of("Current value:")
+            appendValueText(builder, flag, display, TextComponent.empty().append(Texts.of("rg.flags.current_value"))
                     .append(TextComponent.newline()).append(currComp));
         }
+    }
+
+    /** Le nom d'un genre de valeurs (registre ou type de flag) ; un genre inconnu est montré tel quel. */
+    private static Component kindName(String name) {
+        String slug = name.toLowerCase(Locale.ROOT).replace(' ', '_');
+        return KINDS.contains(slug) ? Texts.of("rg.kind." + slug) : TextComponent.of(name);
     }
 
     private static String reduceToText(Component component) {

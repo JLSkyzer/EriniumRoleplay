@@ -23,7 +23,8 @@ class LangParityTest {
 
     /** Les textes qui sont les mêmes dans les deux langues parce que ce sont des noms propres ou des mots communs aux deux langues. */
     private static final Set<String> SAME_IN_BOTH = Set.of("key.categories.erinium_roleplay",
-            "cadastre.page.flag.pistons", "cadastre.page.flag.tnt"); // mêmes mots dans les deux langues
+            "cadastre.page.flag.pistons", "cadastre.page.flag.tnt",
+            "rg.button.flags", "rg.button.tp"); // mêmes mots dans les deux langues
 
     private static final Pattern FORMAT = Pattern.compile("%(?:\\d+\\$)?[sd]");
     private static final Pattern BRACES = Pattern.compile("\\{[a-z]+}");

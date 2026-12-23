@@ -30,3 +30,6 @@ Fichiers retouches (et pourquoi) :
   traduction (protection.deny...), traduites par le client (protection/logic/DenyMessages).
 - Textes des commandes : des cles de traduction (util/Texts, util/TranslatedCommandException) au lieu des phrases
   anglaises de l'amont.
+- commands/region et commands/task : textes en cles ; boites et pages ecrites par util/Boxes (celles de WorldEdit
+  ecrivent leur pied en anglais) ; FlagHelperBox et RegionLister n'etendent plus PaginationBox.
+- LocalPlayer.teleport ne prend plus de messages (l'appelant les ecrit) ; teleport-message vaut par defaut la cle rg.tp.done.
