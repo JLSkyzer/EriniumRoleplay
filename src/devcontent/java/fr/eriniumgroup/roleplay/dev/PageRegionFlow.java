@@ -1,7 +1,6 @@
 package fr.eriniumgroup.roleplay.dev;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.math.BlockVector2;
 import com.sk89q.worldedit.math.BlockVector3;
@@ -15,21 +14,15 @@ import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedPolygonalRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEFBrowser;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeWorlds;
 import java.io.File;
-import java.lang.reflect.Field;
-import java.util.ArrayDeque;
 import java.util.List;
-import java.util.Queue;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -46,27 +39,9 @@ import org.enginehub.squirrelid.Profile;
 
 /**
  * La page des régions de bout en bout, dans un vrai monde : F6, clics sur la page, frappe au clavier, effets lus sur
- * le serveur. Enregistre aussi les images d'un film ({@code screenshots/film}). Le curseur jaune est posé par l'essai
- * pour que le film montre où l'on clique.
+ * le serveur. Enregistre aussi les images d'un film (voir {@link Scenario}).
  */
-final class PageRegionFlow {
-
-    private static final String CURSEUR = "window.__demo=window.__demo||function(sel){var e=document.querySelector(sel);"
-            + "if(!e){return;}e.scrollIntoView({block:'nearest'});var r=e.getBoundingClientRect();"
-            + "var d=document.getElementById('__curseur');if(!d){d=document.body.appendChild(document.createElement('div'));"
-            + "d.id='__curseur';d.style.cssText='position:fixed;width:22px;height:22px;margin:-11px;border-radius:50%;"
-            + "background:rgba(255,216,61,.7);border:2px solid #13252e;z-index:99;pointer-events:none;left:50%;top:50%;"
-            + "transition:left .4s,top .4s';}d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top+r.height/2)+'px';"
-            + "setTimeout(function(){if(e.tagName==='INPUT'){e.focus();}else{e.click();}},450);};";
-
-    private record Step(int delay, Predicate<Minecraft> ready, java.util.function.Consumer<Minecraft> action) {
-    }
-
-    private final Queue<Step> steps = new ArrayDeque<>();
-    private int ticks;
-    private int waited;
-    private boolean filming;
-    private int frame;
+final class PageRegionFlow extends Scenario {
 
     PageRegionFlow() {
         then(1, m -> {
@@ -130,48 +105,6 @@ final class PageRegionFlow {
         then(20, m -> m.screen.onClose());
     }
 
-    /** Vrai quand tout est joué. */
-    boolean tick(Minecraft minecraft) {
-        if (filming && ++ticks % 2 == 0) {
-            Screenshot.grab(minecraft.gameDirectory, String.format("film/f%05d.png", frame++),
-                    minecraft.getMainRenderTarget(), message -> {
-                    });
-        }
-        Step step = steps.peek();
-        if (step == null) {
-            return true;
-        }
-        if (!step.ready().test(minecraft)) {
-            if (++waited > 20 * 120) {
-                throw new IllegalStateException("condition jamais remplie, etapes restantes : " + steps.size());
-            }
-            return false;
-        }
-        waited++;
-        if (waited >= step.delay()) {
-            waited = 0;
-            steps.poll();
-            step.action().accept(minecraft);
-        }
-        return false;
-    }
-
-    /* ---- Écriture du scénario ---- */
-
-    private void when(int wait, Predicate<Minecraft> ready, java.util.function.Consumer<Minecraft> action) {
-        steps.add(new Step(wait, ready, action));
-    }
-
-    private void then(int wait, java.util.function.Consumer<Minecraft> action) {
-        when(wait, m -> true, action);
-    }
-
-    private void click(String selector, int after) {
-        then(5, m -> run(m, "window.__demo('" + selector.replace("'", "\\'") + "')"));
-        then(after, m -> {
-        });
-    }
-
     private void type(String text) {
         for (char c : text.toCharArray()) {
             then(2, m -> m.screen.charTyped(c, 0));
@@ -202,27 +135,7 @@ final class PageRegionFlow {
         }
     }
 
-    private static void server(Minecraft minecraft, java.util.function.Consumer<MinecraftServer> action) {
-        MinecraftServer server = minecraft.getSingleplayerServer();
-        server.execute(() -> action.accept(server));
-    }
-
-    private static void pressF6() {
-        KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F6));
-    }
-
-    private static void run(Minecraft minecraft, String script) {
-        try {
-            Field field = WebScreen.class.getDeclaredField("browser");
-            field.setAccessible(true);
-            MCEFBrowser browser = (MCEFBrowser) field.get(minecraft.screen);
-            browser.executeJavaScript(script, browser.getURL(), 0);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void createWorld(Minecraft minecraft) {
+    static void createWorld(Minecraft minecraft) {
         if (!(minecraft.screen instanceof TitleScreen)) {
             minecraft.setScreen(new TitleScreen());
         }
@@ -245,7 +158,7 @@ final class PageRegionFlow {
         return ProtectionFeature.regions(server.overworld()).getRegion(id);
     }
 
-    private static void prepare(MinecraftServer server) {
+    static void prepare(MinecraftServer server) {
         server.overworld().setDayTime(6000);
         server.overworld().getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
         ServerPlayer player = server.getPlayerList().getPlayers().get(0);

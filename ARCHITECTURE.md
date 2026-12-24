@@ -259,7 +259,7 @@ protection/
   protection (mixin), car vanilla détruit la monture s'il échoue.
 - Un suivi par tick passe par `TickGuard` : une exception est journalisée au lieu d'arrêter le serveur.
 - Sur un chemin chaud (tick aléatoire, liquide, plaque, faim), la région n'est interrogée que si vanilla allait agir.
-- Les messages vus par les joueurs sont en français ; les réponses de `/rg` restent en anglais.
+- Tout ce qu'une personne lit en jeu est une clé de traduction, `/rg` compris (§14).
 - **Affichage des régions** (F7) : le serveur choisit les régions que le joueur a le droit de voir (`logic/RegionViewRules` :
   staff tout, sinon les siennes, 128 blocs, 100 au plus) et les renvoie quand la liste change, au plus une fois par
   seconde ; le client dessine leurs traits sans test de profondeur ni brouillard (`logic/RegionOutline`), range à l'écran
@@ -271,8 +271,8 @@ protection/
   régions dont on est propriétaire) et **revalide chaque demande** (`logic/PageRules`, `logic/OwnerAccess`), 10 par
   seconde et par joueur au plus. La page n'applique rien : elle demande, `page/RegionPageActions` agit par le cœur de
   WorldGuard (mêmes lecteurs de valeurs que `/rg flag`) et l'état est renvoyé quand il change, une fois par seconde au
-  plus. Un accès réglé par le staff reste verrouillé pour le propriétaire. Noms français et thèmes des flags :
-  `html/regions/catalogue.js` (un essai exige que chaque flag appliqué y soit). Spec :
+  plus. Un accès réglé par le staff reste verrouillé pour le propriétaire. Thèmes des flags :
+  `html/regions/catalogue.js` (un essai exige que chaque flag appliqué y soit ; leurs noms sont des clés `cadastre.page.*`). Spec :
   `docs/superpowers/specs/2026-12-13-page-regions-design.md`.
 - Ce que chaque flag applique, et les limites : `docs/protection-flags.md`.
 - Preuve : les GameTests de `src/devcontent/.../dev/gametest/` jouent les gestes avec des joueurs fictifs dans un serveur,
@@ -322,3 +322,23 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
   `ServerStatsCounter` d'une session gelée réécrivent encore leurs fichiers (contenu inchangé) ; pas de reconnexion automatique
   par adresse (prévue plus tard).
 
+## 14. Langues (français et anglais)
+
+Tout texte lu par une personne en jeu suit la langue de son Minecraft (toute autre langue retombe sur l'anglais).
+Conception : `docs/superpowers/specs/2026-12-17-langues-design.md`.
+
+- **Le serveur n'envoie que des clés et leurs arguments** : `Component.translatable` dans le mod, `util/Texts`
+  (`TranslatableComponent` de WorldEdit) dans le cœur de WorldGuard, chaque retouche étant notée dans
+  `src/worldguard/UPSTREAM.txt`. Une erreur de commande est une `TranslatedCommandException` (une
+  `RuntimeException`) : l'ancien `CommandException` perd la clé dans les tâches de fond.
+- **Les pages ne contiennent aucun texte** : le client leur donne un dictionnaire (`client/web/PageTexts`), le serveur
+  leur envoie des clés.
+- **Clés** : `cadastre.page.*` (page des régions), `auth.*`, `protection.*` (refus et avis), `rg.*` et `wg.*`
+  (commandes et messages repris de WorldGuard). Fichiers : `assets/erinium_roleplay/lang/fr_fr.json` et `en_us.json`.
+- **Restent en anglais** : la console et les journaux ; `/wg` et ses rapports (non branchées en jeu, un GameTest échoue
+  si elles le deviennent). Restent tels quels : les noms qu'on tape et les textes saisis par le staff.
+- **Gardiens** : `LangParityTest` (mêmes clés et mêmes arguments dans les deux langues, rien de resté dans l'autre) ;
+  `RawTextTest` (aucun texte brut dans `src/main/java` et `src/worldguard`, liste blanche justifiée, et toute clé
+  nommée dans les sources existe) ; GameTests `RegionTextGameTests` (les messages reçus sont des clés) ;
+  `runClientLangues` (vrai client, français puis anglais, clés restées brutes notées dans `run-langues/langues.json`).
+  Un nouveau texte s'ajoute dans les deux fichiers de langue en même temps que le code qui le nomme.

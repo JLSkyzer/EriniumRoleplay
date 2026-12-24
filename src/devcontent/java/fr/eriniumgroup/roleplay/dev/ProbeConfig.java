@@ -14,6 +14,9 @@ public final class ProbeConfig {
     /** Valeur de {@code -Derinium.probe} pour le parcours de connexion par mot de passe, avec un vrai client. */
     public static final String AUTH = "auth";
 
+    /** Valeur de {@code -Derinium.probe} pour les textes du jeu joués en français puis en anglais. */
+    public static final String LANGUAGES = "langues";
+
     private ProbeConfig() {
     }
 
@@ -33,8 +36,12 @@ public final class ProbeConfig {
         return AUTH.equals(System.getProperty("erinium.probe"));
     }
 
+    public static boolean languages() {
+        return LANGUAGES.equals(System.getProperty("erinium.probe"));
+    }
+
     /** Un banc est en cours : sa fenêtre ne doit prendre ni le focus ni l'écran principal. */
     public static boolean discret() {
-        return actif() || regions() || page() || auth();
+        return actif() || regions() || page() || auth() || languages();
     }
 }

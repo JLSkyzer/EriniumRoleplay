@@ -151,6 +151,20 @@ minecraft {
             }
         }
 
+        // Textes du jeu en francais puis en anglais avec un vrai client (tools/Banc-Fenetre.ps1 -Banc langues) :
+        // verdict dans run-langues/langues.json.
+        clientLangues {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-langues')
+            property 'erinium.probe', 'langues'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Parcours de connexion par mot de passe avec un vrai client (tools/Banc-Fenetre.ps1 -Banc auth) : un monde plat
         // cree a la volee dans run-auth/ ou le module est force, puis le jeu s'arrete. Verdict dans run-auth/auth.json.
         clientAuth {
