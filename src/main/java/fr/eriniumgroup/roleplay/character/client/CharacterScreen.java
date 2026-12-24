@@ -42,6 +42,9 @@ public final class CharacterScreen extends WebScreen {
     /** Ce que la page envoie au serveur telle quelle. */
     private static final Set<String> FOR_SERVER = Set.of("create", "select", "new", "back", "edit", "cancel");
 
+    /** L'angle de présentation : de face, à peine tourné. */
+    private static final float FRONT = 20;
+
     /** Un emplacement de personnage demandé par la page, en pixels de la page. */
     private record View(String key, String focus, int x, int y, int width, int height) {
     }
@@ -51,7 +54,7 @@ public final class CharacterScreen extends WebScreen {
     private final List<View> views = new ArrayList<>();
     private Appearance preview;
     private PortraitPlayer portrait;
-    private float turn = 20;
+    private float turn = FRONT;
     private float zoom = 1;
 
     CharacterScreen(JsonObject state) {
@@ -181,9 +184,11 @@ public final class CharacterScreen extends WebScreen {
             next.add(new View(v.get("key").getAsString(), v.get("focus").getAsString(), r.get(0).getAsInt(),
                     r.get(1).getAsInt(), r.get(2).getAsInt(), r.get(3).getAsInt()));
         }
-        // Un changement d'onglet recadre : le grossissement choisi à la molette ne suit pas.
+        // Un changement d'onglet recadre : ni le grossissement ni l'angle choisis ne suivent, sinon on choisirait un
+        // visage en regardant une nuque.
         if (views.size() != next.size() || !next.isEmpty() && !views.isEmpty() && !views.get(0).focus().equals(next.get(0).focus())) {
             zoom = 1;
+            turn = FRONT;
         }
         views.clear();
         views.addAll(next);

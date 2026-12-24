@@ -14,6 +14,7 @@ import fr.eriniumgroup.roleplay.character.data.CharacterData;
 import fr.eriniumgroup.roleplay.client.web.mcef.MCEF;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Random;
@@ -81,8 +82,10 @@ public final class CharacterFlow extends Scenario {
         pause(30);
         click(".pills button:nth-child(2)", 40);
         click(".swatches .swatch:nth-child(4)", 30);
-        turnBy(30, 9);
+        turnBy(60, 10);
+        turnBy(20, 15);
         click(".tabs button:nth-child(2)", 40);
+        check("visage présenté de face après avoir tourné", CharacterFlow::facing);
         click(".scroll .group:nth-child(1) .choice:nth-child(2)", 30);
         click(".scroll .group:nth-child(2) .swatch:nth-child(5)", 30);
         click(".scroll .group:nth-child(5) .choice:nth-child(2)", 30);
@@ -91,7 +94,7 @@ public final class CharacterFlow extends Scenario {
         click(".scroll .group:nth-child(1) .choice:nth-child(4)", 30);
         click(".scroll .group:nth-child(1) .choice:nth-child(5)", 30);
         click(".scroll .group:nth-child(2) .swatch:nth-child(8)", 30);
-        turnBy(60, 6);
+        turnBy(60, 10);
         capture("femme-coiffure");
         // Un homme barbu pour montrer la pilosité, puis retour au hasard.
         click(".tabs button:nth-child(1)", 20);
@@ -192,6 +195,17 @@ public final class CharacterFlow extends Scenario {
             check("carte retirée", cardSlot(m) < 0);
         });
         capture("apres-wipe");
+    }
+
+    /** L'angle du personnage de l'éditeur est revenu à celui de présentation. */
+    private static boolean facing(Minecraft minecraft) {
+        try {
+            Field turn = CharacterScreen.class.getDeclaredField("turn");
+            turn.setAccessible(true);
+            return turn.getFloat(minecraft.screen) == 20;
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
     }
 
     private static void command(net.minecraft.server.MinecraftServer server, String line) {

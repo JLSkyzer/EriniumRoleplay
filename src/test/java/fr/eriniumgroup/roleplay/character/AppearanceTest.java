@@ -132,4 +132,22 @@ class AppearanceTest {
         assertEquals(young[1], out[1], "seuil 200 encore de couleur");
         assertTrue(out[3] != young[3] && out[3] != out[0], "mèche colorée");
     }
+
+    /** Des mèches d'un blanc pur sur une couleur vive font des rayures : un cheveu gris reste proche de la sienne. */
+    @Test
+    void aGrayHairKeepsAHintOfItsColour() {
+        Appearance a = catalog.initial("m");
+        int[] base = {0xFF808080};
+        int[] zones = {0xFF005000};
+        int young = SkinComposer.hair(base, zones, a)[0];
+        int gray = SkinComposer.hair(base, zones, with(a, a.skin(), a.hair(), 100, "", List.of()))[0];
+        assertTrue((gray >> 16 & 0xFF) > (gray & 0xFF), "teinte chaude perdue : " + Integer.toHexString(gray));
+        assertTrue(saturation(gray) < saturation(young) / 2, "pas assez gris : " + Integer.toHexString(gray));
+    }
+
+    private static double saturation(int argb) {
+        int r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
+        int max = Math.max(r, Math.max(g, b));
+        return max == 0 ? 0 : (max - Math.min(r, Math.min(g, b))) / (double) max;
+    }
 }

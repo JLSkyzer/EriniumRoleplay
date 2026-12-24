@@ -155,7 +155,7 @@ input[type="range"] { width: 100%; accent-color: var(--brass); }
 
 /* ------------------------------------------------------------------ scène et actions */
 
-.stage { position: absolute; top: 5.2rem; bottom: 5.4rem; left: 29rem; right: 1rem; cursor: grab; }
+.stage { position: absolute; top: 5.2rem; bottom: 6.6rem; left: 29rem; right: 1rem; cursor: grab; }
 .stage:active { cursor: grabbing; }
 
 .turn-hint {

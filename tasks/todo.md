@@ -99,6 +99,19 @@ Serveur en mode crack : le pseudo seul ne prouve rien. Conception : `docs/superp
   - Décidé par Killian le 24/12 : les restes d'anglais (erreurs rares, `/wg`, journaux au chat) restent ainsi ; ce qu'il ne voulait pas, c'est du français en dur
   - [ ] Mineurs différés : clés composées à l'exécution et nombre de `%s` non couverts par un essai ; « tout le monde » → « le monde entier » ; apostrophes droites
   - `/wg` n'est pas branchée en jeu : elle reste en anglais (un GameTest échoue si on la branche)
-- [ ] Puis : identité et apparence (pack de cheveux et vêtements de Killian à venir)
-  - 24/12 : échantillon refait des cheveux et du corps (`sourceapparence/essai-v2/`, non versionné), en attente de l’avis de Killian avant de refaire tout le pack ; pack de vêtements supprimé par lui
 - [ ] Suite demandée par Killian (2026-12-16) : reconnexion automatique par adresse IP dans un délai fixé, à concevoir après le chantier (risque : adresse partagée ; voir la section « Suite demandée » de la conception)
+
+## Personnage et carte d'identité (chantier 5)
+Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception déléguée par Killian) ; plan :
+`docs/superpowers/plans/2026-12-24-personnage.md` ; voir `ARCHITECTURE.md` §15.
+- [x] Pack refait et validé par Killian (24/12) : 49 pièces dans `sourceapparence/pack-v2/` (non versionné), converti par `tools/Convertir-Apparence.py`
+- [x] Création (apparence, identité), skin composé, cheveux en volume, carte d'identité, `/adminskin`, `/wipe`, `/personnage`
+- [x] Relecture finale : 7 importants corrigés (essais rouges puis verts) ; unitaires et GameTests 220/220
+- [ ] Killian : regarder la vidéo et essayer en jeu
+- [ ] À décider : une retouche ouverte par `/adminskin` est perdue si le joueur se déconnecte avant d'enregistrer
+- [ ] Mineurs différés : noms sosies en alphabet cyrillique acceptés ; aucune limite de cadence sur les demandes de la page
+- [ ] Faiblesses du pack : carrures différentes par la peinture seulement ; chignon bas, lattes « sur l'épaule », bouclé court et afro
+  peu réussis ; cheveux longs et barbe traversent les épaules quand la tête tourne (non essayé) ; bras fins et casques non essayés
+- [ ] Pas de vêtements (Killian a retiré l'ancien pack) : les personnages sont en sous-vêtements
+- [ ] Permissions par `erinium_rank_renewed` à la place du niveau d'opérateur
+

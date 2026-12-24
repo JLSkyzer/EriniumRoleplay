@@ -14,6 +14,7 @@ public final class SkinComposer {
     public static final int SIZE = 512;
     /** Couleur vers laquelle les cheveux grisonnent. */
     private static final String SILVER = "#a7a6ac";
+    private static final double SILVER_SHARE = 0.7;
 
     private SkinComposer() {
     }
@@ -61,7 +62,7 @@ public final class SkinComposer {
      */
     public static int[] hair(int[] base, int[] zones, Appearance a) {
         int[] color = TintRamp.hair(a.hairColor());
-        int[] silver = a.gray() > 0 ? TintRamp.hair(SILVER) : null;
+        int[] silver = a.gray() > 0 ? TintRamp.ramp(silvered(TintRamp.rgb(a.hairColor())), TintRamp.HAIR) : null;
         int[] streaks = a.streaks().isEmpty() ? null : TintRamp.hair(a.streaks());
         int[] out = new int[base.length];
         for (int i = 0; i < base.length; i++) {
@@ -81,6 +82,16 @@ public final class SkinComposer {
             out[i] = alpha | table[gray];
         }
         return out;
+    }
+
+    /** La couleur d'un cheveu gris : surtout argentée, avec un reste de la sienne ; en blanc pur, les mèches rayent. */
+    private static int silvered(int color) {
+        int silver = TintRamp.rgb(SILVER), mixed = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int from = color >> shift & 0xFF, to = silver >> shift & 0xFF;
+            mixed |= (int) Math.round(from + (to - from) * SILVER_SHARE) << shift;
+        }
+        return mixed;
     }
 
     /** Pose {@code layer} sur {@code out} (« source-over »), après teinte par sa luminance si une table est donnée. */

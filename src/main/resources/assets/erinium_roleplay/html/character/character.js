@@ -472,7 +472,9 @@
       if (next) { next.scrollTop = keep.top; }
     }
     if (focused && document.getElementById(focused)) { document.getElementById(focused).focus(); }
-    requestAnimationFrame(reportViews);
+    // Deux images plus tard : la page est peinte avant que le jeu déplace le personnage, qui sinon apparaît un instant à
+    // sa nouvelle place par-dessus l'ancienne page.
+    requestAnimationFrame(function () { requestAnimationFrame(reportViews); });
   }
 
   window.erinium = {
