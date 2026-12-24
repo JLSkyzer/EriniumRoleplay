@@ -46,9 +46,8 @@ public final class RegionViewHandler {
     public static void setShown(ServerPlayer player, boolean show) {
         Viewer viewer = VIEWERS.computeIfAbsent(player.getUUID(), id -> new Viewer());
         viewer.shown = show;
-        if (!show) {
-            viewer.sent = null;
-        }
+        // Le client vide sa liste à chaque demande, même déjà allumé (« voir en jeu ») : la lui renvoyer.
+        viewer.sent = null;
     }
 
     @SubscribeEvent

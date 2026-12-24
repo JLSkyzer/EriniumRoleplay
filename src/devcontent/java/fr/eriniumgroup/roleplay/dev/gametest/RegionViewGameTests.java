@@ -150,6 +150,27 @@ public final class RegionViewGameTests {
         });
     }
 
+    /** « Voir en jeu » alors que l'affichage est déjà allumé : le client a vidé sa liste, il la lui faut à nouveau. */
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 200)
+    public static void askingAgainSendsTheListAgain(GameTestHelper helper) {
+        RegionFixture region = RegionFixture.define(helper, "view_again", MIN, MAX);
+        SimulatedPlayer member = SimulatedPlayer.join(helper, "view_again", INSIDE);
+        region.region().getOwners().addPlayer(member.getUUID());
+        RegionViewHandler.setShown(member, true);
+        int[] sends = new int[1];
+        helper.runAfterDelay(25, () -> {
+            sends[0] = views(member).size();
+            RegionViewHandler.setShown(member, true);
+        });
+        helper.runAfterDelay(50, () -> {
+            try (region; member) {
+                helper.assertTrue(views(member).size() == sends[0] + 1,
+                        "liste non renvoyee : " + views(member).size() + " envois apres " + sends[0]);
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void packetKeepsShapesAcrossTheWire(GameTestHelper helper) {
         RegionViewPacket sent = new RegionViewPacket(helper.getLevel().dimension().location(), List.of(
