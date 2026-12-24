@@ -33,3 +33,6 @@ Fichiers retouches (et pourquoi) :
 - commands/region et commands/task : textes en cles ; boites et pages ecrites par util/Boxes (celles de WorldEdit
   ecrivent leur pied en anglais) ; FlagHelperBox et RegionLister n'etendent plus PaginationBox.
 - LocalPlayer.teleport ne prend plus de messages (l'appelant les ecrit) ; teleport-message vaut par defaut la cle rg.tp.done.
+- InvalidFlagFormat, UnresolvedNamesException, Notify et getFlagNotice portent un composant traduit (cles wg.*) ;
+  WorldGuardExceptionConverter, StringMatcher, DefaultDomain, Session et FailedLoadRegionSet ne disent que des cles.
+  Non traduits : WorldGuardCommands (/wg non branchee), GeneralCommands, ToggleCommands, rapports et migrations.

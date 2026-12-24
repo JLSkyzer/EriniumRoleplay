@@ -19,6 +19,8 @@
 
 package com.sk89q.worldguard.util;
 
+import com.sk89q.worldguard.util.Texts;
+
 import com.google.common.collect.ImmutableList;
 import com.sk89q.minecraft.util.commands.CommandException;
 import com.sk89q.worldedit.WorldEditException;
@@ -57,15 +59,19 @@ public class WorldGuardExceptionConverter extends ExceptionConverterHelper {
         };
     }
 
+    /* Erinium : une erreur dite par une clé, telle que WorldEdit sait l'afficher, tâche de fond comprise. */
+    private void say(String key, Object... args) {
+        convert(Texts.error(key, args));
+    }
+
     @ExceptionMatch
-    public void convert(NumberFormatException e) throws CommandException {
+    public void convert(NumberFormatException e) {
         final Matcher matcher = numberFormat.matcher(e.getMessage());
 
         if (matcher.matches()) {
-            throw newCommandException("Number expected; string \"" + matcher.group(1)
-                    + "\" given.", e);
+            say("wg.number_expected_value", matcher.group(1));
         } else {
-            throw newCommandException("Number expected; string given.", e);
+            say("wg.number_expected");
         }
     }
 
@@ -75,24 +81,24 @@ public class WorldGuardExceptionConverter extends ExceptionConverterHelper {
     }
 
     @ExceptionMatch
-    public void convert(StorageException e) throws CommandException {
+    public void convert(StorageException e) {
         WorldGuard.logger.log(Level.WARNING, "Error loading/saving regions", e);
-        throw newCommandException("Region data could not be loaded/saved: " + e.getMessage(), e);
+        say("wg.storage", String.valueOf(e.getMessage()));
     }
 
     @ExceptionMatch
-    public void convert(RejectedExecutionException e) throws CommandException {
-        throw newCommandException("There are currently too many tasks queued to add yours. Use /wg running to list queued and running tasks.", e);
+    public void convert(RejectedExecutionException e) {
+        say("wg.too_many_tasks");
     }
 
     @ExceptionMatch
-    public void convert(CancellationException e) throws CommandException {
-        throw newCommandException("Task was cancelled.", e);
+    public void convert(CancellationException e) {
+        say("wg.task_cancelled");
     }
 
     @ExceptionMatch
-    public void convert(InterruptedException e) throws CommandException {
-        throw newCommandException("Task was interrupted.", e);
+    public void convert(InterruptedException e) {
+        say("wg.task_interrupted");
     }
 
     @ExceptionMatch
@@ -101,12 +107,12 @@ public class WorldGuardExceptionConverter extends ExceptionConverterHelper {
     }
 
     @ExceptionMatch
-    public void convert(UnresolvedNamesException e) throws CommandException {
-        throw newCommandException(e.getMessage(), e);
+    public void convert(UnresolvedNamesException e) {
+        convert(new TranslatedCommandException(e.component()));
     }
 
     @ExceptionMatch
-    public void convert(AuthorizationException e) throws CommandException {
-        throw newCommandException("You don't have permission to do that.", e);
+    public void convert(AuthorizationException e) {
+        say("wg.no_permission");
     }
 }

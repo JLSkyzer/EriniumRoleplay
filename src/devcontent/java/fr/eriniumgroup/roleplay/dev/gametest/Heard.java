@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 
@@ -30,7 +31,7 @@ final class Heard {
                 .toList();
     }
 
-    /** Les clés et les arguments texte d'un composant, à toute profondeur. */
+    /** Les clés et les arguments texte d'un composant, à toute profondeur, bulles d'aide comprises. */
     static List<String> parts(Component component) {
         List<String> parts = new ArrayList<>();
         collect(component, parts);
@@ -48,6 +49,11 @@ final class Heard {
                     parts.add(String.valueOf(arg));
                 }
             }
+        }
+        HoverEvent hover = component.getStyle().getHoverEvent();
+        Component bubble = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_TEXT);
+        if (bubble != null) {
+            collect(bubble, parts);
         }
         component.getSiblings().forEach(sibling -> collect(sibling, parts));
     }

@@ -19,6 +19,8 @@
 
 package com.sk89q.worldguard.session.handler;
 
+import com.sk89q.worldguard.util.Texts;
+
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
@@ -65,7 +67,7 @@ public class NotifyEntryFlag extends FlagValueChangeHandler<Boolean> {
             regionList.append(region.getId());
         }
 
-        WorldGuard.getInstance().getPlatform().broadcastNotification(new Notify(player.getName(), " est entré dans la région surveillée : " + regionList).create());
+        WorldGuard.getInstance().getPlatform().broadcastNotification(new Notify(player.getName(), Texts.of("wg.notify.entered", regionList.toString())).create());
 
         return true;
     }

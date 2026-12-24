@@ -19,12 +19,29 @@
 
 package com.sk89q.worldguard.protection.util;
 
+import com.sk89q.worldedit.util.formatting.text.Component;
+import com.sk89q.worldedit.util.formatting.text.TextComponent;
+import com.sk89q.worldguard.util.Texts;
+
 /**
  * Thrown when there are unresolved names.
  */
 public class UnresolvedNamesException extends Exception {
 
+    /* Erinium : la faute dite par une clé de traduction. */
+    private transient Component component;
+
     public UnresolvedNamesException() {
+    }
+
+    public static UnresolvedNamesException of(String key, Object... args) {
+        UnresolvedNamesException unresolved = new UnresolvedNamesException(key);
+        unresolved.component = Texts.of(key, args);
+        return unresolved;
+    }
+
+    public Component component() {
+        return component != null ? component : TextComponent.of(String.valueOf(getMessage()));
     }
 
     public UnresolvedNamesException(String message) {

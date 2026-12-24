@@ -1,5 +1,7 @@
 package fr.eriniumgroup.roleplay.protection.platform;
 
+import com.sk89q.worldguard.util.Texts;
+
 import com.sk89q.minecraft.util.commands.CommandException;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.forge.ForgeAdapter;
@@ -39,19 +41,19 @@ public final class ForgeStringMatcher implements StringMatcher {
                 return ForgeWorlds.world(server.overworld());
             }
             if (filter.equalsIgnoreCase("#nether")) {
-                return dimension(Level.NETHER, "No nether world found.");
+                return dimension(Level.NETHER, "wg.match.nether");
             }
             if (filter.equalsIgnoreCase("#end")) {
-                return dimension(Level.END, "No end world found.");
+                return dimension(Level.END, "wg.match.end");
             }
             if (filter.toLowerCase(Locale.ROOT).startsWith("#player:")) {
                 return matchPlayers(sender, filter.substring("#player:".length())).iterator().next().getWorld();
             }
-            throw new CommandException("Invalid identifier '" + filter + "'.");
+            throw Texts.error("wg.match.identifier", filter);
         }
         World world = getWorldByName(filter);
         if (world == null) {
-            throw new CommandException("No world by that exact name found.");
+            throw Texts.error("wg.match.world");
         }
         return world;
     }
@@ -59,7 +61,7 @@ public final class ForgeStringMatcher implements StringMatcher {
     private World dimension(net.minecraft.resources.ResourceKey<Level> key, String missing) throws CommandException {
         ServerLevel level = server.getLevel(key);
         if (level == null) {
-            throw new CommandException(missing);
+            throw Texts.error(missing);
         }
         return ForgeWorlds.world(level);
     }
@@ -105,7 +107,7 @@ public final class ForgeStringMatcher implements StringMatcher {
         if (filter.startsWith("#")) {
             boolean near = filter.equalsIgnoreCase("#near");
             if (!near && !filter.equalsIgnoreCase("#world")) {
-                throw new CommandException("Invalid group '" + filter + "'.");
+                throw Texts.error("wg.match.group", filter);
             }
             LocalPlayer sourcePlayer = WorldGuard.getInstance().checkPlayer(source);
             List<LocalPlayer> players = online();

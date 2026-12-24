@@ -158,6 +158,10 @@ public final class RegionCommandBridge {
                     if (converted.getCause() instanceof CommandException cause) {
                         throw cause;
                     }
+                    if (converted.getCause() == null) {
+                        // Une de nos erreurs, convertie : elle n'a pas de cause, elle porte sa clé.
+                        throw new TranslatedCommandException(converted.getRichMessage());
+                    }
                 }
                 next = next.getCause();
             } while (next != null);

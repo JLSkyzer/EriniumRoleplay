@@ -43,8 +43,10 @@ public class FailedLoadRegionSet extends AbstractRegionSet {
 
     private static final FailedLoadRegionSet INSTANCE = new FailedLoadRegionSet();
 
-    private final String denyMessage = "Region data for WorldGuard failed to load for this world, so " +
-            "everything has been protected as a precaution. Please inform a server administrator.";
+    /* Erinium : une clé de traduction, reconnue par protection/logic/DenyMessages. */
+    public static final String DENY_KEY = "protection.deny.load_failed";
+
+    private final String denyMessage = DENY_KEY;
     private final Collection<String> denyMessageCollection = ImmutableList.of(denyMessage);
 
     private FailedLoadRegionSet() {

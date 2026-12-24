@@ -1,5 +1,9 @@
 package fr.eriniumgroup.roleplay.protection.platform;
 
+import com.sk89q.worldguard.util.Texts;
+import com.sk89q.worldguard.util.TranslatedCommandException;
+import javax.annotation.Nullable;
+
 import com.sk89q.minecraft.util.commands.CommandException;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.forge.ForgeAdapter;
@@ -150,8 +154,8 @@ public final class ForgePlatform implements WorldGuardPlatform {
                 throw unavailable();
             }
 
-            private CommandException unavailable() {
-                return new CommandException("Les commandes de diagnostic /wg debug ne sont pas disponibles sur Forge.");
+            private TranslatedCommandException unavailable() {
+                return Texts.error("wg.debug_unavailable");
             }
         };
     }
@@ -198,11 +202,12 @@ public final class ForgePlatform implements WorldGuardPlatform {
     }
 
     @Override
-    public String getFlagNotice(Flag<?> flag) {
+    @Nullable
+    public com.sk89q.worldedit.util.formatting.text.Component getFlagNotice(Flag<?> flag) {
         return switch (FlagStatus.of(flag)) {
-            case ENFORCED -> "";
-            case PENDING -> " (pas encore appliqu\u00e9)";
-            case NOT_APPLICABLE -> " (sans effet en 1.20.1)";
+            case ENFORCED -> null;
+            case PENDING -> Texts.of("wg.flag.pending");
+            case NOT_APPLICABLE -> Texts.of("wg.flag.not_applicable");
         };
     }
 

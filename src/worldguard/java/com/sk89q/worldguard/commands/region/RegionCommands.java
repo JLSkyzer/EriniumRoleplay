@@ -580,7 +580,7 @@ public final class RegionCommands extends RegionCommandsBase {
             try {
                 groupValue = groupFlag.parseInput(FlagContext.create().setSender(sender).setInput(group).setObject("region", existing).build());
             } catch (InvalidFlagFormat e) {
-                throw new CommandException(e.getMessage());
+                throw new TranslatedCommandException(e.component());
             }
 
         }
@@ -592,14 +592,15 @@ public final class RegionCommands extends RegionCommandsBase {
                 Object parsedValue = setFlag(existing, foundFlag, sender, value);
                 value = parsedValue == null ? null : parsedValue.toString();
             } catch (InvalidFlagFormat e) {
-                throw new CommandException(e.getMessage());
+                throw new TranslatedCommandException(e.component());
             }
         }
 
         if (value != null) {
-            String notice = WorldGuard.getInstance().getPlatform().getFlagNotice(foundFlag);
-            if (!args.hasFlag('h') || !notice.isEmpty()) {
-                sender.print(Texts.message("rg.flag_set", foundFlag.getName(), regionId, value).append(TextComponent.of(notice)));
+            Component notice = WorldGuard.getInstance().getPlatform().getFlagNotice(foundFlag);
+            if (!args.hasFlag('h') || notice != null) {
+                Component done = Texts.message("rg.flag_set", foundFlag.getName(), regionId, value);
+                sender.print(notice == null ? done : done.append(TextComponent.space()).append(notice));
             }
 
         // No value? Clear the flag, if -g isn't specified

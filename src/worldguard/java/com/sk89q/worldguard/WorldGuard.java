@@ -19,6 +19,8 @@
 
 package com.sk89q.worldguard;
 
+import com.sk89q.worldguard.util.Texts;
+
 import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.google.common.util.concurrent.ListeningExecutorService;
@@ -174,7 +176,7 @@ public final class WorldGuard {
         if (sender instanceof LocalPlayer) {
             return (LocalPlayer) sender;
         } else {
-            throw new CommandException("A player is expected.");
+            throw Texts.error("wg.player_expected");
         }
     }
 

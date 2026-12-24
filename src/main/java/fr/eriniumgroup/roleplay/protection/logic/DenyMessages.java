@@ -1,5 +1,7 @@
 package fr.eriniumgroup.roleplay.protection.logic;
 
+import com.sk89q.worldguard.protection.FailedLoadRegionSet;
+
 import com.sk89q.worldguard.protection.flags.Flags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -35,7 +37,8 @@ public final class DenyMessages {
         if (message.equals(Flags.DENY_MESSAGE.getDefault())) {
             return what == null ? null : refusal(message, what);
         }
-        if (message.equals(Flags.ENTRY_DENY_MESSAGE.getDefault()) || message.equals(Flags.EXIT_DENY_MESSAGE.getDefault())) {
+        if (message.equals(Flags.ENTRY_DENY_MESSAGE.getDefault()) || message.equals(Flags.EXIT_DENY_MESSAGE.getDefault())
+                || message.equals(FailedLoadRegionSet.DENY_KEY)) {
             return refusal(message);
         }
         return null;

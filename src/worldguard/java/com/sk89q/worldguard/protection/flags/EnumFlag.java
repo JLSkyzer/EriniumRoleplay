@@ -79,8 +79,7 @@ public class EnumFlag<T extends Enum<T>> extends Flag<T> {
         try {
             return findValue(input);
         } catch (IllegalArgumentException e) {
-            throw new InvalidFlagFormat("Unknown value '" + input + "' in "
-                    + enumClass.getName());
+            throw InvalidFlagFormat.of("wg.flag.enum", input, enumClass.getSimpleName());
         }
     }
 

@@ -1,5 +1,7 @@
 package fr.eriniumgroup.roleplay.protection.page;
 
+import com.sk89q.worldedit.util.formatting.text.serializer.gson.GsonComponentSerializer;
+
 import com.sk89q.worldedit.IncompleteRegionException;
 import com.sk89q.worldedit.LocalSession;
 import com.sk89q.worldedit.WorldEdit;
@@ -360,7 +362,7 @@ public final class RegionPageActions {
             region.setFlag(flag, flag.parseInput(
                     FlagContext.create().setSender(local).setInput(value).setObject("region", region).build()));
         } catch (InvalidFlagFormat e) {
-            throw new Refusal(Component.literal(String.valueOf(e.getMessage())));
+            throw new Refusal(Component.Serializer.fromJson(GsonComponentSerializer.INSTANCE.serialize(e.component())));
         }
     }
 

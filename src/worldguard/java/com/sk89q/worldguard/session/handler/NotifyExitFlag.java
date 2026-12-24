@@ -19,6 +19,8 @@
 
 package com.sk89q.worldguard.session.handler;
 
+import com.sk89q.worldguard.util.Texts;
+
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
@@ -60,7 +62,7 @@ public class NotifyExitFlag extends FlagValueChangeHandler<Boolean> {
             // If the lastValue was false, we don't notify
             return true;
         }
-        WorldGuard.getInstance().getPlatform().broadcastNotification(new Notify(player.getName(), " a quitté la région surveillée").create());
+        WorldGuard.getInstance().getPlatform().broadcastNotification(new Notify(player.getName(), Texts.of("wg.notify.left")).create());
         return true;
     }
 

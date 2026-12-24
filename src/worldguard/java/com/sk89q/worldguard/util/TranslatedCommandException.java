@@ -14,8 +14,8 @@ public class TranslatedCommandException extends RuntimeException {
 
     private final transient Component component;
 
-    TranslatedCommandException(TranslatableComponent component) {
-        super(component.key());
+    public TranslatedCommandException(Component component) {
+        super(component instanceof TranslatableComponent translatable ? translatable.key() : String.valueOf(component));
         this.component = component;
     }
 

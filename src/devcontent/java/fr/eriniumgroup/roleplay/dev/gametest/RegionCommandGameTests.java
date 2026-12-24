@@ -77,7 +77,7 @@ public final class RegionCommandGameTests {
             String pvp = admin.lastMessage("flag pvp");
             helper.assertTrue(applied != null && wind != null && pvp != null, "reponses absentes");
             helper.assertTrue(!applied.contains("("), "avis en trop : " + applied);
-            helper.assertTrue(wind.contains("(sans effet en 1.20.1)"), "sans avis : " + wind);
+            helper.assertTrue(wind.contains("(no effect in 1.20.1)"), "sans avis : " + wind);
             helper.assertTrue(!pvp.contains("("), "avis en trop : " + pvp);
             regions.removeRegion("t9_avis");
         });
@@ -87,14 +87,17 @@ public final class RegionCommandGameTests {
      * Les commandes qui portent sur tous les mondes. Sur un serveur dedie, la liste des mondes de WorldEdit plante
      * (d'ou WorldGuardPlatform.getWorlds) ; le serveur de GameTests ne le reproduit pas, il la recoit bien.
      */
-    @GameTest(template = TEMPLATE, batch = "regions_global")
+    /* Lot à part, fini avec son travail : « rg load » recharge en tâche de fond et remplacerait le gestionnaire de
+       régions qu'un autre essai est en train de relire. */
+    @GameTest(template = TEMPLATE, batch = "regions_all_worlds", timeoutTicks = 4000)
     public static void allWorldsCommandsSucceed(GameTestHelper helper) {
         GameTestPlayers.Recorder admin = GameTestPlayers.admin(helper, "T11Mondes");
         for (String command : new String[] {"rg save", "rg load"}) {
             helper.assertTrue(GameTestPlayers.command(admin, command) == 1,
                     "/" + command + " refuse : " + admin.lastMessage(""));
         }
-        helper.succeed();
+        helper.succeedWhen(() -> helper.assertTrue(
+                com.sk89q.worldguard.WorldGuard.getInstance().getSupervisor().getTasks().isEmpty(), "rechargement en cours"));
     }
 
     /** WorldEdit date ses messages d'attente avec un Timer : non démon, il empêche le serveur dédié de s'éteindre. */

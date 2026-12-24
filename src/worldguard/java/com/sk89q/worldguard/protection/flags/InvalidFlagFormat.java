@@ -19,11 +19,28 @@
 
 package com.sk89q.worldguard.protection.flags;
 
+import com.sk89q.worldedit.util.formatting.text.Component;
+import com.sk89q.worldedit.util.formatting.text.TextComponent;
+import com.sk89q.worldguard.util.Texts;
+
 public class InvalidFlagFormat extends Exception {
     
     private static final long serialVersionUID = 8101615074524004172L;
 
+    /* Erinium : la faute dite par une clé de traduction ; null pour le texte d'un flag d'une autre extension. */
+    private transient Component component;
+
     public InvalidFlagFormat(String msg) {
         super(msg);
+    }
+
+    public static InvalidFlagFormat of(String key, Object... args) {
+        InvalidFlagFormat invalid = new InvalidFlagFormat(key);
+        invalid.component = Texts.of(key, args);
+        return invalid;
+    }
+
+    public Component component() {
+        return component != null ? component : TextComponent.of(String.valueOf(getMessage()));
     }
 }

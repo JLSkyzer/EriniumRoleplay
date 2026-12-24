@@ -19,10 +19,11 @@
 
 package com.sk89q.worldguard.session;
 
+import com.sk89q.worldguard.util.Texts;
+
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.sk89q.worldedit.util.Location;
-import com.sk89q.worldedit.util.formatting.text.TextComponent;
 import com.sk89q.worldedit.util.formatting.text.format.TextColor;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
@@ -111,9 +112,7 @@ public class Session {
         ConfigurationManager cfg = WorldGuard.getInstance().getPlatform().getGlobalStateManager();
         disableBypass = cfg.disableDefaultBypass;
         if (cfg.announceBypassStatus && player.hasPermission("worldguard.region.toggle-bypass")) {
-            player.printInfo(TextComponent.of(
-                    (disableBypass ? "Vous ne contournez pas" : "Vous contournez") + " la protection des régions. " +
-                    "Basculez avec /rg bypass", TextColor.DARK_PURPLE));
+            player.printInfo(Texts.of(disableBypass ? "wg.bypass.off" : "wg.bypass.on").color(TextColor.DARK_PURPLE));
         }
 
 

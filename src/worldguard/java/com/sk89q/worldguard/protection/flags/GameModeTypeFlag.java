@@ -45,7 +45,7 @@ public class GameModeTypeFlag extends Flag<GameMode> {
         input = input.trim();
         GameMode gamemode = unmarshal(input);
         if (gamemode == null) {
-            throw new InvalidFlagFormat("Unknown game mode: " + input);
+            throw InvalidFlagFormat.of("wg.flag.game_mode", input);
         }
         return gamemode;
     }

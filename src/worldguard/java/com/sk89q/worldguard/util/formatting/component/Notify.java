@@ -19,15 +19,18 @@
 
 package com.sk89q.worldguard.util.formatting.component;
 
+import com.sk89q.worldedit.util.formatting.text.Component;
+
 import com.sk89q.worldedit.util.formatting.component.TextComponentProducer;
 import com.sk89q.worldedit.util.formatting.text.TextComponent;
 import com.sk89q.worldedit.util.formatting.text.format.TextColor;
 
 public class Notify extends TextComponentProducer {
 
-    public Notify(String cause, String description) {
+    public Notify(String cause, Component description) {
         append(TextComponent.of("WG: ", TextColor.GRAY));
         append(TextComponent.of(cause, TextColor.LIGHT_PURPLE));
-        append(TextComponent.of(description, TextColor.GOLD));
+        append(TextComponent.space());
+        append(description.color(TextColor.GOLD));
     }
 }

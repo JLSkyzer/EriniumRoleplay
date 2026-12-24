@@ -87,6 +87,34 @@ public final class RegionTextGameTests {
         });
     }
 
+    /** Les refus du reste de WorldGuard : valeurs de flags, nombre illisible, monde inconnu, bulle d'un membre. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void badValuesAndTooltipsAreKeys(GameTestHelper helper) {
+        RegionFixture region = RegionFixture.define(helper, "text_values", MIN, MAX);
+        SimulatedPlayer admin = SimulatedPlayer.join(helper, "text_values_op", INSIDE, 2);
+        region.region().getMembers().addPlayer(admin.getUUID());
+        region.region().getMembers().addGroup("text_group");
+        run(helper, admin.createCommandSourceStack(), "rg flag text_values pvp peutetre");
+        run(helper, admin.createCommandSourceStack(), "rg flag text_values teleport nimporte");
+        run(helper, admin.createCommandSourceStack(), "rg setpriority text_values abc");
+        run(helper, admin.createCommandSourceStack(), "rg info -w nulle_part text_values");
+        run(helper, admin.createCommandSourceStack(), "rg info text_values");
+        helper.runAfterDelay(20, () -> {
+            try (region; admin) {
+                String all = " reçu " + Heard.all(admin);
+                helper.assertTrue(Heard.keys(admin, "wg.flag.state", "peutetre"), "état illisible :" + all);
+                helper.assertTrue(Heard.keys(admin, "wg.flag.location"), "lieu illisible :" + all);
+                helper.assertTrue(Heard.keys(admin, "wg.number_expected_value", "abc"), "nombre illisible :" + all);
+                helper.assertTrue(Heard.keys(admin, "wg.match.world"), "monde inconnu :" + all);
+                helper.assertTrue(Heard.keys(admin, "wg.domain.groups", "wg.domain.copy"), "bulles :" + all);
+                var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+                helper.assertTrue(root.getChild("wg") == null && root.getChild("worldguard") == null,
+                        "/wg est branchée : la traduire et la retirer de la liste blanche de RawTextTest");
+                helper.succeed();
+            }
+        });
+    }
+
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void theConsoleReadsEnglish(GameTestHelper helper) {
         List<String> read = new ArrayList<>();
