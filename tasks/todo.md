@@ -96,7 +96,8 @@ Serveur en mode crack : le pseudo seul ne prouve rien. Conception : `docs/superp
   - [x] Tâches 3 à 6 : refus, avis, affichage des régions, voie de traduction, `/rg`, reste de WorldGuard (`5a1fe0f`, `61611ee`, `891fb43`, `d45332c`)
   - [x] Tâche 7 : banc en jeu `runClientLangues` en français puis en anglais, `ARCHITECTURE.md` §14 (24/12)
   - [x] Relecture finale : un important corrigé (couleur d'un refus personnalisé) ; « voir en jeu » corrigé au passage ; unitaires 240/240, GameTests 203/203
-  - [ ] Mineurs différés : quelques messages d'erreur rares encore en anglais (lecteur de commandes, erreurs de WorldEdit, noms techniques de réglages) ; clés composées à l'exécution et nombre de `%s` non couverts par un essai ; « tout le monde » → « le monde entier » ; apostrophes droites
+  - Décidé par Killian le 24/12 : les restes d'anglais (erreurs rares, `/wg`, journaux au chat) restent ainsi ; ce qu'il ne voulait pas, c'est du français en dur
+  - [ ] Mineurs différés : clés composées à l'exécution et nombre de `%s` non couverts par un essai ; « tout le monde » → « le monde entier » ; apostrophes droites
   - `/wg` n'est pas branchée en jeu : elle reste en anglais (un GameTest échoue si on la branche)
 - [ ] Puis : identité et apparence (pack de cheveux et vêtements de Killian à venir)
 - [ ] Suite demandée par Killian (2026-12-16) : reconnexion automatique par adresse IP dans un délai fixé, à concevoir après le chantier (risque : adresse partagée ; voir la section « Suite demandée » de la conception)
