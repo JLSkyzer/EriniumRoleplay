@@ -22,6 +22,8 @@ ASSETS = ROOT / "src/main/resources/assets/erinium_roleplay"
 OUT = ASSETS / "appearance"
 THUMBS = ASSETS / "html/character/thumb"
 THUMB = 128
+# Côté du skin (SkinComposer.SIZE) ; les coiffures restent en 512.
+SKIN = 2048
 HAIR_COLOR = "#5A3A26"
 SKIN_COLOR = "#DB9A69"
 IRIS_COLOR = "#4E7A8C"
@@ -42,6 +44,12 @@ CATEGORIES = ["body", "underwear", "details", "eyes", "nose", "mouth", "brows"]
 def png(image, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, optimize=True)
+
+
+def skin_sized(path):
+    """Un calque de peau à la taille du skin ; l'ombre d'une coiffure, peinte en 512, est agrandie en douceur."""
+    image = Image.open(path).convert("RGBA")
+    return image if image.width == SKIN else image.resize((SKIN, SKIN), Image.BICUBIC)
 
 
 def rgba(path):
@@ -82,7 +90,7 @@ def hair_entry(pack, item):
     png(zones(folder, base), target / "zones.png")
     shadow = folder / "textures/skin_shadow.png"
     if shadow.exists():
-        png(Image.open(shadow).convert("RGBA"), target / "skin_shadow.png")
+        png(skin_sized(shadow), target / "skin_shadow.png")
     return {"id": item["id"], "slot": item["slot"], "sexes": item["sexes"]}
 
 
@@ -108,7 +116,7 @@ def thumbnails(pack, source, manifest, out):
         return Image.fromarray(image)
 
     def compose(sex, override=None):
-        canvas = Image.new("RGBA", (512, 512))
+        canvas = Image.new("RGBA", (SKIN, SKIN))
         for category in ("body", "underwear", "eyes", "nose", "mouth", "brows"):
             options = [o for o in source[category] if sex in o["layers"]]
             chosen = override[1] if override and override[0] == category else options[0]
@@ -135,7 +143,9 @@ def thumbnails(pack, source, manifest, out):
                     save(render(quads, (0, 16, 0), 90, 22, 0), path)
                 else:
                     top = {"brows": 72, "eyes": 80, "nose": 88, "mouth": 92}[category]
-                    face = skin.crop((64, top, 128, top + 36)).resize((THUMB, 72), Image.NEAREST)
+                    unit = SKIN // 512
+                    box = (64 * unit, top * unit, 128 * unit, (top + 36) * unit)
+                    face = skin.crop(box).resize((THUMB, 72), Image.LANCZOS)
                     square = Image.new("RGBA", (THUMB, THUMB))
                     square.paste(face, (0, 28))
                     save(square, path)
@@ -150,7 +160,7 @@ def thumbnails(pack, source, manifest, out):
         skin = compose(sex)
         shadow = folder / "textures/skin_shadow.png"
         if shadow.exists():
-            skin.alpha_composite(Image.open(shadow).convert("RGBA"))
+            skin.alpha_composite(skin_sized(shadow))
         quads = rendu.quads_joueur(np.array(skin), parties=("head", "torso"))
         quads += rendu.quads_piece(geometry, base)
         yaw = 40 if item["slot"] == "hair" else 20
@@ -194,7 +204,9 @@ def main():
         entry = manifest[layer_id]
         name = "body/" + layer_id.lower()
         if name not in copied:
-            png(Image.open(skin / entry["path"]).convert("RGBA"), OUT / f"{name}.png")
+            image = Image.open(skin / entry["path"]).convert("RGBA")
+            assert image.size == (SKIN, SKIN), f"{entry['path']} : {image.size}, {SKIN} attendu"
+            png(image, OUT / f"{name}.png")
             copied[name] = TINTS[entry["tint"]]
         return {"file": name, "tint": copied[name]}
 

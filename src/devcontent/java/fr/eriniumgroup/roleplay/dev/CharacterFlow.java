@@ -7,6 +7,7 @@ import fr.eriniumgroup.roleplay.character.CharacterConfig;
 import fr.eriniumgroup.roleplay.character.CharacterFeature;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.appearance.Catalog;
+import fr.eriniumgroup.roleplay.character.appearance.SkinComposer;
 import fr.eriniumgroup.roleplay.character.client.AppearanceTextures;
 import fr.eriniumgroup.roleplay.character.client.CharacterScreen;
 import fr.eriniumgroup.roleplay.character.client.PortraitPlayer;
@@ -140,10 +141,14 @@ public final class CharacterFlow extends Scenario {
         });
         pause(60);
         capture("en-jeu-face");
+        closeUp("en-jeu-visage");
         then(1, m -> {
             RenderSystem.bindTexture(m.getTextureManager().getTexture(m.player.getSkinTextureLocation()).getId());
             check("mipmaps gardés après le rendu", GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D,
                     GL11.GL_TEXTURE_MIN_FILTER) == GL11.GL_LINEAR_MIPMAP_LINEAR);
+            check("skin de près en haute définition, lissé",
+                    GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) == SkinComposer.SIZE
+                            && GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER) == GL11.GL_LINEAR);
         });
         then(10, m -> m.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         pause(50);
@@ -168,6 +173,7 @@ public final class CharacterFlow extends Scenario {
                 .teleportTo(server.overworld(), 0.5, -60, 0.5, 0, 6)));
         pause(120);
         capture("habitants");
+        closeUp("habitants-visages");
         then(10, m -> server(m, server -> server.getPlayerList().getPlayers().get(0)
                 .teleportTo(server.overworld(), 0.5, -60, 2.0, -18, 4)));
         pause(60);
@@ -240,6 +246,15 @@ public final class CharacterFlow extends Scenario {
             minecraft.level.addPlayer(-100 - i, person);
             AppearanceTextures.skin(appearance);
         }
+    }
+
+    /** Une prise au champ serré : les visages tels qu'on les voit en jeu. */
+    private void closeUp(String name) {
+        then(1, m -> m.options.fov().set(30));
+        pause(40);
+        capture(name);
+        then(1, m -> m.options.fov().set(70));
+        pause(20);
     }
 
     private void pause(int ticks) {

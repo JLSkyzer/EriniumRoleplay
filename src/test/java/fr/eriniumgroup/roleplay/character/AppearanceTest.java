@@ -85,7 +85,8 @@ class AppearanceTest {
             try (InputStream in = Catalog.class.getResourceAsStream(Catalog.ROOT + file)) {
                 assertNotNull(in, file);
                 if (file.endsWith(".png")) {
-                    assertEquals(SkinComposer.SIZE, ImageIO.read(in).getWidth(), file);
+                    int size = file.startsWith("hair/") ? SkinComposer.HAIR_SIZE : SkinComposer.SIZE;
+                    assertEquals(size, ImageIO.read(in).getWidth(), file);
                 }
             }
         }
@@ -143,6 +144,38 @@ class AppearanceTest {
         int gray = SkinComposer.hair(base, zones, with(a, a.skin(), a.hair(), 100, "", List.of()))[0];
         assertTrue((gray >> 16 & 0xFF) > (gray & 0xFF), "teinte chaude perdue : " + Integer.toHexString(gray));
         assertTrue(saturation(gray) < saturation(young) / 2, "pas assez gris : " + Integer.toHexString(gray));
+    }
+
+    /** Un calque haute définition est surtout vide : on n'en garde que le rectangle peint, au même endroit. */
+    @Test
+    void aCroppedLayerComposesWhereItWasPainted() {
+        int[] full = new int[8 * 8];
+        full[2 * 8 + 3] = 0xFF112233;
+        full[4 * 8 + 5] = 0x80445566;
+        SkinComposer.Pixels layer = SkinComposer.Pixels.crop(full, 8);
+        assertEquals(List.of(3, 2, 3, 3), List.of(layer.x(), layer.y(), layer.width(), layer.height()));
+        int[] out = new int[8 * 8];
+        SkinComposer.over(out, 8, layer, null);
+        assertArrayEquals(full, out);
+    }
+
+    /** La version légère d'un skin moyenne les texels peints, sans que le vide l'assombrisse. */
+    @Test
+    void shrinkingAveragesPaintedTexelsOnly() {
+        int[] full = {0xFF204060, 0xFF608020, 0x00000000, 0x00000000};
+        assertArrayEquals(new int[]{0x80406040}, SkinComposer.shrink(full, 2, 2));
+    }
+
+    /** Le lissage et les mipmaps lisent les voisins d'un texel de bord : ils doivent y trouver sa couleur, pas du noir. */
+    @Test
+    void colourSpreadsAroundThePaintWithoutBecomingVisible() {
+        int[] image = new int[5 * 5];
+        image[2 * 5 + 2] = 0xFFAA5533;
+        SkinComposer.bleed(image, 5, 1);
+        assertEquals(0x00AA5533, image[2 * 5 + 1]);
+        assertEquals(0x00AA5533, image[1 * 5 + 2]);
+        assertEquals(0, image[2 * 5]);
+        assertEquals(0xFFAA5533, image[2 * 5 + 2]);
     }
 
     private static double saturation(int argb) {

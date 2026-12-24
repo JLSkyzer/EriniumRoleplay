@@ -29,7 +29,7 @@ public abstract class PlayerInfoMixin {
     private void erinium$skin(CallbackInfoReturnable<ResourceLocation> cir) {
         Appearance appearance = AppearanceStore.of(profile.getId());
         if (appearance != null) {
-            ResourceLocation texture = AppearanceTextures.skin(appearance);
+            ResourceLocation texture = AppearanceTextures.skin(profile.getId(), appearance);
             if (texture != null) {
                 cir.setReturnValue(texture);
             }

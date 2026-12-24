@@ -361,15 +361,18 @@ Après le mot de passe, un joueur fabrique son personnage : apparence, identité
   (1, jusqu'à 8), le personnage actif, les personnages (identité, apparence, numéro de carte `ER-000001`). Des données d'une
   version plus récente sont gardées telles quelles et bloquent la création.
 - **Apparence** (`appearance/`) : `Catalog` lit `assets/erinium_roleplay/appearance/catalog.json` ; `SkinComposer` empile les
-  calques en un skin 512 × 512 teinté (`TintRamp`, identique à l'outil Python du pack) ; `HairModel` tourne les cuboïdes des
-  coiffures en faces dans le repère de la tête. Rien n'est stocké en image : le serveur envoie l'apparence (JSON), chaque
-  client compose ses textures (`client/AppearanceTextures`, hors du fil de rendu, mipmaps que les types de rendu ne
-  défont pas ; `client/RecentCache` ne libère que ce qu'on ne voit plus).
+  calques en un skin 2048 × 2048 teinté (`TintRamp`, identique à l'outil Python du pack ; visage de 256 × 256) ;
+  `HairModel` tourne les cuboïdes des coiffures (textures 512) en faces dans le repère de la tête. Rien n'est stocké en
+  image : le serveur envoie l'apparence (JSON), chaque client compose ses textures (`client/AppearanceTextures`, hors du
+  fil de rendu, mipmaps que les types de rendu ne défont pas ; `client/RecentCache` ne libère que ce qu'on ne voit plus).
+  Un skin net pèse 22 Mio sur la carte graphique (calcul) : il est réservé aux portraits et aux joueurs à moins de
+  10 blocs, les autres ont la version 512. Des calques lus, on ne garde que le rectangle peint.
+- **Images du pack** : `tools/Convertir-Apparence.py <pack>` recrée `appearance/` et les vignettes ; le pack courant est
+  `sourceapparence/pack-v3` (non versionné), dont les `outils/` repeignent la peau.
 - **Rendu** : `mixin/client/PlayerInfoMixin` (skin et modèle « default » des joueurs qui ont un personnage),
   `client/HairLayer` (cheveux masqués sous un casque d'armure ; barbe et moustache gardées).
 - **Pages** (`html/character/`, `client/CharacterScreen`) : page MCEF transparente, non fermable, par-dessus un studio dessiné
-  par le jeu ; la page dit où placer chaque personnage (`view`), rendu par Minecraft. Vignettes et catalogue sont produits
-  par `tools/Convertir-Apparence.py <pack>`.
+  par le jeu ; la page dit où placer chaque personnage (`view`), rendu par Minecraft.
 - **Carte d'identité** (`item/IdentityCardItem`) : clic droit pour la regarder, clic droit sur un joueur à 5 blocs au plus
   pour la lui montrer. Elle ne vaut que tant que son personnage existe (`CharacterData#issued`).
 - **Données illisibles** : fichier ou entrée abîmés bloquent la création ; rien n'est écrit par-dessus.

@@ -14,6 +14,8 @@ import java.util.UUID;
 public final class PortraitPlayer extends RemotePlayer {
 
     private Appearance appearance;
+    /** Le dernier skin composé, gardé à l'écran pendant que le suivant se compose. */
+    private ResourceLocation shown;
 
     public PortraitPlayer(ClientLevel level, Appearance appearance) {
         super(level, new GameProfile(UUID.randomUUID(), ""));
@@ -31,7 +33,10 @@ public final class PortraitPlayer extends RemotePlayer {
     @Override
     public ResourceLocation getSkinTextureLocation() {
         ResourceLocation texture = AppearanceTextures.skin(appearance);
-        return texture != null ? texture : DefaultPlayerSkin.getDefaultSkin(getUUID());
+        if (texture != null) {
+            shown = texture;
+        }
+        return shown != null ? shown : DefaultPlayerSkin.getDefaultSkin(getUUID());
     }
 
     @Override

@@ -105,6 +105,7 @@ Serveur en mode crack : le pseudo seul ne prouve rien. Conception : `docs/superp
 Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception déléguée par Killian) ; plan :
 `docs/superpowers/plans/2026-12-24-personnage.md` ; voir `ARCHITECTURE.md` §15.
 - [x] Pack refait et validé par Killian (24/12) : 49 pièces dans `sourceapparence/pack-v2/` (non versionné), converti par `tools/Convertir-Apparence.py`
+- [x] Peau et visage repeints en 2048 (24/12, après son retour « flou et pixelisé ») : `sourceapparence/pack-v3/` ; Killian : regarder la vidéo
 - [x] Création (apparence, identité), skin composé, cheveux en volume, carte d'identité, `/adminskin`, `/wipe`, `/personnage`
 - [x] Relecture finale : 7 importants corrigés (essais rouges puis verts) ; unitaires et GameTests 220/220
 - [ ] Killian : regarder la vidéo et essayer en jeu

@@ -5,13 +5,15 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Compose les images d'une apparence, sans rien de Minecraft : des tableaux de pixels ARGB de 512 × 512, alpha non
- * prémultiplié. Le skin est la pile des calques du catalogue ; une coiffure est sa texture de gris teintée d'après ses
- * zones.
+ * Compose les images d'une apparence, sans rien de Minecraft : des tableaux de pixels ARGB, alpha non prémultiplié. Le
+ * skin est la pile des calques du catalogue ({@link #SIZE}) ; une coiffure est sa texture de gris teintée d'après ses
+ * zones ({@link #HAIR_SIZE}).
  */
 public final class SkinComposer {
 
-    public static final int SIZE = 512;
+    /** Côté du skin : le visage en occupe 256 × 256, assez pour un gros plan sans texels visibles. */
+    public static final int SIZE = 2048;
+    public static final int HAIR_SIZE = 512;
     /** Couleur vers laquelle les cheveux grisonnent. */
     private static final String SILVER = "#a7a6ac";
     private static final double SILVER_SHARE = 0.7;
@@ -19,17 +21,43 @@ public final class SkinComposer {
     private SkinComposer() {
     }
 
+    /** Le rectangle peint d'un calque, à sa place dans l'image : en haute définition, garder le vide coûterait cher. */
+    public record Pixels(int x, int y, int width, int height, int[] argb) {
+
+        /** @param full une image de {@code size} de côté */
+        public static Pixels crop(int[] full, int size) {
+            int left = size, top = full.length / size, right = -1, bottom = -1;
+            for (int i = 0; i < full.length; i++) {
+                if (full[i] >>> 24 != 0) {
+                    left = Math.min(left, i % size);
+                    right = Math.max(right, i % size);
+                    top = Math.min(top, i / size);
+                    bottom = i / size;
+                }
+            }
+            if (right < 0) {
+                return new Pixels(0, 0, 0, 0, new int[0]);
+            }
+            int width = right - left + 1, height = bottom - top + 1;
+            int[] argb = new int[width * height];
+            for (int row = 0; row < height; row++) {
+                System.arraycopy(full, (top + row) * size + left, argb, row * width, width);
+            }
+            return new Pixels(left, top, width, height, argb);
+        }
+    }
+
     /**
      * @param images    l'image d'un calque d'après son nom ({@link Catalog.Layer#file()})
      * @param overlays  calques posés en dernier sans teinte : l'ombre des coiffures sur la peau
      */
-    public static int[] skin(Catalog catalog, Appearance a, Function<String, int[]> images, List<int[]> overlays) {
+    public static int[] skin(Catalog catalog, Appearance a, Function<String, Pixels> images, List<Pixels> overlays) {
         int[] out = new int[SIZE * SIZE];
         for (Catalog.Layer layer : layers(catalog, a)) {
             int[] table = "fixed".equals(layer.tint()) ? null : TintRamp.table(layer.tint(), a);
-            over(out, images.apply(layer.file()), table);
+            over(out, SIZE, images.apply(layer.file()), table);
         }
-        overlays.forEach(overlay -> over(out, overlay, null));
+        overlays.forEach(overlay -> over(out, SIZE, overlay, null));
         return out;
     }
 
@@ -95,26 +123,94 @@ public final class SkinComposer {
     }
 
     /** Pose {@code layer} sur {@code out} (« source-over »), après teinte par sa luminance si une table est donnée. */
-    static void over(int[] out, int[] layer, int[] table) {
-        for (int i = 0; i < out.length; i++) {
-            int top = layer[i];
-            int alpha = top >>> 24;
-            if (alpha == 0) {
-                continue;
+    public static void over(int[] out, int size, Pixels layer, int[] table) {
+        for (int row = 0; row < layer.height(); row++) {
+            int from = row * layer.width(), at = (layer.y() + row) * size + layer.x();
+            for (int column = 0; column < layer.width(); column++) {
+                blend(out, at + column, layer.argb()[from + column], table);
             }
-            int rgb = table == null ? top & 0xFFFFFF : table[top >> 16 & 0xFF];
-            int below = out[i];
-            int belowAlpha = below >>> 24;
-            if (alpha == 255 || belowAlpha == 0) {
-                out[i] = alpha << 24 | rgb;
-                continue;
+        }
+    }
+
+    private static void blend(int[] out, int i, int top, int[] table) {
+        int alpha = top >>> 24;
+        if (alpha == 0) {
+            return;
+        }
+        int rgb = table == null ? top & 0xFFFFFF : table[top >> 16 & 0xFF];
+        int below = out[i];
+        int belowAlpha = below >>> 24;
+        if (alpha == 255 || belowAlpha == 0) {
+            out[i] = alpha << 24 | rgb;
+            return;
+        }
+        int rest = belowAlpha * (255 - alpha) / 255;
+        int total = alpha + rest;
+        int r = ((rgb >> 16 & 0xFF) * alpha + (below >> 16 & 0xFF) * rest + total / 2) / total;
+        int g = ((rgb >> 8 & 0xFF) * alpha + (below >> 8 & 0xFF) * rest + total / 2) / total;
+        int b = ((rgb & 0xFF) * alpha + (below & 0xFF) * rest + total / 2) / total;
+        out[i] = total << 24 | r << 16 | g << 8 | b;
+    }
+
+    /** L'image {@code factor} fois plus petite de côté : chaque texel est la moyenne de son carré, le vide ne pèse pas. */
+    public static int[] shrink(int[] image, int size, int factor) {
+        int small = size / factor, area = factor * factor;
+        int[] out = new int[small * small];
+        for (int y = 0; y < small; y++) {
+            for (int x = 0; x < small; x++) {
+                int alpha = 0, r = 0, g = 0, b = 0;
+                for (int row = 0; row < factor; row++) {
+                    int at = (y * factor + row) * size + x * factor;
+                    for (int i = at; i < at + factor; i++) {
+                        int pixel = image[i], weight = pixel >>> 24;
+                        alpha += weight;
+                        r += (pixel >> 16 & 0xFF) * weight;
+                        g += (pixel >> 8 & 0xFF) * weight;
+                        b += (pixel & 0xFF) * weight;
+                    }
+                }
+                if (alpha > 0) {
+                    out[y * small + x] = (alpha + area / 2) / area << 24 | (r + alpha / 2) / alpha << 16
+                            | (g + alpha / 2) / alpha << 8 | (b + alpha / 2) / alpha;
+                }
             }
-            int rest = belowAlpha * (255 - alpha) / 255;
-            int total = alpha + rest;
-            int r = ((rgb >> 16 & 0xFF) * alpha + (below >> 16 & 0xFF) * rest + total / 2) / total;
-            int g = ((rgb >> 8 & 0xFF) * alpha + (below >> 8 & 0xFF) * rest + total / 2) / total;
-            int b = ((rgb & 0xFF) * alpha + (below & 0xFF) * rest + total / 2) / total;
-            out[i] = total << 24 | r << 16 | g << 8 | b;
+        }
+        return out;
+    }
+
+    /**
+     * Prolonge la couleur de la peinture dans les texels vides qui la touchent, sur {@code radius} texels, en les
+     * laissant transparents : sans cela, le lissage et les mipmaps mêlent du noir aux bords des faces.
+     */
+    public static void bleed(int[] image, int size, int radius) {
+        int[] frontier = new int[image.length];
+        int count = 0;
+        boolean[] painted = new boolean[image.length];
+        for (int i = 0; i < image.length; i++) {
+            if (image[i] >>> 24 != 0) {
+                painted[i] = true;
+                frontier[count++] = i;
+            }
+        }
+        int[] next = new int[image.length];
+        for (int step = 0; step < radius && count > 0; step++) {
+            int found = 0;
+            for (int n = 0; n < count; n++) {
+                int i = frontier[n], x = i % size;
+                int colour = image[i] & 0xFFFFFF;
+                int[] around = {x > 0 ? i - 1 : -1, x < size - 1 ? i + 1 : -1, i - size, i + size};
+                for (int other : around) {
+                    if (other >= 0 && other < image.length && !painted[other]) {
+                        painted[other] = true;
+                        image[other] = colour;
+                        next[found++] = other;
+                    }
+                }
+            }
+            int[] swap = frontier;
+            frontier = next;
+            next = swap;
+            count = found;
         }
     }
 }
