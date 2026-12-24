@@ -50,7 +50,8 @@ public final class DenyMessages {
         MutableComponent message = Component.empty();
         StringBuilder before = new StringBuilder();
         for (int i = 0; i < parts.length; i++) {
-            message.append(Component.literal(parts[i]));
+            // Un code § ne vaut que dans son littéral : chaque morceau reprend ceux qui couraient avant le geste.
+            message.append(Component.literal(codesAtEndOf(before) + parts[i]));
             before.append(parts[i]);
             if (i < parts.length - 1) {
                 message.append(what.copy().withStyle(styleAtEndOf(before)));
@@ -64,6 +65,25 @@ public final class DenyMessages {
                 .append(Component.translatable("protection.deny.hey").withStyle(ChatFormatting.RED, ChatFormatting.BOLD))
                 .append(" ")
                 .append(Component.translatable(key, args).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Les codes {@code §} encore actifs à la fin d'un texte : une couleur ou {@code §r} efface ceux d'avant. */
+    private static String codesAtEndOf(CharSequence text) {
+        StringBuilder active = new StringBuilder();
+        Matcher codes = CODE.matcher(text);
+        while (codes.find()) {
+            ChatFormatting format = ChatFormatting.getByCode(codes.group(1).charAt(0));
+            if (format == null) {
+                continue;
+            }
+            if (format == ChatFormatting.RESET || format.isColor()) {
+                active.setLength(0);
+            }
+            if (format != ChatFormatting.RESET) {
+                active.append(codes.group());
+            }
+        }
+        return active.toString();
     }
 
     /** La mise en forme en cours à la fin d'un texte à codes {@code §} : un composant ajouté ensuite ne l'hérite pas. */
