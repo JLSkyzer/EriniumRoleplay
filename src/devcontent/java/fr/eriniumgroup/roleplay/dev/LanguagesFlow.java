@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,6 +54,7 @@ public final class LanguagesFlow extends Scenario {
         then(1, m -> {
             GLFW.glfwSetWindowSize(m.getWindow().getWindow(), 1280, 720);
             m.options.pauseOnLostFocus = false;
+            m.getTutorial().setStep(TutorialSteps.NONE);
             m.options.guiScale().set(2);
             m.options.chatHeightFocused().set(1.0);
             m.options.chatWidth().set(1.0);

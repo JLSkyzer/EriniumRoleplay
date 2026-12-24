@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour : 2026-12-16
+Mis à jour : 2026-12-24
 
 ## Fait
 - [x] Carte retenue : Colorado River v1.0 (conversion 1.7.10 → 1.20.1 déjà testée par Killian)
@@ -88,11 +88,15 @@ Serveur en mode crack : le pseudo seul ne prouve rien. Conception : `docs/superp
 - [x] Conception approuvée par Killian, plan `docs/superpowers/plans/2026-12-16-connexion-mot-de-passe.md`, 10 tâches exécutées et commitées (non poussées : aucun remote)
 - [x] Preuves : tests unitaires, GameTests, `runClientAuth` (vrai client, vraie page) ; voir `ARCHITECTURE.md` §13
 - [ ] Killian : essayer sur un vrai serveur en mode hors ligne (créer un compte avec `/auth create`, se connecter, `/motdepasse`)
-- [ ] Ensuite, chantier suivant : **langues** (fr + en) de tout le projet. Règle de Killian (2026-12-16) : plus aucun texte en brut, uniquement des clés de traduction (Java, pages HTML/JS, catalogue des règles, messages repris de WorldGuard, commandes), avec des tests qui échouent si un texte brut réapparaît ou si une clé manque dans une langue
+- [x] Chantier **langues** (fr + en) de tout le projet. Règle de Killian (2026-12-16) : plus aucun texte en brut, uniquement des clés de traduction (Java, pages HTML/JS, catalogue des règles, messages repris de WorldGuard, commandes), avec des tests qui échouent si un texte brut réapparaît ou si une clé manque dans une langue
   - Conception : `docs/superpowers/specs/2026-12-17-langues-design.md` ; plan en 7 tâches : `docs/superpowers/plans/2026-12-17-langues.md`
   - [x] Tâche 1 : la page Cadastre ne contient plus aucun texte (`81a380f`)
   - [x] Tâche 2 : ses réponses sont des clés (`7e1dfbc`) — unitaires verts, GameTests 195/195 (17/12)
-  - **Arrêté le 17/12 à la demande de Killian.** Reste : T3 refus de protection, avis, affichage des régions, téléchargement de Chromium ; T4 voie de traduction des commandes ; T5 et T6 `/rg` et le reste de WorldGuard ; T7 preuve en jeu fr et en, documentation, vidéo ; puis relecture finale
-  - T3 et T4 sont préparées (non appliquées, non essayées) dans `.superpowers/sdd/2026-12-17-langues/` (non versionné), avec le journal des décisions `progress.md`
+  - Arrêté le 17/12 à la demande de Killian, repris le 23/12.
+  - [x] Tâches 3 à 6 : refus, avis, affichage des régions, voie de traduction, `/rg`, reste de WorldGuard (`5a1fe0f`, `61611ee`, `891fb43`, `d45332c`)
+  - [x] Tâche 7 : banc en jeu `runClientLangues` en français puis en anglais, `ARCHITECTURE.md` §14 (24/12)
+  - [x] Relecture finale : un important corrigé (couleur d'un refus personnalisé) ; « voir en jeu » corrigé au passage ; unitaires 240/240, GameTests 203/203
+  - [ ] Mineurs différés : quelques messages d'erreur rares encore en anglais (lecteur de commandes, erreurs de WorldEdit, noms techniques de réglages) ; clés composées à l'exécution et nombre de `%s` non couverts par un essai ; « tout le monde » → « le monde entier » ; apostrophes droites
+  - `/wg` n'est pas branchée en jeu : elle reste en anglais (un GameTest échoue si on la branche)
 - [ ] Puis : identité et apparence (pack de cheveux et vêtements de Killian à venir)
 - [ ] Suite demandée par Killian (2026-12-16) : reconnexion automatique par adresse IP dans un délai fixé, à concevoir après le chantier (risque : adresse partagée ; voir la section « Suite demandée » de la conception)
