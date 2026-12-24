@@ -88,7 +88,7 @@ class RawTextTest {
     /** Une clé de traduction : des mots reliés par des points. */
     private static final Pattern KEY_SHAPED = Pattern.compile("[a-z0-9_]+(?:\\.[A-Za-z0-9_]+)+\\.?");
     /** Une clé entière d'un des préfixes du mod : elle doit exister. */
-    private static final Pattern MOD_KEY = Pattern.compile("(?:rg|wg|auth|cadastre|protection)(?:\\.[A-Za-z0-9_]+)+");
+    private static final Pattern MOD_KEY = Pattern.compile("(?:rg|wg|auth|cadastre|protection|character)(?:\\.[A-Za-z0-9_]+)+");
 
     @Test
     void noPlayerTextIsWrittenInTheSources() {

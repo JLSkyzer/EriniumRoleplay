@@ -1,0 +1,135 @@
+package fr.eriniumgroup.roleplay.character;
+
+import fr.eriniumgroup.roleplay.character.appearance.Appearance;
+import fr.eriniumgroup.roleplay.character.appearance.Catalog;
+import fr.eriniumgroup.roleplay.character.appearance.SkinComposer;
+import fr.eriniumgroup.roleplay.character.appearance.TintRamp;
+import org.junit.jupiter.api.Test;
+
+import javax.imageio.ImageIO;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Le catalogue livré avec le mod, la validation des demandes, la teinte et la composition. */
+class AppearanceTest {
+
+    private final Catalog catalog = Catalog.get();
+
+    private static Appearance with(Appearance a, String skin, String hair, int gray, String streaks, List<String> details) {
+        return new Appearance(a.sex(), a.body(), skin, a.eyes(), a.iris(), a.nose(), a.mouth(), a.brows(), hair,
+                a.hairColor(), gray, streaks, a.beard(), a.mustache(), details, a.underwear(), a.underwearColor());
+    }
+
+    @Test
+    void defaultsAndRandomAppearancesAreAllowed() {
+        Random random = new Random(7);
+        for (String sex : Catalog.SEXES) {
+            assertEquals("", catalog.problem(catalog.initial(sex)).orElse(""));
+            for (int i = 0; i < 200; i++) {
+                Appearance a = catalog.random(sex, random);
+                assertEquals("", catalog.problem(a).orElse(""), a.toString());
+            }
+        }
+    }
+
+    @Test
+    void jsonRoundTripKeepsEveryValue() {
+        Appearance a = catalog.random("f", new Random(3));
+        assertEquals(a, Appearance.parse(a.toJson().toString()).orElseThrow());
+    }
+
+    @Test
+    void forgedValuesAreRefused() {
+        Appearance a = catalog.initial("m");
+        assertEquals("skin", catalog.problem(with(a, "#00FF00", a.hair(), 0, "", List.of())).orElseThrow());
+        assertEquals("hair", catalog.problem(with(a, a.skin(), "male/courts/inconnue", 0, "", List.of())).orElseThrow());
+        assertEquals("gray", catalog.problem(with(a, a.skin(), a.hair(), 101, "", List.of())).orElseThrow());
+        assertEquals("streaks", catalog.problem(with(a, a.skin(), a.hair(), 0, "rouge", List.of())).orElseThrow());
+        assertEquals("details", catalog.problem(with(a, a.skin(), a.hair(), 0, "", List.of("x"))).orElseThrow());
+        assertTrue(Appearance.parse("x".repeat(Appearance.MAX_JSON + 1)).isEmpty());
+        assertTrue(Appearance.parse("{\"sex\":\"m\"}").isEmpty());
+    }
+
+    /** Une pièce retirée du pack ne casse pas un personnage déjà créé : elle est remplacée, le reste est gardé. */
+    @Test
+    void aPieceGoneFromThePackFallsBack() {
+        Appearance a = catalog.initial("m");
+        Appearance old = with(a, a.skin(), "male/courts/disparue", 30, "", List.of("disparu"));
+        Appearance fixed = catalog.normalize(old);
+        assertEquals("", fixed.hair());
+        assertEquals(30, fixed.gray());
+        assertEquals(List.of(), fixed.details());
+    }
+
+    @Test
+    void everyLayerAndHairFileOfTheCatalogIsShipped() throws IOException {
+        List<String> files = new ArrayList<>();
+        for (String category : catalog.order()) {
+            catalog.options(category).forEach(o -> o.layers().values()
+                    .forEach(layers -> layers.forEach(l -> files.add(l.file() + ".png"))));
+        }
+        catalog.allHair().forEach(h -> {
+            files.add("hair/" + h.id() + "/base.png");
+            files.add("hair/" + h.id() + "/zones.png");
+            files.add("hair/" + h.id() + "/geometry.json");
+        });
+        for (String file : files) {
+            try (InputStream in = Catalog.class.getResourceAsStream(Catalog.ROOT + file)) {
+                assertNotNull(in, file);
+                if (file.endsWith(".png")) {
+                    assertEquals(SkinComposer.SIZE, ImageIO.read(in).getWidth(), file);
+                }
+            }
+        }
+        for (String sex : Catalog.SEXES) {
+            for (String category : catalog.order()) {
+                if (!"details".equals(category)) {
+                    assertTrue(!catalog.ids(category, sex).isEmpty(), category + " vide pour " + sex);
+                }
+            }
+        }
+    }
+
+    /** Valeurs calculées par {@code teinte.py} du pack : le Java donne les mêmes. */
+    @Test
+    void tintRampMatchesThePackFormula() {
+        assertRamp(TintRamp.hair("#65402A"), "000000", "2F1B11", "65402A", "84593E", "9D6F51", "C89876");
+        Appearance a = catalog.initial("m");
+        Appearance skin = with(a, "#F0AE84", a.hair(), 0, "", List.of());
+        assertRamp(TintRamp.table("skin", skin), "000000", "573426", "B47A5B", "F0AE84", "FFC399", "FFD4AF");
+        Appearance tanned = with(a, "#C27F52", a.hair(), 0, "", List.of());
+        assertArrayEquals(TintRamp.table("warm", tanned), TintRamp.table("skin", with(a, "#B4432F", a.hair(), 0, "", List.of())));
+        assertArrayEquals(TintRamp.table("cold", tanned), TintRamp.table("skin", with(a, "#905B4D", a.hair(), 0, "", List.of())));
+    }
+
+    private static void assertRamp(int[] table, String... expected) {
+        int[] at = {0, 64, 128, 168, 200, 255};
+        for (int i = 0; i < at.length; i++) {
+            assertEquals(Integer.parseInt(expected[i], 16), table[at[i]], "entrée " + at[i]);
+        }
+    }
+
+    @Test
+    void hairGraysTileByTileAndKeepsItsCutout() {
+        Appearance a = catalog.initial("m");
+        int[] base = {0xFF808080, 0xFF808080, 0x00000000, 0xFF808080};
+        // Seuils de grisonnement 80, 200, 80, aucun ; le dernier texel est une mèche.
+        int[] zones = {0xFF005000, 0xFF00C800, 0xFF005000, 0xFF0000FF};
+        int[] young = SkinComposer.hair(base, zones, a);
+        assertEquals(young[0], young[1]);
+        assertEquals(0, young[2]);
+        Appearance graying = with(a, a.skin(), a.hair(), 40, "#CF5686", List.of());
+        int[] out = SkinComposer.hair(base, zones, graying);
+        assertTrue(out[0] != young[0], "seuil 80 grisonné à 40 %");
+        assertEquals(young[1], out[1], "seuil 200 encore de couleur");
+        assertTrue(out[3] != young[3] && out[3] != out[0], "mèche colorée");
+    }
+}
