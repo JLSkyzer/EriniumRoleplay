@@ -38,6 +38,7 @@ class RawTextTest {
             "com/sk89q/worldguard/config/ConfigurationManager.java", "commentaires des fichiers de configuration",
             "com/sk89q/worldguard/config/WorldConfiguration.java", "commentaires des fichiers de configuration",
             "fr/eriniumgroup/roleplay/auth/AuthConfig.java", "commentaires et noms du fichier de configuration",
+            "fr/eriniumgroup/roleplay/character/CharacterConfig.java", "commentaires et noms du fichier de configuration",
             "com/sk89q/worldguard/protection/managers/storage/file/YamlRegionFile.java", "en-têtes de fichier et journaux",
             "com/sk89q/worldguard/protection/managers/migration/", "migrations, qui n'écrivent qu'au journal");
 
@@ -69,7 +70,9 @@ class RawTextTest {
             // contexte écrit au journal, ou réponse à une page étrangère au mod
             "MovementHandler.java \"suivi de \"", "RegionViewHandler.java \"affichage des regions\"",
             "RegionPageHandler.java \"page des regions\"", "ForgeSessionManager.java \"session de \"",
-            "WebBridge.java \"page refusée\"");
+            "WebBridge.java \"page refusée\"",
+            // préfixe des numéros de carte d'identité
+            "CharacterData.java \"ER-%06d\"");
 
     private static final Pattern TOKEN = Pattern.compile(
             "//[^\\n]*|/\\*.*?\\*/|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\])+'", Pattern.DOTALL);

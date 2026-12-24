@@ -87,11 +87,12 @@ de ressources de la fonctionnalité sont préfixés par son nom quand ils partag
 ## 5. Réseau
 
 Un seul `SimpleChannel` pour le mod, `core/network/Network` (`erinium_roleplay:main`, version « 1 » exigée des deux côtés).
-Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19, authentification 20 à 29 (§13). Un paquet
+Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19, authentification 20 à 29 (§13), personnage 30 à 39 (§15). Un paquet
 client → serveur est toujours revalidé côté serveur (distance, droits, état). Un paquet serveur → client est reçu à
 travers `DistExecutor`, pour que la classe cliente ne soit jamais chargée sur un serveur dédié.
 Identifiants pris : 0 et 1 (affichage des régions), 2 et 3 (page des régions, contenu JSON borné : 4 096 caractères
-vers le serveur, 900 000 vers le client), 20 et 21 (connexion : demande du joueur, état de la page ; voir §13).
+vers le serveur, 900 000 vers le client), 20 et 21 (connexion : demande du joueur, état de la page ; voir §13), 30 à 33
+(personnage : demande, état de la page, apparence d'un joueur, carte montrée ; voir §15).
 
 ## 6. Persistance
 
@@ -107,9 +108,10 @@ vers le serveur, 900 000 vers le client), 20 et 21 (connexion : demande du joueu
 ## 7. Mixins
 
 - Configuration : `src/main/resources/erinium_roleplay.mixins.json`, paquet `fr.eriniumgroup.roleplay.mixin`
-  (`client` pour ceux qui visent des classes client). Quatre mixins clients, tous ceux de MCEF (§11) :
+  (`client` pour ceux qui visent des classes client). Cinq mixins clients : quatre pour MCEF (§11),
   `CefDownloadMixin` (`ClientPackSource.<clinit>`), `CefInitMixin` (`Minecraft#setScreen`), `CefRenderUpdateMixin`
-  (boucle de messages CEF par image) et `CefWindowsShutdownMixin` (`Minecraft#close`). Le contenu d'essai a sa propre
+  (boucle de messages CEF par image) et `CefWindowsShutdownMixin` (`Minecraft#close`), et `PlayerInfoMixin` (skin et
+  modèle des joueurs qui ont un personnage, §15). Le contenu d'essai a sa propre
   configuration (`erinium_roleplay.devcontent.mixins.json`), passée au seul run `clientProbe`.
 - Connexion par mot de passe (§13) : `auth.EntityTriggerMixin` (`Entity#isIgnoringBlockTriggers` : une session gelée ne
   déclenche ni plaque ni fil-piège), `auth.PlayerListAuthMixin` (`PlayerList#canPlayerLogin`, refus d'un pseudo ; `placeNewPlayer`,
@@ -289,8 +291,8 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
   itérations. Un fichier illisible n'est jamais écrasé : le module se bloque (résultat `BLOCKED`) jusqu'à réparation par le staff.
 - **Session** (`AuthSession`) : état porté par la connexion réseau (attribut Netty), pas par le joueur. Gelée tant qu'elle
   n'est pas authentifiée : `AuthGate` (liste blanche Netty : seuls les paquets 20 à 29 du canal du mod passent, plus ceux sans
-  lesquels la connexion tomberait), `FrozenGuard` (gestes, chat, commandes, dégâts reçus et donnés, ramassage, conteneurs),
-  maintien en place (`AuthFeature#hold`) et les trois mixins du §7. Un joueur gelé n'écrit aucun état persistant. Délai de
+  lesquels la connexion tomberait), `core/hold/HoldGuard` (gestes, chat, commandes, dégâts reçus et donnés, ramassage, conteneurs),
+  maintien en place (`core/hold/PlayerHold`) et les trois mixins du §7. Un joueur gelé n'écrit aucun état persistant. Délai de
   300 s (renvoi `auth.kick.timeout`), au plus 2 sessions en attente par adresse.
 - **Pseudos** : refusés à l'arrivée (`AuthFeature#refusal`) s'ils sont invalides, d'une autre casse que le compte, ou déjà
   portés par un joueur connecté. Un squatteur gelé est remplacé par le vrai propriétaire.
@@ -342,3 +344,35 @@ Conception : `docs/superpowers/specs/2026-12-17-langues-design.md`.
   nommée dans les sources existe) ; GameTests `RegionTextGameTests` (les messages reçus sont des clés) ;
   `runClientLangues` (vrai client, français puis anglais, clés restées brutes notées dans `run-langues/langues.json`).
   Un nouveau texte s'ajoute dans les deux fichiers de langue en même temps que le code qui le nomme.
+
+## 15. Personnage, apparence et carte d'identité
+
+Après le mot de passe, un joueur fabrique son personnage : apparence, identité, carte. Conception :
+`docs/superpowers/specs/2026-12-24-personnage-design.md` ; plan : `docs/superpowers/plans/2026-12-24-personnage.md`.
+
+- **Activation** : `CharacterConfig.active(server)`, réglage `mode` de `erinium_roleplay-character.toml` (`AUTO` : serveur
+  dédié ou jeu installé ; `ON` ; `OFF`). `character/` ne connaît pas `auth/` : il écoute `core/event/PlayerReadyEvent`
+  (joueur libre d'agir) et ajoute son propre motif de retenue à `core/hold/PlayerHold`. `CharacterResetEvent` annonce un
+  `/wipe` à qui veut effacer ses données.
+- **Parcours** (`CharacterService`, serveur seul juge) : `CREATING` → `PLAYING` ; `CHOOSING` quand le compte a plusieurs
+  emplacements ; `EDITING` après `/adminskin`. La page ne décide de rien : chaque demande est rejugée contre l'étape, le
+  catalogue (`Catalog#problem`) et les règles d'identité (`logic/IdentityRules` : 18 à 90 ans, noms, taille, homonymes).
+- **Données** : `data/CharacterData` (`SavedData` `erinium_roleplay_characters`, `VERSION` 1) : par compte, les emplacements
+  (1, jusqu'à 8), le personnage actif, les personnages (identité, apparence, numéro de carte `ER-000001`). Des données d'une
+  version plus récente sont gardées telles quelles et bloquent la création.
+- **Apparence** (`appearance/`) : `Catalog` lit `assets/erinium_roleplay/appearance/catalog.json` ; `SkinComposer` empile les
+  calques en un skin 512 × 512 teinté (`TintRamp`, identique à l'outil Python du pack) ; `HairModel` tourne les cuboïdes des
+  coiffures en faces dans le repère de la tête. Rien n'est stocké en image : le serveur envoie l'apparence (JSON), chaque
+  client compose ses textures (`client/AppearanceTextures`, hors du fil de rendu, mipmaps que les types de rendu ne
+  défont pas ; `client/RecentCache` ne libère que ce qu'on ne voit plus).
+- **Rendu** : `mixin/client/PlayerInfoMixin` (skin et modèle « default » des joueurs qui ont un personnage),
+  `client/HairLayer` (cheveux masqués sous un casque d'armure ; barbe et moustache gardées).
+- **Pages** (`html/character/`, `client/CharacterScreen`) : page MCEF transparente, non fermable, par-dessus un studio dessiné
+  par le jeu ; la page dit où placer chaque personnage (`view`), rendu par Minecraft. Vignettes et catalogue sont produits
+  par `tools/Convertir-Apparence.py <pack>`.
+- **Carte d'identité** (`item/IdentityCardItem`) : clic droit pour la regarder, clic droit sur un joueur à 5 blocs au plus
+  pour la lui montrer. Elle ne vaut que tant que son personnage existe (`CharacterData#issued`).
+- **Données illisibles** : fichier ou entrée abîmés bloquent la création ; rien n'est écrit par-dessus.
+- **Staff** (niveau 2 en attendant les permissions) : `/adminskin <joueur>` rouvre au joueur son éditeur, `/wipe <joueur>`,
+  `/personnage emplacements <joueur> <n>`, `/personnage carte <joueur>`.
+

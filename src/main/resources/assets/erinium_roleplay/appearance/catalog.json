@@ -53,33 +53,99 @@
  },
  "body": [
   {
-   "id": "athletic",
+   "id": "average",
    "layers": {
     "m": [
      {
-      "file": "body/00_base/masculin",
+      "file": "body/00_base/masculin_average",
       "tint": "skin"
      },
      {
-      "file": "body/08_peau/nuances_chaudes/001",
+      "file": "body/08_peau/nuances_chaudes/masculin_average",
       "tint": "warm"
      },
      {
-      "file": "body/08_peau/nuances_froides/001",
+      "file": "body/08_peau/nuances_froides/masculin_average",
       "tint": "cold"
      }
     ],
     "f": [
      {
-      "file": "body/00_base/feminin",
+      "file": "body/00_base/feminin_average",
       "tint": "skin"
      },
      {
-      "file": "body/08_peau/nuances_chaudes/002",
+      "file": "body/08_peau/nuances_chaudes/feminin_average",
       "tint": "warm"
      },
      {
-      "file": "body/08_peau/nuances_froides/002",
+      "file": "body/08_peau/nuances_froides/feminin_average",
+      "tint": "cold"
+     }
+    ]
+   }
+  },
+  {
+   "id": "slim",
+   "layers": {
+    "m": [
+     {
+      "file": "body/00_base/masculin_slim",
+      "tint": "skin"
+     },
+     {
+      "file": "body/08_peau/nuances_chaudes/masculin_slim",
+      "tint": "warm"
+     },
+     {
+      "file": "body/08_peau/nuances_froides/masculin_slim",
+      "tint": "cold"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/00_base/feminin_slim",
+      "tint": "skin"
+     },
+     {
+      "file": "body/08_peau/nuances_chaudes/feminin_slim",
+      "tint": "warm"
+     },
+     {
+      "file": "body/08_peau/nuances_froides/feminin_slim",
+      "tint": "cold"
+     }
+    ]
+   }
+  },
+  {
+   "id": "athletic",
+   "layers": {
+    "m": [
+     {
+      "file": "body/00_base/masculin_athletic",
+      "tint": "skin"
+     },
+     {
+      "file": "body/08_peau/nuances_chaudes/masculin_athletic",
+      "tint": "warm"
+     },
+     {
+      "file": "body/08_peau/nuances_froides/masculin_athletic",
+      "tint": "cold"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/00_base/feminin_athletic",
+      "tint": "skin"
+     },
+     {
+      "file": "body/08_peau/nuances_chaudes/feminin_athletic",
+      "tint": "warm"
+     },
+     {
+      "file": "body/08_peau/nuances_froides/feminin_athletic",
       "tint": "cold"
      }
     ]
@@ -88,17 +154,44 @@
  ],
  "underwear": [
   {
-   "id": "basic",
+   "id": "boxer",
    "layers": {
     "m": [
      {
-      "file": "body/00_sous_vetements/boxer/001",
+      "file": "body/00_sous_vetements/homme/boxer",
       "tint": "cloth"
      }
-    ],
+    ]
+   }
+  },
+  {
+   "id": "shorts",
+   "layers": {
+    "m": [
+     {
+      "file": "body/00_sous_vetements/homme/shorts",
+      "tint": "cloth"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bralette",
+   "layers": {
     "f": [
      {
-      "file": "body/00_sous_vetements/brassiere/001",
+      "file": "body/00_sous_vetements/femme/bralette",
+      "tint": "cloth"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tank",
+   "layers": {
+    "f": [
+     {
+      "file": "body/00_sous_vetements/femme/tank",
       "tint": "cloth"
      }
     ]
@@ -124,6 +217,23 @@
    }
   },
   {
+   "id": "moles",
+   "layers": {
+    "m": [
+     {
+      "file": "body/08_peau/grains_de_beaute/001",
+      "tint": "skin"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/08_peau/grains_de_beaute/001",
+      "tint": "skin"
+     }
+    ]
+   }
+  },
+  {
    "id": "stubble",
    "layers": {
     "m": [
@@ -133,118 +243,323 @@
      }
     ]
    }
+  },
+  {
+   "id": "wrinkles",
+   "layers": {
+    "m": [
+     {
+      "file": "body/08_peau/rides/masculin",
+      "tint": "skin"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/08_peau/rides/feminin",
+      "tint": "skin"
+     }
+    ]
+   }
+  },
+  {
+   "id": "dark_circles",
+   "layers": {
+    "m": [
+     {
+      "file": "body/08_peau/cernes/001",
+      "tint": "cold"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/08_peau/cernes/001",
+      "tint": "cold"
+     }
+    ]
+   }
   }
  ],
  "eyes": [
   {
-   "id": "eyes_01",
+   "id": "almond",
    "layers": {
     "m": [
      {
-      "file": "body/02_yeux/paupieres/001",
+      "file": "body/02_yeux/paupieres/almond_homme",
       "tint": "skin"
      },
      {
-      "file": "body/02_yeux/formes/001",
+      "file": "body/02_yeux/formes/almond_homme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/iris/001",
+      "file": "body/02_yeux/iris/almond_homme",
       "tint": "iris"
      },
      {
-      "file": "body/02_yeux/pupilles/001",
+      "file": "body/02_yeux/pupilles/almond_homme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/reflets/001",
+      "file": "body/02_yeux/reflets/almond_homme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/cils/001",
+      "file": "body/02_yeux/cils/almond_homme",
       "tint": "fixed"
      }
     ],
     "f": [
      {
-      "file": "body/02_yeux/paupieres/001",
+      "file": "body/02_yeux/paupieres/almond_femme",
       "tint": "skin"
      },
      {
-      "file": "body/02_yeux/formes/001",
+      "file": "body/02_yeux/formes/almond_femme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/iris/001",
+      "file": "body/02_yeux/iris/almond_femme",
       "tint": "iris"
      },
      {
-      "file": "body/02_yeux/pupilles/001",
+      "file": "body/02_yeux/pupilles/almond_femme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/reflets/001",
+      "file": "body/02_yeux/reflets/almond_femme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/cils/001",
+      "file": "body/02_yeux/cils/almond_femme",
       "tint": "fixed"
      }
     ]
    }
   },
   {
-   "id": "eyes_02",
+   "id": "round",
    "layers": {
     "m": [
      {
-      "file": "body/02_yeux/paupieres/002",
+      "file": "body/02_yeux/paupieres/round_homme",
       "tint": "skin"
      },
      {
-      "file": "body/02_yeux/formes/002",
+      "file": "body/02_yeux/formes/round_homme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/iris/002",
+      "file": "body/02_yeux/iris/round_homme",
       "tint": "iris"
      },
      {
-      "file": "body/02_yeux/pupilles/002",
+      "file": "body/02_yeux/pupilles/round_homme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/reflets/002",
+      "file": "body/02_yeux/reflets/round_homme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/cils/002",
+      "file": "body/02_yeux/cils/round_homme",
       "tint": "fixed"
      }
     ],
     "f": [
      {
-      "file": "body/02_yeux/paupieres/002",
+      "file": "body/02_yeux/paupieres/round_femme",
       "tint": "skin"
      },
      {
-      "file": "body/02_yeux/formes/002",
+      "file": "body/02_yeux/formes/round_femme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/iris/002",
+      "file": "body/02_yeux/iris/round_femme",
       "tint": "iris"
      },
      {
-      "file": "body/02_yeux/pupilles/002",
+      "file": "body/02_yeux/pupilles/round_femme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/reflets/002",
+      "file": "body/02_yeux/reflets/round_femme",
       "tint": "fixed"
      },
      {
-      "file": "body/02_yeux/cils/002",
+      "file": "body/02_yeux/cils/round_femme",
+      "tint": "fixed"
+     }
+    ]
+   }
+  },
+  {
+   "id": "upturned",
+   "layers": {
+    "m": [
+     {
+      "file": "body/02_yeux/paupieres/upturned_homme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/02_yeux/formes/upturned_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/iris/upturned_homme",
+      "tint": "iris"
+     },
+     {
+      "file": "body/02_yeux/pupilles/upturned_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/reflets/upturned_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/cils/upturned_homme",
+      "tint": "fixed"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/02_yeux/paupieres/upturned_femme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/02_yeux/formes/upturned_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/iris/upturned_femme",
+      "tint": "iris"
+     },
+     {
+      "file": "body/02_yeux/pupilles/upturned_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/reflets/upturned_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/cils/upturned_femme",
+      "tint": "fixed"
+     }
+    ]
+   }
+  },
+  {
+   "id": "droopy",
+   "layers": {
+    "m": [
+     {
+      "file": "body/02_yeux/paupieres/droopy_homme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/02_yeux/formes/droopy_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/iris/droopy_homme",
+      "tint": "iris"
+     },
+     {
+      "file": "body/02_yeux/pupilles/droopy_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/reflets/droopy_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/cils/droopy_homme",
+      "tint": "fixed"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/02_yeux/paupieres/droopy_femme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/02_yeux/formes/droopy_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/iris/droopy_femme",
+      "tint": "iris"
+     },
+     {
+      "file": "body/02_yeux/pupilles/droopy_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/reflets/droopy_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/cils/droopy_femme",
+      "tint": "fixed"
+     }
+    ]
+   }
+  },
+  {
+   "id": "monolid",
+   "layers": {
+    "m": [
+     {
+      "file": "body/02_yeux/paupieres/monolid_homme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/02_yeux/formes/monolid_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/iris/monolid_homme",
+      "tint": "iris"
+     },
+     {
+      "file": "body/02_yeux/pupilles/monolid_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/reflets/monolid_homme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/cils/monolid_homme",
+      "tint": "fixed"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/02_yeux/paupieres/monolid_femme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/02_yeux/formes/monolid_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/iris/monolid_femme",
+      "tint": "iris"
+     },
+     {
+      "file": "body/02_yeux/pupilles/monolid_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/reflets/monolid_femme",
+      "tint": "fixed"
+     },
+     {
+      "file": "body/02_yeux/cils/monolid_femme",
       "tint": "fixed"
      }
     ]
@@ -253,34 +568,85 @@
  ],
  "nose": [
   {
-   "id": "nose_01",
+   "id": "straight",
    "layers": {
     "m": [
      {
-      "file": "body/04_nez/formes/001",
+      "file": "body/04_nez/formes/straight_homme",
       "tint": "skin"
      }
     ],
     "f": [
      {
-      "file": "body/04_nez/formes/001",
+      "file": "body/04_nez/formes/straight_femme",
       "tint": "skin"
      }
     ]
    }
   },
   {
-   "id": "nose_02",
+   "id": "narrow",
    "layers": {
     "m": [
      {
-      "file": "body/04_nez/formes/002",
+      "file": "body/04_nez/formes/narrow_homme",
       "tint": "skin"
      }
     ],
     "f": [
      {
-      "file": "body/04_nez/formes/002",
+      "file": "body/04_nez/formes/narrow_femme",
+      "tint": "skin"
+     }
+    ]
+   }
+  },
+  {
+   "id": "wide",
+   "layers": {
+    "m": [
+     {
+      "file": "body/04_nez/formes/wide_homme",
+      "tint": "skin"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/04_nez/formes/wide_femme",
+      "tint": "skin"
+     }
+    ]
+   }
+  },
+  {
+   "id": "button",
+   "layers": {
+    "m": [
+     {
+      "file": "body/04_nez/formes/button_homme",
+      "tint": "skin"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/04_nez/formes/button_femme",
+      "tint": "skin"
+     }
+    ]
+   }
+  },
+  {
+   "id": "aquiline",
+   "layers": {
+    "m": [
+     {
+      "file": "body/04_nez/formes/aquiline_homme",
+      "tint": "skin"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/04_nez/formes/aquiline_femme",
       "tint": "skin"
      }
     ]
@@ -289,50 +655,125 @@
  ],
  "mouth": [
   {
-   "id": "mouth_01",
+   "id": "natural",
    "layers": {
     "m": [
      {
-      "file": "body/05_bouche/ombres/001",
+      "file": "body/05_bouche/ombres/natural_homme",
       "tint": "skin"
      },
      {
-      "file": "body/05_bouche/levres/001",
+      "file": "body/05_bouche/levres/natural_homme",
       "tint": "lips"
      }
     ],
     "f": [
      {
-      "file": "body/05_bouche/ombres/001",
+      "file": "body/05_bouche/ombres/natural_femme",
       "tint": "skin"
      },
      {
-      "file": "body/05_bouche/levres/001",
+      "file": "body/05_bouche/levres/natural_femme",
       "tint": "lips"
      }
     ]
    }
   },
   {
-   "id": "mouth_02",
+   "id": "thin",
    "layers": {
     "m": [
      {
-      "file": "body/05_bouche/ombres/002",
+      "file": "body/05_bouche/ombres/thin_homme",
       "tint": "skin"
      },
      {
-      "file": "body/05_bouche/levres/002",
+      "file": "body/05_bouche/levres/thin_homme",
       "tint": "lips"
      }
     ],
     "f": [
      {
-      "file": "body/05_bouche/ombres/002",
+      "file": "body/05_bouche/ombres/thin_femme",
       "tint": "skin"
      },
      {
-      "file": "body/05_bouche/levres/002",
+      "file": "body/05_bouche/levres/thin_femme",
+      "tint": "lips"
+     }
+    ]
+   }
+  },
+  {
+   "id": "full",
+   "layers": {
+    "m": [
+     {
+      "file": "body/05_bouche/ombres/full_homme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/05_bouche/levres/full_homme",
+      "tint": "lips"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/05_bouche/ombres/full_femme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/05_bouche/levres/full_femme",
+      "tint": "lips"
+     }
+    ]
+   }
+  },
+  {
+   "id": "smile",
+   "layers": {
+    "m": [
+     {
+      "file": "body/05_bouche/ombres/smile_homme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/05_bouche/levres/smile_homme",
+      "tint": "lips"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/05_bouche/ombres/smile_femme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/05_bouche/levres/smile_femme",
+      "tint": "lips"
+     }
+    ]
+   }
+  },
+  {
+   "id": "heart",
+   "layers": {
+    "m": [
+     {
+      "file": "body/05_bouche/ombres/heart_homme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/05_bouche/levres/heart_homme",
+      "tint": "lips"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/05_bouche/ombres/heart_femme",
+      "tint": "skin"
+     },
+     {
+      "file": "body/05_bouche/levres/heart_femme",
       "tint": "lips"
      }
     ]
@@ -341,34 +782,85 @@
  ],
  "brows": [
   {
-   "id": "brows_01",
+   "id": "natural",
    "layers": {
     "m": [
      {
-      "file": "body/03_sourcils/formes/001",
+      "file": "body/03_sourcils/formes/natural_homme",
       "tint": "hair"
      }
     ],
     "f": [
      {
-      "file": "body/03_sourcils/formes/001",
+      "file": "body/03_sourcils/formes/natural_femme",
       "tint": "hair"
      }
     ]
    }
   },
   {
-   "id": "brows_02",
+   "id": "thick",
    "layers": {
     "m": [
      {
-      "file": "body/03_sourcils/formes/002",
+      "file": "body/03_sourcils/formes/thick_homme",
       "tint": "hair"
      }
     ],
     "f": [
      {
-      "file": "body/03_sourcils/formes/002",
+      "file": "body/03_sourcils/formes/thick_femme",
+      "tint": "hair"
+     }
+    ]
+   }
+  },
+  {
+   "id": "arched",
+   "layers": {
+    "m": [
+     {
+      "file": "body/03_sourcils/formes/arched_homme",
+      "tint": "hair"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/03_sourcils/formes/arched_femme",
+      "tint": "hair"
+     }
+    ]
+   }
+  },
+  {
+   "id": "straight",
+   "layers": {
+    "m": [
+     {
+      "file": "body/03_sourcils/formes/straight_homme",
+      "tint": "hair"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/03_sourcils/formes/straight_femme",
+      "tint": "hair"
+     }
+    ]
+   }
+  },
+  {
+   "id": "angular",
+   "layers": {
+    "m": [
+     {
+      "file": "body/03_sourcils/formes/angular_homme",
+      "tint": "hair"
+     }
+    ],
+    "f": [
+     {
+      "file": "body/03_sourcils/formes/angular_femme",
       "tint": "hair"
      }
     ]
@@ -384,7 +876,91 @@
    ]
   },
   {
+   "id": "male/courts/buzz_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/courts/crop_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/courts/flat_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/courts/classic_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/courts/slick_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/courts/spiky_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/courts/curly_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/courts/mohawk_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
    "id": "male/mi_longs/curtain_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/mi_longs/shag_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/longs/long_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/attaches/manbun_01",
+   "slot": "hair",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "male/attaches/lowtail_01",
    "slot": "hair",
    "sexes": [
     "m"
@@ -398,7 +974,77 @@
    ]
   },
   {
+   "id": "female/longs/bangs_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/longs/wavy_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
    "id": "female/longs/curl_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/longs/side_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/mi_longs/lob_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/mi_longs/layered_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/mi_longs/halfup_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/courts/pixie_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/courts/asym_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/courts/bob_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/courts/wavybob_01",
    "slot": "hair",
    "sexes": [
     "f"
@@ -412,7 +1058,28 @@
    ]
   },
   {
+   "id": "female/attaches/lowpony_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
    "id": "female/attaches/bun_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/attaches/lowbun_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "female/attaches/twintails_01",
    "slot": "hair",
    "sexes": [
     "f"
@@ -426,8 +1093,124 @@
    ]
   },
   {
+   "id": "female/attaches/braids_01",
+   "slot": "hair",
+   "sexes": [
+    "f"
+   ]
+  },
+  {
+   "id": "unisex/modernes/afro_01",
+   "slot": "hair",
+   "sexes": [
+    "m",
+    "f"
+   ]
+  },
+  {
+   "id": "unisex/modernes/locs_01",
+   "slot": "hair",
+   "sexes": [
+    "m",
+    "f"
+   ]
+  },
+  {
+   "id": "unisex/modernes/cornrows_01",
+   "slot": "hair",
+   "sexes": [
+    "m",
+    "f"
+   ]
+  },
+  {
+   "id": "unisex/modernes/mullet_01",
+   "slot": "hair",
+   "sexes": [
+    "m",
+    "f"
+   ]
+  },
+  {
    "id": "beards/facial/full_01",
    "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "beards/facial/short_01",
+   "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "beards/facial/long_01",
+   "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "beards/facial/goatee_01",
+   "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "beards/facial/anchor_01",
+   "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "beards/facial/chinstrap_01",
+   "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "beards/facial/muttonchops_01",
+   "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "beards/facial/braided_01",
+   "slot": "beard",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "mustaches/facial/chevron_01",
+   "slot": "mustache",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "mustaches/facial/pencil_01",
+   "slot": "mustache",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "mustaches/facial/handlebar_01",
+   "slot": "mustache",
+   "sexes": [
+    "m"
+   ]
+  },
+  {
+   "id": "mustaches/facial/horseshoe_01",
+   "slot": "mustache",
    "sexes": [
     "m"
    ]

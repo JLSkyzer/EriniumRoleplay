@@ -180,6 +180,21 @@ minecraft {
             }
         }
 
+        // Creation de personnage avec un vrai client (tools/Banc-Fenetre.ps1 -Banc personnage) : un monde plat dans
+        // run-personnage/ ou le module est force, puis le jeu s'arrete. Verdict dans run-personnage/personnage.json.
+        clientPersonnage {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-personnage')
+            property 'erinium.probe', 'personnage'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            args '--username', 'BancPersonnage'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
         client2 {
             parent minecraft.runs.client

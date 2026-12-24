@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * est donc jeté par défaut : on n'a pas à penser à le bloquer.
  *
  * <p>Ce filtre travaille en amont de tout événement Forge et de toute permission : un opérateur non connecté est filtré
- * comme n'importe qui. Les événements de {@code FrozenGuard} ne sont qu'un filet derrière lui.
+ * comme n'importe qui. Les événements de {@code core.hold.HoldGuard} ne sont qu'un filet derrière lui.
  *
  * <p>Vers le client, il retient les <strong>messages système et le chat déguisé</strong> : un intrus sous le pseudo
  * d'un autre ne lit rien de ce qui se dit. La discussion signée ({@code ClientboundPlayerChatPacket}) est arrêtée plus

@@ -196,7 +196,8 @@ public final class Catalog {
     }
 
     private static String pick(String value, List<String> allowed) {
-        return allowed.contains(value) ? value : allowed.get(0);
+        // Une catégorie vide (pack mal préparé) laisse la pièce absente au lieu de faire planter la lecture.
+        return allowed.isEmpty() ? "" : allowed.contains(value) ? value : allowed.get(0);
     }
 
     /** Vide est permis (aucune coiffure, pas de mèches). */

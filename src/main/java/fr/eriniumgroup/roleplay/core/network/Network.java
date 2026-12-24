@@ -6,7 +6,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /**
  * Le canal réseau du mod, unique. Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé :
- * protection 0 à 19, authentification 20 à 29.
+ * protection 0 à 19, authentification 20 à 29, personnage 30 à 39.
  */
 public final class Network {
 

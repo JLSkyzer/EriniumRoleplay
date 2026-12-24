@@ -48,7 +48,8 @@
     "client.CefDownloadMixin",
     "client.CefInitMixin",
     "client.CefRenderUpdateMixin",
-    "client.CefWindowsShutdownMixin"
+    "client.CefWindowsShutdownMixin",
+    "client.PlayerInfoMixin"
   ],
   "server": [],
   "injectors": {

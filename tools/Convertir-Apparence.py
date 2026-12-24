@@ -3,8 +3,9 @@
     python tools/Convertir-Apparence.py <dossier du pack> [--catalogue <fichier>]
 
 Le pack contient `catalogue.json` (contrat `erinium.apparence.v1`), `RP_Skin_Pack/manifest.json` et les dossiers de
-coiffures. Sorties : `src/main/resources/assets/erinium_roleplay/appearance/` (recréé) et les clés
-`character.option.*` des deux fichiers de langue. Les originaux ne sont que lus.
+coiffures, et `outils/` (`rendu.py`, `teinte.py`). Sorties : `src/main/resources/assets/erinium_roleplay/appearance/` et
+`.../html/character/thumb/` (les vignettes de la page), tous deux recréés, et les clés `character.option.*` des deux
+fichiers de langue. Les originaux ne sont que lus.
 """
 import argparse
 import json
@@ -19,6 +20,12 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/erinium_roleplay"
 OUT = ASSETS / "appearance"
+THUMBS = ASSETS / "html/character/thumb"
+THUMB = 128
+HAIR_COLOR = "#5A3A26"
+SKIN_COLOR = "#DB9A69"
+IRIS_COLOR = "#4E7A8C"
+CLOTH_COLOR = "#39424F"
 TINTS = {"peau": "skin", "peau_chaude": "warm", "peau_froide": "cold", "levres": "lips", "cheveux": "hair",
          "iris": "iris", "tissu": "cloth", "fixed": "fixed"}
 # Les couleurs naturelles des cheveux sont en tête (le tirage au hasard s'en tient à elles).
@@ -79,6 +86,77 @@ def hair_entry(pack, item):
     return {"id": item["id"], "slot": item["slot"], "sexes": item["sexes"]}
 
 
+def thumbnails(pack, source, manifest, out):
+    sys.path.insert(0, str(pack / "outils"))
+    import rendu
+    import teinte
+    skin_dir = pack / "RP_Skin_Pack"
+    keys = {"peau": (SKIN_COLOR, "peau"), "peau_chaude": (None, "peau"), "peau_froide": (None, "peau"),
+            "levres": (None, "levres"), "cheveux": (HAIR_COLOR, "cheveux"), "iris": (IRIS_COLOR, "iris"),
+            "tissu": (CLOTH_COLOR, "tissu")}
+
+    def tinted(entry):
+        image = np.array(Image.open(skin_dir / entry["path"]).convert("RGBA"))
+        tint = entry["tint"]
+        if tint == "fixed":
+            return Image.fromarray(image)
+        color, material = keys[tint]
+        if color is None:
+            color = teinte.derive(SKIN_COLOR, tint)
+        table = np.array(teinte.rampe(color, material), np.uint8)
+        image[..., :3] = table[image[..., 0]]
+        return Image.fromarray(image)
+
+    def compose(sex, override=None):
+        canvas = Image.new("RGBA", (512, 512))
+        for category in ("body", "underwear", "eyes", "nose", "mouth", "brows"):
+            options = [o for o in source[category] if sex in o["layers"]]
+            chosen = override[1] if override and override[0] == category else options[0]
+            for layer_id in chosen["layers"][sex]:
+                canvas.alpha_composite(tinted(manifest[layer_id]))
+        return canvas
+
+    def save(image, path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image.save(path, optimize=True)
+
+    def render(quads, target, dist, fov, yaw, size=(THUMB, THUMB)):
+        rgb, mask = rendu.rendre(quads, size[0] * 2, size[1] * 2, target, dist, fov, lacet=yaw, fond=(0, 0, 0))
+        rgba = np.dstack([rgb, mask.astype(np.uint8) * 255])
+        return Image.fromarray(rgba, "RGBA").resize(size, Image.LANCZOS)
+
+    for category in ("body", "underwear", "eyes", "nose", "mouth", "brows"):
+        for option in source[category]:
+            for sex in option["layers"]:
+                skin = compose(sex, (category, option))
+                path = out / category / f"{option['id']}_{sex}.png"
+                if category in ("body", "underwear"):
+                    quads = rendu.quads_joueur(np.array(skin))
+                    save(render(quads, (0, 16, 0), 90, 22, 0), path)
+                else:
+                    top = {"brows": 72, "eyes": 80, "nose": 88, "mouth": 92}[category]
+                    face = skin.crop((64, top, 128, top + 36)).resize((THUMB, 72), Image.NEAREST)
+                    square = Image.new("RGBA", (THUMB, THUMB))
+                    square.paste(face, (0, 28))
+                    save(square, path)
+
+    for item in source["hair"]:
+        folder = pack / item["dir"]
+        geometry = json.loads((folder / "geometry.json").read_text(encoding="utf-8"))
+        base = np.array(Image.open(folder / "textures/base.png").convert("RGBA"))
+        table = np.array(teinte.rampe(HAIR_COLOR, "cheveux"), np.uint8)
+        base[..., :3] = table[base[..., 0]]
+        sex = item["sexes"][0]
+        skin = compose(sex)
+        shadow = folder / "textures/skin_shadow.png"
+        if shadow.exists():
+            skin.alpha_composite(Image.open(shadow).convert("RGBA"))
+        quads = rendu.quads_joueur(np.array(skin), parties=("head", "torso"))
+        quads += rendu.quads_piece(geometry, base)
+        yaw = 40 if item["slot"] == "hair" else 20
+        save(render(quads, (0, 26.5, 0), 60, 17, yaw), out / "hair" / f"{item['id']}.png")
+
+
 def write_lang(names):
     for code, column in (("fr_fr", 0), ("en_us", 1)):
         path = ASSETS / "lang" / f"{code}.json"
@@ -133,8 +211,10 @@ def main():
 
     (OUT / "catalog.json").write_text(json.dumps(catalog, indent=1, ensure_ascii=False), encoding="utf-8")
     write_lang(names)
-    total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
-    print(f"{len(catalog['hair'])} pièces, {len(copied)} calques, {total / 1e6:.1f} Mo dans {OUT}")
+    shutil.rmtree(THUMBS, ignore_errors=True)
+    thumbnails(pack, source, manifest, THUMBS)
+    total = sum(f.stat().st_size for folder in (OUT, THUMBS) for f in folder.rglob("*") if f.is_file())
+    print(f"{len(catalog['hair'])} pièces, {len(copied)} calques, {total / 1e6:.1f} Mo avec les vignettes")
 
 
 if __name__ == "__main__":

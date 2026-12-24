@@ -6,10 +6,10 @@ Se lance par le lanceur a verrou, avec -Sensible (captures) :
   lancer-minecraft.ps1 -Sensible -Machine minipc -Projet EriniumRoleplay -Dossier C:\srv\projet\EriniumRoleplay `
     -Commande "powershell -NoProfile -ExecutionPolicy Bypass -File tools\Banc-Fenetre.ps1 -Banc page"
 
-Banc : page (runClientPage), regions (runClientRegions), auth (runClientAuth) ou langues (runClientLangues). Code de sortie : celui de Gradle ; 124 = delai depasse.
+Banc : page (runClientPage), regions (runClientRegions), auth (runClientAuth), langues (runClientLangues) ou personnage (runClientPersonnage). Code de sortie : celui de Gradle ; 124 = delai depasse.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('page','regions','auth','langues')][string]$Banc,
+    [Parameter(Mandatory)][ValidateSet('page','regions','auth','langues','personnage')][string]$Banc,
     [int]$MaxMinutes = 15
 )
 $ErrorActionPreference = 'Stop'
@@ -33,6 +33,6 @@ $run = 'runClient' + $Banc.Substring(0, 1).ToUpper() + $Banc.Substring(1)
 & powershell -NoProfile -ExecutionPolicy Bypass -File C:\srv\outils\en-session.ps1 -Fichier $cmd -MaxMinutes $MaxMinutes | Out-Null
 $code = $LASTEXITCODE
 Get-Content "$cmd.log" -ErrorAction SilentlyContinue |
-    Select-String -Pattern '\[page\]|\[auth\]|\[langues\]|\[capture\]|erinium-web|BUILD|What went wrong|Exception' |
+    Select-String -Pattern '\[personnage\]|\[page\]|\[auth\]|\[langues\]|\[capture\]|erinium-web|BUILD|What went wrong|Exception' |
     Select-Object -First 60 | ForEach-Object { $_.Line }
 exit $code

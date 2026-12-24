@@ -3,7 +3,6 @@ package fr.eriniumgroup.roleplay.auth;
 import com.google.gson.JsonObject;
 import fr.eriniumgroup.roleplay.auth.command.AuthCommand;
 import fr.eriniumgroup.roleplay.auth.data.AccountStore;
-import fr.eriniumgroup.roleplay.auth.event.FrozenGuard;
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
 import fr.eriniumgroup.roleplay.auth.network.AuthGate;
@@ -11,6 +10,8 @@ import fr.eriniumgroup.roleplay.auth.network.AuthPackets;
 import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket;
 import fr.eriniumgroup.roleplay.auth.network.AuthStatePacket;
 import fr.eriniumgroup.roleplay.core.Reference;
+import fr.eriniumgroup.roleplay.core.event.PlayerReadyEvent;
+import fr.eriniumgroup.roleplay.core.hold.PlayerHold;
 import fr.eriniumgroup.roleplay.core.network.Network;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
@@ -50,7 +51,7 @@ import java.util.function.Consumer;
  * La connexion par mot de passe : branche la configuration, les paquets, les événements de gel et le service de comptes.
  *
  * <p>Une session non connectée est <strong>gelée</strong> : le filtre {@link AuthGate} jette ses paquets de jeu, les
- * événements de {@link FrozenGuard} refusent ce qui passerait quand même, et {@code EntityTriggerMixin} la rend
+ * événements de {@code core.hold.HoldGuard} refusent ce qui passerait quand même, et {@code EntityTriggerMixin} la rend
  * insensible aux plaques de pression. Rien de tout cela n'écrit dans les données du joueur : ni mode de jeu, ni
  * invulnérabilité, ni effet (voir le test {@code frozenPlayerTakesNoDamageAndWritesNoPersistentState}).
  */
@@ -129,7 +130,7 @@ public final class AuthFeature {
     public static void register(IEventBus modBus) {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, AuthConfig.SPEC, "erinium_roleplay-auth.toml");
         AuthPackets.register(AuthFeature::onRequest);
-        MinecraftForge.EVENT_BUS.register(FrozenGuard.class);
+        PlayerHold.register(AuthFeature::frozen);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(AuthFeature::onLoggedOut);
@@ -253,6 +254,8 @@ public final class AuthFeature {
         FREEZES.remove(session.sessionId());
         sendState(player, session, null, 0);
         Reference.LOGGER.info("{} s'est connecté (session {})", session.name(), session.sessionId());
+        // Aussi après un changement de mot de passe : ceux qui écoutent tiennent compte d'un joueur déjà en jeu.
+        MinecraftForge.EVENT_BUS.post(new PlayerReadyEvent(player));
     }
 
     // ------------------------------------------------------------------------------------------------ demandes
@@ -350,8 +353,12 @@ public final class AuthFeature {
     // ------------------------------------------------------------------------------------------------ événements
 
     private static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && frozen(player)) {
-            announce(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (frozen(player)) {
+                announce(player);
+            } else {
+                MinecraftForge.EVENT_BUS.post(new PlayerReadyEvent(player));
+            }
         }
     }
 
@@ -412,25 +419,14 @@ public final class AuthFeature {
                 FREEZES.remove(session.sessionId());
                 continue;
             }
-            hold(player, freeze);
+            if (freeze.anchor != null) {
+                PlayerHold.keepAt(player, freeze.anchor);
+            }
             if (now - freeze.lastReminderTick >= REMINDER_TICKS) {
                 freeze.lastReminderTick = now;
                 sendState(player, session, freeze.lastResult, 0);
             }
         }
-    }
-
-    /** Replace le joueur gelé là où il est arrivé : rien d'écrit chez lui, seulement sa position du moment. */
-    private static void hold(ServerPlayer player, Freeze freeze) {
-        Vec3 anchor = freeze.anchor;
-        if (anchor == null) {
-            return;
-        }
-        if (player.position().distanceToSqr(anchor) > 0.0001) {
-            player.connection.teleport(anchor.x, anchor.y, anchor.z, player.getYRot(), player.getXRot());
-        }
-        player.setDeltaMovement(Vec3.ZERO);
-        player.fallDistance = 0.0F;
     }
 
     // ------------------------------------------------------------------------------------------------ aides

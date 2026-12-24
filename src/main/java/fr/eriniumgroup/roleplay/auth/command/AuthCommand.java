@@ -18,7 +18,7 @@ import java.util.ArrayList;
  *
  * <ul>
  *   <li>{@code /auth create|reset|unlock <pseudo>} : réservées au niveau 3 d'opérateur <strong>connecté</strong>, ou à la
- *       console. Un opérateur dont la session n'est pas connectée est déjà arrêté par {@code FrozenGuard} ; la condition
+ *       console. Un opérateur dont la session n'est pas connectée est déjà arrêté par {@code core.hold.HoldGuard} ; la condition
  *       d'ici double ce filet pour que la commande n'apparaisse même pas.</li>
  *   <li>{@code /motdepasse} : un joueur connecté demande la page de changement de mot de passe.</li>
  * </ul>

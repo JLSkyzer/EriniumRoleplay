@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.client.web;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -43,6 +44,16 @@ public class WebScreen extends Screen {
     protected void escapeWithoutBrowser() {
     }
 
+    /** Vrai pour une page à fond transparent, par-dessus ce que {@link #renderUnder} dessine. */
+    protected boolean transparent() {
+        return false;
+    }
+
+    /** Ce que le jeu dessine sous la page. */
+    protected void renderUnder(GuiGraphics graphics, float partialTick) {
+        renderBackground(graphics);
+    }
+
     /** Faux tant que les natifs de Chromium ne sont pas installés et démarrés. */
     protected boolean pagesReady() {
         return MCEF.isInitialized();
@@ -74,7 +85,7 @@ public class WebScreen extends Screen {
                 return;
             }
             WebBridge.install();
-            browser = MCEF.createBrowser(url, false);
+            browser = MCEF.createBrowser(url, transparent());
             WebBridge.attach(browser, listener::onRequest);
             browser.setFocus(true);
         }
@@ -102,7 +113,7 @@ public class WebScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderUnder(graphics, partialTick);
         if (browser == null) {
             graphics.drawCenteredString(font, Component.translatable("gui.erinium_roleplay.web.indisponible"),
                     width / 2, height / 2 - 10, 0xFFFFFF);
@@ -114,8 +125,15 @@ public class WebScreen extends Screen {
         if (browser.getTotalPaints() == 0) {
             return;
         }
+        // Ce qui est dessiné dessous part à la carte graphique avant la page.
+        graphics.flush();
         Matrix4f pose = graphics.pose().last().pose();
         RenderSystem.disableDepthTest();
+        if (transparent()) {
+            // Chromium rend des couleurs déjà multipliées par leur opacité.
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        }
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.setShaderTexture(0, browser.getRenderer().getTextureID());
@@ -127,6 +145,10 @@ public class WebScreen extends Screen {
         quad.vertex(pose, width, 0, 0).uv(1, 0).endVertex();
         quad.vertex(pose, 0, 0, 0).uv(0, 0).endVertex();
         tesselator.end();
+        if (transparent()) {
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
         RenderSystem.enableDepthTest();
     }
 

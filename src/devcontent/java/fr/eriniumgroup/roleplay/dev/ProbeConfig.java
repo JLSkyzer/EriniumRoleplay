@@ -17,6 +17,9 @@ public final class ProbeConfig {
     /** Valeur de {@code -Derinium.probe} pour les textes du jeu joués en français puis en anglais. */
     public static final String LANGUAGES = "langues";
 
+    /** Valeur de {@code -Derinium.probe} pour la création de personnage, avec un vrai client. */
+    public static final String CHARACTER = "personnage";
+
     private ProbeConfig() {
     }
 
@@ -40,8 +43,12 @@ public final class ProbeConfig {
         return LANGUAGES.equals(System.getProperty("erinium.probe"));
     }
 
+    public static boolean character() {
+        return CHARACTER.equals(System.getProperty("erinium.probe"));
+    }
+
     /** Un banc est en cours : sa fenêtre ne doit prendre ni le focus ni l'écran principal. */
     public static boolean discret() {
-        return actif() || regions() || page() || auth() || languages();
+        return actif() || regions() || page() || auth() || languages() || character();
     }
 }

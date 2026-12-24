@@ -1,5 +1,8 @@
 package fr.eriniumgroup.roleplay;
 
+import fr.eriniumgroup.roleplay.character.CharacterFeature;
+import fr.eriniumgroup.roleplay.core.hold.HoldGuard;
+import net.minecraftforge.common.MinecraftForge;
 import fr.eriniumgroup.roleplay.auth.AuthFeature;
 import fr.eriniumgroup.roleplay.core.Reference;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
@@ -22,6 +25,8 @@ public final class EriniumRoleplay {
         // Brancher ici, une ligne par fonctionnalite : Xxx.register(modBus);
         ProtectionFeature.register(modBus);
         AuthFeature.register(modBus);
+        CharacterFeature.register(modBus);
+        MinecraftForge.EVENT_BUS.register(HoldGuard.class);
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {

@@ -6,13 +6,11 @@ import com.google.gson.JsonParser;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
 import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket;
 import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket.Action;
+import fr.eriniumgroup.roleplay.client.ClientExits;
 import fr.eriniumgroup.roleplay.client.web.WebScreen;
 import fr.eriniumgroup.roleplay.core.Reference;
 import fr.eriniumgroup.roleplay.core.network.Network;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
@@ -133,20 +131,11 @@ public final class AuthPage {
 
         /** Quitte le serveur, comme le fait le menu pause : le joueur gelé qui ne peut pas se connecter n'est pas enfermé. */
         private void quit() {
-            Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.level == null) {
+            if (Minecraft.getInstance().level == null) {
                 return;
             }
             wanted = null;
-            boolean local = minecraft.isLocalServer();
-            minecraft.level.disconnect();
-            if (local) {
-                minecraft.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
-            } else {
-                minecraft.clearLevel();
-            }
-            TitleScreen title = new TitleScreen();
-            minecraft.setScreen(local ? title : new JoinMultiplayerScreen(title));
+            ClientExits.leaveServer();
         }
 
         private void update(JsonObject next) {
