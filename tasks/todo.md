@@ -100,4 +100,5 @@ Serveur en mode crack : le pseudo seul ne prouve rien. Conception : `docs/superp
   - [ ] Mineurs différés : clés composées à l'exécution et nombre de `%s` non couverts par un essai ; « tout le monde » → « le monde entier » ; apostrophes droites
   - `/wg` n'est pas branchée en jeu : elle reste en anglais (un GameTest échoue si on la branche)
 - [ ] Puis : identité et apparence (pack de cheveux et vêtements de Killian à venir)
+  - 24/12 : échantillon refait des cheveux et du corps (`sourceapparence/essai-v2/`, non versionné), en attente de l’avis de Killian avant de refaire tout le pack ; pack de vêtements supprimé par lui
 - [ ] Suite demandée par Killian (2026-12-16) : reconnexion automatique par adresse IP dans un délai fixé, à concevoir après le chantier (risque : adresse partagée ; voir la section « Suite demandée » de la conception)
