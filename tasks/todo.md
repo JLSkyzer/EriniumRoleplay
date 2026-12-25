@@ -107,7 +107,7 @@ Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception dél
 - [x] Pack refait et validé par Killian (24/12) : 49 pièces dans `sourceapparence/pack-v2/` (non versionné), converti par `tools/Convertir-Apparence.py`
 - [x] Peau et visage repeints en 2048 (24/12, après son retour « flou et pixelisé ») : `sourceapparence/pack-v3/` ; Killian : regarder la vidéo
 - [x] Cheveux, barbes et moustaches repeints en 2048 (25/12) : `sourceapparence/pack-v4/` ; Killian : regarder la vidéo
-- [ ] Traits fins visibles à côté de certaines coiffures (nattes, tresse, pics), vus de face à quelques blocs ; déjà là avant la HD (25/12)
+- [x] Traits fins autour de certaines têtes et sur les sous-vêtements : seconde couche vide du skin, masquée (25/12)
 - [x] Création (apparence, identité), skin composé, cheveux en volume, carte d'identité, `/adminskin`, `/wipe`, `/personnage`
 - [x] Relecture finale : 7 importants corrigés (essais rouges puis verts) ; unitaires et GameTests 220/220
 - [ ] Killian : regarder la vidéo et essayer en jeu

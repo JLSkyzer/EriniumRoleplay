@@ -23,6 +23,8 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -150,6 +152,11 @@ public final class CharacterFlow extends Scenario {
             check("skin de près en haute définition, lissé",
                     GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) == SkinComposer.SIZE
                             && GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER) == GL11.GL_LINEAR);
+            PlayerModel<?> model = ((PlayerRenderer) m.getEntityRenderDispatcher()
+                    .getRenderer(m.player)).getModel();
+            check("seconde couche vide du skin masquée", !model.hat.visible && !model.jacket.visible
+                    && !model.leftSleeve.visible && !model.rightSleeve.visible
+                    && !model.leftPants.visible && !model.rightPants.visible);
             Appearance worn = record(m).appearance();
             ResourceLocation hair = AppearanceTextures.hair(m.player.getUUID(), worn.hair(), worn);
             if (hair != null) {
