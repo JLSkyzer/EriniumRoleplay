@@ -41,7 +41,7 @@ abstract class Scenario {
     /** Vrai quand tout est joué. */
     boolean tick(Minecraft minecraft) {
         if (filming && minecraft.getOverlay() == null && ++ticks % 2 == 0) {
-            Screenshot.grab(minecraft.gameDirectory, String.format("film/f%05d.png", frame++),
+            Screenshot.grab(minecraft.gameDirectory, "film/" + frameName(frame++) + ".png",
                     minecraft.getMainRenderTarget(), message -> {
                     });
         }
@@ -50,7 +50,7 @@ abstract class Scenario {
             return true;
         }
         if (!step.ready().test(minecraft)) {
-            if (++waited > 20 * 120) {
+            if (++waited > patience()) {
                 throw new IllegalStateException("condition jamais remplie, etapes restantes : " + steps.size());
             }
             return false;
@@ -62,6 +62,16 @@ abstract class Scenario {
             step.action().accept(minecraft);
         }
         return false;
+    }
+
+    /** Nom d'une image du film, sans son extension. */
+    String frameName(int frame) {
+        return String.format("f%05d", frame);
+    }
+
+    /** Ticks qu'une étape attend sa condition avant d'abandonner. */
+    int patience() {
+        return 20 * 120;
     }
 
     /* ---- Écriture du scénario ---- */

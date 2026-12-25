@@ -209,6 +209,45 @@ minecraft {
             args '--nogui'
         }
 
+        // Essai a deux joueurs (tools/Banc-Duo.ps1) : un serveur dedie hors ligne et deux vrais clients, cote a cote.
+        // Dossiers a la racine : les natifs de Chromium se partagent par ../build.
+        serverDuo {
+            parent minecraft.runs.server
+            workingDirectory project.file('run-duo-serveur')
+            property 'erinium.probe', 'duo-serveur'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
+        clientDuoA {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-duo-alice')
+            property 'erinium.probe', 'duo'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            args '--username', 'Alice'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
+        clientDuoB {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-duo-bruno')
+            property 'erinium.probe', 'duo'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            args '--username', 'Bruno'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Lance les GameTests enregistres puis s'arrete. Plante s'il n'y en a aucun.
         gameTestServer {
             workingDirectory project.file('run-gametest')

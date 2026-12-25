@@ -179,6 +179,7 @@ La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/wor
 | Captures de l'affichage des régions (client, sous le verrou) | `.\gradlew runClientRegions` |
 | Banc de cadence des pages web (sous le verrou de lancement) | `powershell -File tools\Lancer-Probe.ps1` |
 | Parcours de connexion avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc auth` (`runClientAuth`, verdict `run-auth/auth.json`) |
+| Essai à deux joueurs : serveur dédié hors ligne et deux vrais clients, filmés (sous le verrou, `-Sensible`) | `tools\Banc-Duo.ps1` (`runServerDuo`, `runClientDuoA`, `runClientDuoB`, verdicts `run-duo-*/duo*.json`) |
 
 Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PjvmCpus=8` (processeurs vus par Java, pour les essais automatiques),
 `-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
