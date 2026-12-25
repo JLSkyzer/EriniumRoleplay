@@ -234,6 +234,12 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 repositories {
     // Ajouter ici les depots des mods/API tiers, un `content { includeGroup ... }` par depot (voir ARCHITECTURE.md).
     // Pas d'exclusiveContent : les versions remappees par fg.deobf, du meme groupe, viennent du depot local de ForgeGradle.
+    // Depot Maven de Killian : le mod de rangs, et lui seul.
+    maven {
+        name = 'EriniumLab'
+        url = 'https://maven.eriniumlab.com/releases'
+        content { includeGroup 'fr.eriniumgroup' }
+    }
     flatDir {
         dirs 'sourcemodforintegration/worldedit'
     }
@@ -261,6 +267,13 @@ dependencies {
     embed('org.enginehub:squirrelid:0.3.2') { transitive = false }
     embed 'org.khelekore:prtree:1.5.0'
     embed 'org.yaml:snakeyaml:2.0'
+
+    // Mod de rangs (facultatif) : les droits passent par son API quand il est la. `-PsansRangs` lance le jeu sans lui,
+    // pour verifier que le mod tourne seul.
+    compileOnly fg.deobf("fr.eriniumgroup:erinium_rank_renewed:${erinium_rank_version}")
+    if (!project.hasProperty('sansRangs')) {
+        runtimeOnly fg.deobf("fr.eriniumgroup:erinium_rank_renewed:${erinium_rank_version}")
+    }
 
     // Le contenu d'essai voit le mod et les classes de java-cef.
     devcontentImplementation sourceSets.main.output

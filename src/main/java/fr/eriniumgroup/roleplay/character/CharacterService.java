@@ -13,6 +13,8 @@ import fr.eriniumgroup.roleplay.character.logic.IdentityRules;
 import fr.eriniumgroup.roleplay.character.network.AppearancePacket;
 import fr.eriniumgroup.roleplay.character.network.CardPacket;
 import fr.eriniumgroup.roleplay.character.network.CharacterStatePacket;
+import fr.eriniumgroup.roleplay.core.rights.Right;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
 import fr.eriniumgroup.roleplay.core.Reference;
 import fr.eriniumgroup.roleplay.core.event.CharacterResetEvent;
 import fr.eriniumgroup.roleplay.core.hold.PlayerHold;
@@ -85,7 +87,7 @@ public final class CharacterService {
         CharacterData.Account account = data.account(player.getUUID());
         if (account.characters().isEmpty()) {
             enter(player, Stage.CREATING);
-        } else if (account.slots() > 1) {
+        } else if (slots(player, account) > 1) {
             enter(player, Stage.CHOOSING);
         } else {
             // Le personnage joué la dernière fois, même si les emplacements ont été réduits depuis.
@@ -101,6 +103,12 @@ public final class CharacterService {
 
     public static void clear() {
         SESSIONS.clear();
+    }
+
+    /** Le plus grand de ce que le staff a donné au compte et de ce que donne son rang. */
+    private static int slots(ServerPlayer player, CharacterData.Account account) {
+        int granted = Math.min(CharacterData.MAX_SLOTS, Rights.number(player, Right.CHARACTER_SLOTS, 1));
+        return Math.max(account.slots(), granted);
     }
 
     /** Appelé à chaque tick : le joueur retenu reste où il est. */
@@ -158,7 +166,7 @@ public final class CharacterService {
             case CHOOSING -> {
                 if ("select".equals(action)) {
                     select(player, data, account, json);
-                } else if ("new".equals(action) && account.characters().size() < account.slots()) {
+                } else if ("new".equals(action) && account.characters().size() < slots(player, account)) {
                     session.stage = Stage.CREATING;
                     sendState(player, null);
                 }
@@ -180,7 +188,7 @@ public final class CharacterService {
             sendState(player, "blocked");
             return;
         }
-        if (account.characters().size() >= account.slots()) {
+        if (account.characters().size() >= slots(player, account)) {
             return;
         }
         Optional<Appearance> appearance = appearance(json);
@@ -325,7 +333,7 @@ public final class CharacterService {
         CharacterData.Account account = CharacterData.get(player.server).account(player.getUUID());
         JsonObject state = new JsonObject();
         state.addProperty("phase", stage == Stage.CHOOSING ? "select" : stage == Stage.EDITING ? "edit" : "create");
-        state.addProperty("slots", account.slots());
+        state.addProperty("slots", slots(player, account));
         JsonArray characters = new JsonArray();
         account.characters().forEach(record -> characters.add(record.toJson()));
         state.add("characters", characters);

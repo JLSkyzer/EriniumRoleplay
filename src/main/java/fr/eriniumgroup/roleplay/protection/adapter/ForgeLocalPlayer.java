@@ -23,8 +23,11 @@ import net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPac
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerPlayer;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
 import fr.eriniumgroup.roleplay.protection.logic.DenyMessages;
 import net.minecraft.server.players.UserBanListEntry;
+
+import java.util.Locale;
 
 /** Un joueur Forge tel que WorldGuard le voit. Objet jetable : l'etat durable reste sur le {@link ServerPlayer}. */
 public final class ForgeLocalPlayer extends ForgePlayer implements LocalPlayer {
@@ -63,14 +66,20 @@ public final class ForgeLocalPlayer extends ForgePlayer implements LocalPlayer {
     @Override
     public boolean hasPermission(String node) {
         if (node.startsWith("worldguard.")) {
-            return Permissions.has(handle.hasPermissions(Permissions.ADMIN_LEVEL) ? Permissions.ADMIN_LEVEL : 0, node);
+            int level = handle.hasPermissions(Permissions.ADMIN_LEVEL) ? Permissions.ADMIN_LEVEL : 0;
+            return Rights.has(handle, node, Permissions.has(level, node));
         }
         return super.hasPermission(node);
     }
 
     @Override
     public boolean hasGroup(String group) {
-        return false; // Pas encore de rangs.
+        return Rights.groups(handle).contains(group.toLowerCase(Locale.ROOT));
+    }
+
+    @Override
+    public String[] getGroups() {
+        return Rights.groups(handle).toArray(String[]::new);
     }
 
     @Override

@@ -17,8 +17,9 @@ import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.commands.ProtectionCommands;
 import com.sk89q.worldguard.util.Texts;
 import com.sk89q.worldguard.util.TranslatedCommandException;
+import fr.eriniumgroup.roleplay.core.rights.Right;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
-import fr.eriniumgroup.roleplay.protection.adapter.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,7 +53,7 @@ public final class RegionCommandBridge {
         RegionCommandBridge bridge = new RegionCommandBridge();
         for (String label : List.of("rg", "region", "regions")) {
             dispatcher.register(Commands.literal(label)
-                    .requires(source -> source.hasPermission(Permissions.ADMIN_LEVEL))
+                    .requires(source -> Rights.allows(source, Right.REGION_COMMAND))
                     .executes(context -> bridge.run(context.getSource(), ""))
                     .then(Commands.argument("args", StringArgumentType.greedyString())
                             .executes(context -> bridge.run(context.getSource(),

@@ -6,6 +6,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.authlib.GameProfile;
 import fr.eriniumgroup.roleplay.character.CharacterService;
 import fr.eriniumgroup.roleplay.character.data.CharacterData;
+import fr.eriniumgroup.roleplay.core.rights.Right;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -16,29 +18,29 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Collection;
 
 /**
- * {@code /adminskin}, {@code /wipe} et {@code /personnage} : réservés au staff (opérateur de niveau 2, en attendant
- * erinium_rank_renewed).
+ * {@code /adminskin}, {@code /wipe} et {@code /personnage} : réservés au staff, un droit par commande (voir
+ * {@link Right}).
  */
 public final class CharacterCommands {
-
-    private static final int STAFF = 2;
 
     private CharacterCommands() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("adminskin")
-                .requires(source -> source.hasPermission(STAFF))
+                .requires(source -> Rights.allows(source, Right.CHARACTER_ADMINSKIN))
                 .then(Commands.argument("joueur", EntityArgument.player())
                         .executes(context -> edit(context.getSource(), EntityArgument.getPlayer(context, "joueur")))));
         dispatcher.register(Commands.literal("wipe")
-                .requires(source -> source.hasPermission(STAFF))
+                .requires(source -> Rights.allows(source, Right.CHARACTER_WIPE))
                 .then(Commands.argument("joueur", GameProfileArgument.gameProfile())
                         .executes(context -> wipe(context.getSource(),
                                 GameProfileArgument.getGameProfiles(context, "joueur")))));
         dispatcher.register(Commands.literal("personnage")
-                .requires(source -> source.hasPermission(STAFF))
+                .requires(source -> Rights.allows(source, Right.CHARACTER_SET_SLOTS)
+                        || Rights.allows(source, Right.CHARACTER_CARD))
                 .then(Commands.literal("emplacements")
+                        .requires(source -> Rights.allows(source, Right.CHARACTER_SET_SLOTS))
                         .then(Commands.argument("joueur", GameProfileArgument.gameProfile())
                                 .then(Commands.argument("nombre",
                                                 IntegerArgumentType.integer(1, CharacterData.MAX_SLOTS))
@@ -46,6 +48,7 @@ public final class CharacterCommands {
                                                 GameProfileArgument.getGameProfiles(context, "joueur"),
                                                 IntegerArgumentType.getInteger(context, "nombre"))))))
                 .then(Commands.literal("carte")
+                        .requires(source -> Rights.allows(source, Right.CHARACTER_CARD))
                         .then(Commands.argument("joueur", EntityArgument.player())
                                 .executes(context -> card(context.getSource(),
                                         EntityArgument.getPlayer(context, "joueur"))))));

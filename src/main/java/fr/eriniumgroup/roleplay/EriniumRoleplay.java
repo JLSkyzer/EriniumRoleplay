@@ -5,6 +5,7 @@ import fr.eriniumgroup.roleplay.core.hold.HoldGuard;
 import net.minecraftforge.common.MinecraftForge;
 import fr.eriniumgroup.roleplay.auth.AuthFeature;
 import fr.eriniumgroup.roleplay.core.Reference;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -21,6 +22,7 @@ public final class EriniumRoleplay {
     public EriniumRoleplay(FMLJavaModLoadingContext context) {
         IEventBus modBus = context.getModEventBus();
         modBus.addListener(this::onCommonSetup);
+        Rights.connect();
 
         // Brancher ici, une ligne par fonctionnalite : Xxx.register(modBus);
         ProtectionFeature.register(modBus);

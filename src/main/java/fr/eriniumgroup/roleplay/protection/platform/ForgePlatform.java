@@ -11,6 +11,8 @@ import com.sk89q.worldedit.util.formatting.text.TextComponent;
 import com.sk89q.worldedit.util.report.ReportList;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.protection.flags.Flag;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
+import fr.eriniumgroup.roleplay.protection.adapter.Permissions;
 import fr.eriniumgroup.roleplay.protection.logic.FlagStatus;
 import com.sk89q.worldedit.world.gamemode.GameMode;
 import com.sk89q.worldedit.world.gamemode.GameModes;
@@ -97,7 +99,7 @@ public final class ForgePlatform implements WorldGuardPlatform {
     @Override
     public void broadcastNotification(TextComponent component) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.hasPermissions(2)) {
+            if (Rights.has(player, "worldguard.notify", player.hasPermissions(Permissions.ADMIN_LEVEL))) {
                 Actor actor = ForgeAdapter.adaptPlayer(player);
                 actor.print(component);
             }

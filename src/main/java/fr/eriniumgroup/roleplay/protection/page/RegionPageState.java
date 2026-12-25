@@ -16,9 +16,10 @@ import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.managers.RegionManager;
 import com.sk89q.worldguard.protection.regions.GlobalProtectedRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import fr.eriniumgroup.roleplay.core.rights.Right;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
-import fr.eriniumgroup.roleplay.protection.adapter.Permissions;
 import fr.eriniumgroup.roleplay.protection.logic.FlagStatus;
 import fr.eriniumgroup.roleplay.protection.logic.OwnerAccess;
 import fr.eriniumgroup.roleplay.protection.logic.PageRules;
@@ -54,7 +55,7 @@ public final class RegionPageState {
     }
 
     public static PageRules.Role role(ServerPlayer player) {
-        return player.hasPermissions(Permissions.ADMIN_LEVEL) ? PageRules.Role.STAFF : PageRules.Role.OWNER;
+        return Rights.has(player, Right.REGION_STAFF) ? PageRules.Role.STAFF : PageRules.Role.OWNER;
     }
 
     /** Le monde d'un identifiant de dimension ; inconnu ou nul : celui du joueur. */

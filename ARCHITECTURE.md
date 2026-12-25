@@ -130,6 +130,7 @@ Dépendances câblées :
 |---|---|---|
 | **WorldEdit 7.2.15** (mod) | obligatoire, **jamais dans notre jar** : jar lu dans `sourcemodforintegration/worldedit/`, déclaré dans `mods.toml` | GPL-3 |
 | Cœur de **WorldGuard** 7.0.x | sources copiées dans `src/worldguard/`, compilées dans le jar (voir §12) | LGPL-3 |
+| **erinium_rank_renewed** 1.0.1 (mod) | **facultatif**, jamais dans notre jar ; dépôt Maven de Killian (voir §16) | projet de Killian |
 | SquirrelID 0.3.2, SnakeYAML 2.0 | fusionnés dans le jar (`embed`) | LGPL-3, Apache-2.0 |
 
 Usage de `com.sk89q.worldedit.forge` : limité à la protection des zones (`protection/adapter/`, `protection/platform/`,
@@ -147,7 +148,6 @@ Candidats déjà identifiés (non décidés) :
 
 | Besoin | Piste |
 |---|---|
-| Rangs et permissions | `erinium_rank_renewed` (projet frère, API publique prévue) |
 | Édition du monde, extension de la carte | WorldEdit 7.2.15 (`sourcemodforintegration/worldedit/`, API : https://worldedit.enginehub.org/en/latest/api/) |
 | Entités et véhicules animés | GeckoLib 4 |
 
@@ -249,7 +249,7 @@ protection/
 - Une explosion est jugée comme une construction (droits du joueur qui l'a provoquée, sinon zone d'où elle part), les
   flags d'explosion l'interdisant en plus. Un `regions.yml` illisible fait refuser tout geste dans ce monde (sauf aux
   opérateurs) et n'est jamais réécrit.
-- Droits : `worldguard.*` et opérateur de niveau 2 en attendant `erinium_rank_renewed` (une seule classe : `Permissions`).
+- Droits : `worldguard.*`, par les rangs de `erinium_rank_renewed` ou à défaut l'opérateur de niveau 2 (§16).
 - Là où Forge ne publie pas d'événement, un mixin (`mixin/protection/`, une classe par besoin, raison en tête).
 - Une **source** qui n'est pas un joueur (distributeur, projectile, eau, feu) est jugée depuis sa case d'origine
   (`ProtectionGuard.allowsFrom`, `originOf`).
@@ -297,7 +297,7 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
 - **Pseudos** : refusés à l'arrivée (`AuthFeature#refusal`) s'ils sont invalides, d'une autre casse que le compte, ou déjà
   portés par un joueur connecté. Un squatteur gelé est remplacé par le vrai propriétaire.
 - **Essais** (`AttemptPolicy`) : verrou par couple pseudo-adresse et par adresse, délais croissants ; `/auth unlock` le lève.
-- **Staff** : `/auth create|reset|unlock <pseudo>` (niveau 3 connecté, ou console) ; le mot de passe provisoire est tiré au
+- **Staff** : `/auth create|reset|unlock <pseudo>` (droits du §16 pour un joueur connecté, ou console) ; le mot de passe provisoire est tiré au
   hasard, montré à l'auteur seul, jamais journalisé (depuis la console, la sortie console est le journal : préférer le jeu).
   `/motdepasse` : un joueur connecté change le sien (page fermable).
 - **Page** (`html/auth/`, `auth/client/AuthPage`) : page MCEF **non fermable** tant que la session est gelée (`WebScreen#closable`),
@@ -377,6 +377,30 @@ Après le mot de passe, un joueur fabrique son personnage : apparence, identité
 - **Carte d'identité** (`item/IdentityCardItem`) : clic droit pour la regarder, clic droit sur un joueur à 5 blocs au plus
   pour la lui montrer. Elle ne vaut que tant que son personnage existe (`CharacterData#issued`).
 - **Données illisibles** : fichier ou entrée abîmés bloquent la création ; rien n'est écrit par-dessus.
-- **Staff** (niveau 2 en attendant les permissions) : `/adminskin <joueur>` rouvre au joueur son éditeur, `/wipe <joueur>`,
+- **Staff** (un droit par commande, §16) : `/adminskin <joueur>` rouvre au joueur son éditeur, `/wipe <joueur>`,
   `/personnage emplacements <joueur> <n>`, `/personnage carte <joueur>`.
 
+## 16. Droits et rangs
+
+Les droits du staff passent par `erinium_rank_renewed` (mod de Killian, **facultatif**) quand il est là ; sans lui, ou tant
+qu'il n'a chargé aucun rang, les niveaux d'opérateur d'avant valent toujours.
+
+- `core/rights/` : `Right` (chaque droit, son nœud et le niveau d'opérateur qui le donne par défaut), `Rights` (la seule
+  porte : `has`, `allows` pour les commandes, `number`, `groups`), `RankRights` (la seule classe qui nomme
+  `fr.eriniumgroup.api`, chargée seulement si le mod est présent), `Nodes` (noms de nœuds que l'API accepte).
+- Un nœud posé sur un joueur ou un rang l'emporte sur le niveau d'opérateur, dans les deux sens ; la console et les blocs de
+  commande ne sont pas concernés.
+
+| Nœud | Ce qu'il ouvre | Sans rang |
+|---|---|---|
+| `erinium_roleplay.auth.create` / `.reset` / `.unlock` | `/auth …` | niveau 3 |
+| `erinium_roleplay.character.adminskin` / `.wipe` | `/adminskin`, `/wipe` | niveau 2 |
+| `erinium_roleplay.character.set_slots` / `.card` | `/personnage emplacements`, `/personnage carte` | niveau 2 |
+| `erinium_roleplay.character.slots` (nombre) | emplacements de personnage, jusqu'à 8 | 1 |
+| `erinium_roleplay.region.command` | `/rg` | niveau 2 |
+| `erinium_roleplay.region.staff` | rôle « staff » de la page des zones | niveau 2 |
+| `worldguard.*` | les droits de WorldGuard, un par un | niveau 2 |
+
+Le rang d'un joueur est aussi son **groupe** au sens de WorldGuard : `/rg addmember <région> g:<rang>`. Le jar de
+`erinium_rank_renewed` vient du dépôt Maven de Killian (`build.gradle`), version dans `gradle.properties` ;
+`-PsansRangs` lance le jeu sans lui.

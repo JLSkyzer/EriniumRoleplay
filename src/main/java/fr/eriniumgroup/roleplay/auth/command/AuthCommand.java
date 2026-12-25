@@ -5,6 +5,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import fr.eriniumgroup.roleplay.auth.AuthFeature;
 import fr.eriniumgroup.roleplay.auth.AuthResult;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
+import fr.eriniumgroup.roleplay.core.rights.Right;
+import fr.eriniumgroup.roleplay.core.rights.Rights;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -17,8 +19,8 @@ import java.util.ArrayList;
  * Les commandes de la connexion par mot de passe.
  *
  * <ul>
- *   <li>{@code /auth create|reset|unlock <pseudo>} : réservées au niveau 3 d'opérateur <strong>connecté</strong>, ou à la
- *       console. Un opérateur dont la session n'est pas connectée est déjà arrêté par {@code core.hold.HoldGuard} ; la condition
+ *   <li>{@code /auth create|reset|unlock <pseudo>} : un droit par commande (voir {@link Right} ; opérateur de niveau 3 par
+ *       défaut), pour un joueur <strong>connecté</strong>, ou la console. Un opérateur dont la session n'est pas connectée est déjà arrêté par {@code core.hold.HoldGuard} ; la condition
  *       d'ici double ce filet pour que la commande n'apparaisse même pas.</li>
  *   <li>{@code /motdepasse} : un joueur connecté demande la page de changement de mot de passe.</li>
  * </ul>
@@ -38,12 +40,13 @@ public final class AuthCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("auth")
-                .requires(AuthCommand::isStaff)
-                .then(Commands.literal("create").then(Commands.argument("pseudo", StringArgumentType.word())
+                .requires(source -> may(source, Right.AUTH_CREATE) || may(source, Right.AUTH_RESET)
+                        || may(source, Right.AUTH_UNLOCK))
+                .then(Commands.literal("create").requires(source -> may(source, Right.AUTH_CREATE)).then(Commands.argument("pseudo", StringArgumentType.word())
                         .executes(context -> create(context.getSource(), StringArgumentType.getString(context, "pseudo")))))
-                .then(Commands.literal("reset").then(Commands.argument("pseudo", StringArgumentType.word())
+                .then(Commands.literal("reset").requires(source -> may(source, Right.AUTH_RESET)).then(Commands.argument("pseudo", StringArgumentType.word())
                         .executes(context -> reset(context.getSource(), StringArgumentType.getString(context, "pseudo")))))
-                .then(Commands.literal("unlock").then(Commands.argument("pseudo", StringArgumentType.word())
+                .then(Commands.literal("unlock").requires(source -> may(source, Right.AUTH_UNLOCK)).then(Commands.argument("pseudo", StringArgumentType.word())
                         .executes(context -> unlock(context.getSource(), StringArgumentType.getString(context, "pseudo"))))));
         dispatcher.register(Commands.literal("motdepasse")
                 .requires(source -> source.getEntity() instanceof ServerPlayer player && AuthFeature.canChangePassword(player))
@@ -53,8 +56,8 @@ public final class AuthCommand {
                 }));
     }
 
-    private static boolean isStaff(CommandSourceStack source) {
-        if (!source.hasPermission(3)) {
+    private static boolean may(CommandSourceStack source, Right right) {
+        if (!Rights.allows(source, right)) {
             return false;
         }
         return !(source.getEntity() instanceof ServerPlayer player) || !AuthFeature.frozen(player);

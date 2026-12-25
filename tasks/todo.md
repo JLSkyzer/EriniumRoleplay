@@ -116,5 +116,6 @@ Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception dél
 - [ ] Faiblesses du pack : carrures différentes par la peinture seulement ; chignon bas, lattes « sur l'épaule », bouclé court et afro
   peu réussis ; cheveux longs et barbe traversent les épaules quand la tête tourne (non essayé) ; bras fins et casques non essayés
 - [ ] Pas de vêtements (Killian a retiré l'ancien pack) : les personnages sont en sous-vêtements
-- [ ] Permissions par `erinium_rank_renewed` à la place du niveau d'opérateur
+- [x] Permissions par `erinium_rank_renewed` (25/12, facultatif, `ARCHITECTURE.md` §16) : avec et sans le mod, GameTests 226/226
+- [ ] À signaler à Killian : `/rank perm set` refuse `*` (argument en un seul mot), `worldguard.*` ne se saisit pas (lu dans son code, non essayé)
 
