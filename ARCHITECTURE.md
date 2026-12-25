@@ -116,6 +116,10 @@ vers le serveur, 900 000 vers le client), 20 et 21 (connexion : demande du joueu
 - Connexion par mot de passe (§13) : `auth.EntityTriggerMixin` (`Entity#isIgnoringBlockTriggers` : une session gelée ne
   déclenche ni plaque ni fil-piège), `auth.PlayerListAuthMixin` (`PlayerList#canPlayerLogin`, refus d'un pseudo ; `placeNewPlayer`,
   ouverture de la session) et `auth.PlayerDataStorageMixin` (`PlayerDataStorage#save`, jamais d'écriture pour un joueur gelé).
+- Connexion au serveur : `network.ConnectionReadMixin` (`Connection#setProtocol`) redemande la lecture après chaque changement
+  d'état. Sans lui, Minecraft 1.20.1 peut cesser de lire et laisser un joueur sur « Connexion au serveur… » : il coupe la
+  lecture depuis le fil qui envoie et la rétablit depuis le fil réseau, et les deux peuvent se croiser. Gardé par
+  `ConnectionGameTests`.
 - `compatibilityLevel` = **`JAVA_16`** (Mixin embarqué par Forge 47 ; `JAVA_17` produit un avertissement).
 - La refmap est produite par MixinGradle ; `reobfJar` la remappe. Le manifeste du jar déclare `MixinConfigs`.
 - Un mixin ajouté se valide **en lançant** `runServer` (et `runClient` s'il est client) : la compilation passe même quand

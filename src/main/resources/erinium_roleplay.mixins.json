@@ -9,6 +9,7 @@
     "auth.FrozenChatMixin",
     "auth.PlayerDataStorageMixin",
     "auth.PlayerListAuthMixin",
+    "network.ConnectionReadMixin",
     "protection.AreaEffectCloudMixin",
     "protection.BigDripleafMixin",
     "protection.BuddingAmethystMixin",

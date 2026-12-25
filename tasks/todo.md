@@ -119,8 +119,8 @@ Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception dél
 - [x] Permissions par `erinium_rank_renewed` (25/12, facultatif, `ARCHITECTURE.md` §16) : avec et sans le mod, GameTests 226/226
 - [x] Essai à deux vrais joueurs (25/12, `tools/Banc-Duo.ps1`) : les trois verdicts PASS (mot de passe, création, apparences vues de l'autre,
   carte montrée dans les deux sens, `/adminskin` refusé puis ouvert par un rang puis retiré, reconnexion)
-- [ ] Blocage à la connexion non expliqué : 3 passes sur 5, le premier client reste sur « Connexion au serveur… » et ne reçoit rien
-  en 30 s (fils relevés : aucun bloqué des deux côtés) ; à reproduire avec une trace des octets
+- [x] Blocage à la connexion expliqué et corrigé (25/12) : défaut de Minecraft 1.20.1, la lecture coupée depuis un fil et rétablie
+  depuis un autre se croisent (`autoRead=true`, `interestOps=0`, relevé sur un vrai client) ; `network.ConnectionReadMixin`
 - [ ] Peau par défaut visible environ 1,5 s chez l'autre pendant la composition de la peau (machine chargée)
 - [ ] À signaler à Killian : `/rank perm set` refuse `*` (argument en un seul mot), `worldguard.*` ne se saisit pas (lu dans son code, non essayé)
 
