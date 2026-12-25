@@ -16,6 +16,8 @@ public final class PortraitPlayer extends RemotePlayer {
     private Appearance appearance;
     /** Le dernier skin composé, gardé à l'écran pendant que le suivant se compose. */
     private ResourceLocation shown;
+    /** De même pour les cheveux, la barbe et la moustache. */
+    private final HairLayer.Worn[] worn = new HairLayer.Worn[3];
 
     public PortraitPlayer(ClientLevel level, Appearance appearance) {
         super(level, new GameProfile(UUID.randomUUID(), ""));
@@ -28,6 +30,19 @@ public final class PortraitPlayer extends RemotePlayer {
 
     public void appearance(Appearance next) {
         appearance = next;
+    }
+
+    /** La coiffure à dessiner à cet emplacement : la précédente tant que la nouvelle se compose. */
+    HairLayer.Worn worn(int slot, String id) {
+        if (id.isEmpty()) {
+            worn[slot] = null;
+            return null;
+        }
+        ResourceLocation texture = AppearanceTextures.hair(id, appearance);
+        if (texture != null) {
+            worn[slot] = new HairLayer.Worn(id, texture);
+        }
+        return worn[slot];
     }
 
     @Override

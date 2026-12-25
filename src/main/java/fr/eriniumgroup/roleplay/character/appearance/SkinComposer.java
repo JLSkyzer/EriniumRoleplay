@@ -13,7 +13,8 @@ public final class SkinComposer {
 
     /** Côté du skin : le visage en occupe 256 × 256, assez pour un gros plan sans texels visibles. */
     public static final int SIZE = 2048;
-    public static final int HAIR_SIZE = 512;
+    /** Côté de l'atlas d'une coiffure : 32 texels par unité de modèle, le même grain que la peau. */
+    public static final int HAIR_SIZE = 2048;
     /** Couleur vers laquelle les cheveux grisonnent. */
     private static final String SILVER = "#a7a6ac";
     private static final double SILVER_SHARE = 0.7;
@@ -110,6 +111,16 @@ public final class SkinComposer {
             out[i] = alpha | table[gray];
         }
         return out;
+    }
+
+    /**
+     * Divise l'alpha d'une coiffure par cinq. Les types de rendu des entités ne retirent un texel que sous 0,1 : lissés,
+     * les cheveux s'épaississaient de loin, et le rasé devenait un casque. La coupe se fait ainsi à moitié couvert.
+     */
+    public static void cutAtHalf(int[] image) {
+        for (int i = 0; i < image.length; i++) {
+            image[i] = (image[i] >>> 24) / 5 << 24 | image[i] & 0xFFFFFF;
+        }
     }
 
     /** La couleur d'un cheveu gris : surtout argentée, avec un reste de la sienne ; en blanc pur, les mèches rayent. */

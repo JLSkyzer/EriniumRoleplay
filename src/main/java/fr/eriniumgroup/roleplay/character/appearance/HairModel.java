@@ -25,7 +25,7 @@ public final class HairModel {
 
     /** Hauteur du pivot de la tête dans le pack, en pixels du modèle. */
     private static final double HEAD_PIVOT = 24;
-    private static final double TEXTURE = 512;
+    private static final double TEXTURE = SkinComposer.HAIR_SIZE;
     private static final Map<String, List<Quad>> LOADED = new ConcurrentHashMap<>();
 
     /**

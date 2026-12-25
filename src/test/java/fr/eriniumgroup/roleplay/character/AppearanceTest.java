@@ -2,6 +2,7 @@ package fr.eriniumgroup.roleplay.character;
 
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.appearance.Catalog;
+import fr.eriniumgroup.roleplay.character.appearance.HairModel;
 import fr.eriniumgroup.roleplay.character.appearance.SkinComposer;
 import fr.eriniumgroup.roleplay.character.appearance.TintRamp;
 import org.junit.jupiter.api.Test;
@@ -97,6 +98,30 @@ class AppearanceTest {
                 }
             }
         }
+    }
+
+    /** Le jeu ne retire un texel que sous un alpha de 0,1 : divisé par cinq, il n'en reste que ce qui est couvert à moitié. */
+    @Test
+    void hairAlphaIsCutAtHalfCoverage() {
+        int[] image = {0xFFFF0000, 0x82FF0000, 0x7FFF0000, 0x00FF0000};
+        SkinComposer.cutAtHalf(image);
+        assertArrayEquals(new int[]{0x33FF0000, 0x1AFF0000, 0x19FF0000, 0x00FF0000}, image);
+    }
+
+    /** Les coordonnées des faces sont écrites en pixels de l'atlas : mal divisées, elles sortent de l'image. */
+    @Test
+    void hairFacesReadInsideTheirAtlas() {
+        float widest = 0;
+        for (var hair : catalog.allHair()) {
+            for (HairModel.Quad quad : HairModel.get(hair.id())) {
+                for (int corner = 0; corner < 4; corner++) {
+                    float u = quad.corners()[corner * 5 + 3], v = quad.corners()[corner * 5 + 4];
+                    assertTrue(u >= 0 && u <= 1 && v >= 0 && v <= 1, hair.id() + " : " + u + " ; " + v);
+                    widest = Math.max(widest, u);
+                }
+            }
+        }
+        assertTrue(widest > 0.9f, "les atlas sont lus sur toute leur largeur : " + widest);
     }
 
     /** Valeurs calculées par {@code teinte.py} du pack : le Java donne les mêmes. */

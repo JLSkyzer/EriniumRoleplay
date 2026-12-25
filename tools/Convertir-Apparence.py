@@ -22,8 +22,9 @@ ASSETS = ROOT / "src/main/resources/assets/erinium_roleplay"
 OUT = ASSETS / "appearance"
 THUMBS = ASSETS / "html/character/thumb"
 THUMB = 128
-# Côté du skin (SkinComposer.SIZE) ; les coiffures restent en 512.
+# Côtés du skin et de l'atlas d'une coiffure (SkinComposer.SIZE et HAIR_SIZE).
 SKIN = 2048
+HAIR = 2048
 HAIR_COLOR = "#5A3A26"
 SKIN_COLOR = "#DB9A69"
 IRIS_COLOR = "#4E7A8C"
@@ -47,7 +48,7 @@ def png(image, path):
 
 
 def skin_sized(path):
-    """Un calque de peau à la taille du skin ; l'ombre d'une coiffure, peinte en 512, est agrandie en douceur."""
+    """Un calque de peau à la taille du skin ; une ombre de coiffure plus petite est agrandie en douceur."""
     image = Image.open(path).convert("RGBA")
     return image if image.width == SKIN else image.resize((SKIN, SKIN), Image.BICUBIC)
 
@@ -56,8 +57,8 @@ def rgba(path):
     return np.array(Image.open(path).convert("RGBA"))
 
 
-def mask(path):
-    return np.array(Image.open(path).convert("L")) if path.exists() else np.zeros((512, 512), np.uint8)
+def mask(path, shape):
+    return np.array(Image.open(path).convert("L")) if path.exists() else np.zeros(shape, np.uint8)
 
 
 def zones(folder, base):
@@ -66,11 +67,11 @@ def zones(folder, base):
     zone = np.zeros(base.shape[:2], np.uint8)
     covered = np.zeros(base.shape[:2], bool)
     for index, name in enumerate(("primary", "secondary", "tertiary", "roots", "tips")):
-        m = mask(textures / f"{name}_mask.png") > 0
+        m = mask(textures / f"{name}_mask.png", zone.shape) > 0
         zone[m] = index
         covered |= m
-    layers = np.dstack([zone, mask(textures / "gray_mask.png"),
-                        np.where(mask(textures / "secondary_strands_mask.png") > 0, 255, 0).astype(np.uint8)])
+    layers = np.dstack([zone, mask(textures / "gray_mask.png", zone.shape),
+                        np.where(mask(textures / "secondary_strands_mask.png", zone.shape) > 0, 255, 0).astype(np.uint8)])
     gutter = (base[..., 3] > 0) & ~covered
     if gutter.any() and covered.any():
         _, (ys, xs) = ndimage.distance_transform_edt(~covered, return_indices=True)
@@ -86,7 +87,10 @@ def hair_entry(pack, item):
     target.mkdir(parents=True, exist_ok=True)
     (target / "geometry.json").write_text(json.dumps({"cuboids": cuboids}, separators=(",", ":")), encoding="utf-8")
     base = rgba(folder / "textures/base.png")
-    png(Image.fromarray(base), target / "base.png")
+    assert geometry["atlas"] == [HAIR, HAIR] and base.shape[:2] == (HAIR, HAIR), f"{item['id']} : atlas {HAIR} attendu"
+    assert (base[..., 0] == base[..., 1]).all() and (base[..., 0] == base[..., 2]).all(), f"{item['id']} : gris attendu"
+    # Gris et alpha suffisent : deux fois moins lourd que RGBA, et le mod relit les quatre canaux.
+    png(Image.fromarray(base).convert("LA"), target / "base.png")
     png(zones(folder, base), target / "zones.png")
     shadow = folder / "textures/skin_shadow.png"
     if shadow.exists():

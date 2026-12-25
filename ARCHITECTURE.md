@@ -362,13 +362,14 @@ Après le mot de passe, un joueur fabrique son personnage : apparence, identité
   version plus récente sont gardées telles quelles et bloquent la création.
 - **Apparence** (`appearance/`) : `Catalog` lit `assets/erinium_roleplay/appearance/catalog.json` ; `SkinComposer` empile les
   calques en un skin 2048 × 2048 teinté (`TintRamp`, identique à l'outil Python du pack ; visage de 256 × 256) ;
-  `HairModel` tourne les cuboïdes des coiffures (textures 512) en faces dans le repère de la tête. Rien n'est stocké en
+  `HairModel` tourne les cuboïdes des coiffures (atlas 2048, 32 texels par unité comme la peau) en faces dans le repère de la tête. Rien n'est stocké en
   image : le serveur envoie l'apparence (JSON), chaque client compose ses textures (`client/AppearanceTextures`, hors du
   fil de rendu, mipmaps que les types de rendu ne défont pas ; `client/RecentCache` ne libère que ce qu'on ne voit plus).
-  Un skin net pèse 22 Mio sur la carte graphique (calcul) : il est réservé aux portraits et aux joueurs à moins de
-  10 blocs, les autres ont la version 512. Des calques lus, on ne garde que le rectangle peint.
+  Un skin net pèse 22 Mio sur la carte graphique, chaque pièce de coiffure nette aussi (calcul) : ils sont réservés aux
+  portraits et aux joueurs à moins de 10 blocs, les autres ont la version 512. Des calques de peau lus, on ne garde que
+  le rectangle peint.
 - **Images du pack** : `tools/Convertir-Apparence.py <pack>` recrée `appearance/` et les vignettes ; le pack courant est
-  `sourceapparence/pack-v3` (non versionné), dont les `outils/` repeignent la peau.
+  `sourceapparence/pack-v4` (non versionné), dont les `outils/` repeignent la peau et les cheveux.
 - **Rendu** : `mixin/client/PlayerInfoMixin` (skin et modèle « default » des joueurs qui ont un personnage),
   `client/HairLayer` (cheveux masqués sous un casque d'armure ; barbe et moustache gardées).
 - **Pages** (`html/character/`, `client/CharacterScreen`) : page MCEF transparente, non fermable, par-dessus un studio dessiné

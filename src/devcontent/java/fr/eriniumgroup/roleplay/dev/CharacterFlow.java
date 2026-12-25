@@ -24,6 +24,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
@@ -149,6 +150,14 @@ public final class CharacterFlow extends Scenario {
             check("skin de près en haute définition, lissé",
                     GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) == SkinComposer.SIZE
                             && GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER) == GL11.GL_LINEAR);
+            Appearance worn = record(m).appearance();
+            ResourceLocation hair = AppearanceTextures.hair(m.player.getUUID(), worn.hair(), worn);
+            if (hair != null) {
+                RenderSystem.bindTexture(m.getTextureManager().getTexture(hair).getId());
+            }
+            check("coiffure de près en haute définition, lissée", hair != null
+                    && GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) == SkinComposer.HAIR_SIZE
+                    && GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER) == GL11.GL_LINEAR);
         });
         then(10, m -> m.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         pause(50);

@@ -31,26 +31,30 @@ import java.util.function.Supplier;
 
 /**
  * Les textures composées : le skin d'une apparence, en haute définition pour ce qu'on voit de près et en version légère
- * pour les joueurs éloignés, et la texture de chaque coiffure portée. La composition se fait hors du fil de rendu,
+ * pour les joueurs éloignés, et de même la texture de chaque coiffure portée. La composition se fait hors du fil de rendu,
  * l'envoi à la carte graphique sur le fil de rendu, avec des mipmaps. Celles qu'on ne voit plus sont libérées.
  */
 public final class AppearanceTextures {
 
-    /** Une nette pèse 22 Mio sur la carte graphique, une légère 1,4 Mio. */
+    /** Une nette pèse 22 Mio sur la carte graphique, une légère 1,4 Mio : skin comme coiffure. */
     private static final int TARGET_SHARP = 12;
-    private static final int TARGET_LIGHT = 96;
+    private static final int TARGET_SHARP_HAIR = 24;
+    private static final int TARGET_LIGHT = 192;
     /** Une texture dessinée depuis moins longtemps que cela n'est jamais libérée. */
     private static final long KEEP_NANOS = 5_000_000_000L;
-    /** En deçà, en blocs depuis la caméra, un joueur a son skin en haute définition. */
+    /** En deçà, en blocs depuis la caméra, un joueur a son skin et ses coiffures en haute définition. */
     private static final double SHARP_DISTANCE = 10;
     private static final int LIGHT_FACTOR = 4;
     private static final int SHARP_MIPS = 5;
     private static final int LIGHT_MIPS = 3;
+    /** Sur combien de texels nets la couleur est prolongée autour de la peinture. */
+    private static final int MARGIN = 16;
     /** Les calques lus restent en mémoire jusqu'à ce total : de quoi recomposer vite sans garder tout le pack. */
     private static final long MAX_IMAGE_BYTES = 192L << 20;
 
     /** Touchés sur le fil de rendu seulement. */
     private static final RecentCache<Object, ResourceLocation> SHARP = cache(TARGET_SHARP);
+    private static final RecentCache<Object, ResourceLocation> SHARP_HAIR = cache(TARGET_SHARP_HAIR);
     private static final RecentCache<Object, ResourceLocation> LIGHT = cache(TARGET_LIGHT);
     private static final Map<Object, Boolean> PENDING = new HashMap<>();
     /** Les dernières images lues dans les ressources du mod, la moins récemment utilisée en tête. */
@@ -58,7 +62,7 @@ public final class AppearanceTextures {
     private static long imageBytes;
     private static int next;
 
-    private record HairKey(String id, String color, int gray, String streaks) {
+    private record HairKey(String id, String color, int gray, String streaks, boolean sharp) {
     }
 
     private record SkinKey(Appearance appearance, boolean sharp) {
@@ -74,7 +78,7 @@ public final class AppearanceTextures {
     /** Le skin en haute définition (éditeur, carte, portraits), {@code null} tant qu'il se compose. */
     @Nullable
     public static ResourceLocation skin(Appearance a) {
-        return get(SHARP, new SkinKey(a, true), () -> skinImage(a, 1), SHARP_MIPS, true);
+        return get(SHARP, new SkinKey(a, true), () -> skinImage(a, 1), SHARP_MIPS);
     }
 
     /** Le skin d'un joueur du monde : net s'il est proche, léger sinon ; l'autre version fait patienter. */
@@ -84,18 +88,29 @@ public final class AppearanceTextures {
             ResourceLocation sharp = skin(a);
             return sharp != null ? sharp : LIGHT.get(new SkinKey(a, false), System.nanoTime());
         }
-        ResourceLocation light = get(LIGHT, new SkinKey(a, false), () -> skinImage(a, LIGHT_FACTOR), LIGHT_MIPS, true);
+        ResourceLocation light = get(LIGHT, new SkinKey(a, false), () -> skinImage(a, LIGHT_FACTOR), LIGHT_MIPS);
         return light != null ? light : SHARP.get(new SkinKey(a, true), System.nanoTime());
     }
 
-    /** La texture d'une coiffure de cette apparence, {@code null} tant qu'elle se compose. */
+    /** La texture d'une coiffure en haute définition (portraits), {@code null} tant qu'elle se compose. */
     @Nullable
     public static ResourceLocation hair(String id, Appearance a) {
-        return get(LIGHT, new HairKey(id, a.hairColor(), a.gray(), a.streaks()), () -> {
-            int[] base = required("hair/" + id + "/base.png", false).argb();
-            int[] zones = required("hair/" + id + "/zones.png", false).argb();
-            return nativeImage(SkinComposer.hair(base, zones, a), SkinComposer.HAIR_SIZE);
-        }, LIGHT_MIPS, false);
+        return get(SHARP_HAIR, hairKey(id, a, true), () -> hairImage(id, a, 1), SHARP_MIPS);
+    }
+
+    /** La coiffure d'un joueur du monde : nette s'il est proche, légère sinon ; l'autre version fait patienter. */
+    @Nullable
+    public static ResourceLocation hair(UUID player, String id, Appearance a) {
+        if (near(player)) {
+            ResourceLocation sharp = hair(id, a);
+            return sharp != null ? sharp : LIGHT.get(hairKey(id, a, false), System.nanoTime());
+        }
+        ResourceLocation light = get(LIGHT, hairKey(id, a, false), () -> hairImage(id, a, LIGHT_FACTOR), LIGHT_MIPS);
+        return light != null ? light : SHARP_HAIR.get(hairKey(id, a, true), System.nanoTime());
+    }
+
+    private static HairKey hairKey(String id, Appearance a, boolean sharp) {
+        return new HairKey(id, a.hairColor(), a.gray(), a.streaks(), sharp);
     }
 
     private static boolean near(UUID player) {
@@ -119,16 +134,28 @@ public final class AppearanceTextures {
             }
         }
         int[] pixels = SkinComposer.skin(Catalog.get(), a, file -> required(file + ".png", true), overlays);
-        int size = SkinComposer.SIZE / factor;
+        return nativeImage(reduced(pixels, SkinComposer.SIZE, factor), SkinComposer.SIZE / factor);
+    }
+
+    private static NativeImage hairImage(String id, Appearance a, int factor) {
+        int[] base = required("hair/" + id + "/base.png", false).argb();
+        int[] zones = required("hair/" + id + "/zones.png", false).argb();
+        int[] pixels = reduced(SkinComposer.hair(base, zones, a), SkinComposer.HAIR_SIZE, factor);
+        SkinComposer.cutAtHalf(pixels);
+        return nativeImage(pixels, SkinComposer.HAIR_SIZE / factor);
+    }
+
+    /** Réduit l'image composée s'il le faut, puis prolonge sa couleur sous les texels vides que le lissage lira. */
+    private static int[] reduced(int[] pixels, int size, int factor) {
         if (factor > 1) {
-            pixels = SkinComposer.shrink(pixels, SkinComposer.SIZE, factor);
+            pixels = SkinComposer.shrink(pixels, size, factor);
         }
-        SkinComposer.bleed(pixels, size, 16 / factor);
-        return nativeImage(pixels, size);
+        SkinComposer.bleed(pixels, size / factor, MARGIN / factor);
+        return pixels;
     }
 
     private static ResourceLocation get(RecentCache<Object, ResourceLocation> cache, Object key,
-                                        Supplier<NativeImage> compose, int mips, boolean smooth) {
+                                        Supplier<NativeImage> compose, int mips) {
         ResourceLocation ready = cache.get(key, System.nanoTime());
         if (ready != null) {
             return ready;
@@ -141,7 +168,7 @@ public final class AppearanceTextures {
                     return;
                 }
                 PENDING.remove(key);
-                cache.put(key, upload(image, mips, smooth), System.nanoTime());
+                cache.put(key, upload(image, mips), System.nanoTime());
             }, Minecraft.getInstance());
         }
         return null;
@@ -157,8 +184,8 @@ public final class AppearanceTextures {
         return image;
     }
 
-    private static ResourceLocation upload(NativeImage image, int mips, boolean smooth) {
-        DynamicTexture texture = new Filtered(image, smooth);
+    private static ResourceLocation upload(NativeImage image, int mips) {
+        DynamicTexture texture = new Filtered(image);
         ResourceLocation id = Reference.id("appearance/" + next++);
         Minecraft.getInstance().getTextureManager().register(id, texture);
         RenderSystem.bindTexture(texture.getId());
@@ -175,28 +202,26 @@ public final class AppearanceTextures {
 
     /**
      * Les types de rendu des entités reposent leur filtre à chaque liaison, ce qui éteindrait les mipmaps : cette
-     * texture garde le sien. Un skin est lissé de près ; une coiffure garde ses mèches nettes.
+     * texture garde le sien, lissé de près.
      */
     private static final class Filtered extends DynamicTexture {
-        private final boolean smooth;
 
-        private Filtered(NativeImage image, boolean smooth) {
+        private Filtered(NativeImage image) {
             super(image);
-            this.smooth = smooth;
         }
 
         @Override
         public void setFilter(boolean blur, boolean mipmap) {
             bind();
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER,
-                    smooth ? GL11.GL_LINEAR : GL11.GL_NEAREST);
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         }
     }
 
     /** Au départ d'un serveur : tout ce qui a été composé est rendu. */
     static void clear() {
         SHARP.clear();
+        SHARP_HAIR.clear();
         LIGHT.clear();
         PENDING.clear();
         synchronized (IMAGES) {
