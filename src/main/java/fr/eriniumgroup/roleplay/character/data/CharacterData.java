@@ -15,9 +15,12 @@ import net.minecraft.world.level.storage.LevelResource;
 import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,6 +39,12 @@ public final class CharacterData extends SavedData {
         private final List<CharacterRecord> characters = new ArrayList<>();
         @Nullable
         private UUID active;
+        /** Les personnages effacés : leurs états et leurs affaires sont à détruire chez le joueur. */
+        private final Set<UUID> wiped = new LinkedHashSet<>();
+
+        public Set<UUID> wiped() {
+            return Collections.unmodifiableSet(wiped);
+        }
 
         public int slots() {
             return slots;
@@ -120,6 +129,9 @@ public final class CharacterData extends SavedData {
             if (entry.hasUUID("active")) {
                 account.active = entry.getUUID("active");
             }
+            for (Tag erased : entry.getList("wiped", Tag.TAG_COMPOUND)) {
+                account.wiped.add(((CompoundTag) erased).getUUID("id"));
+            }
         }
     }
 
@@ -140,6 +152,15 @@ public final class CharacterData extends SavedData {
             entry.put("characters", characters);
             if (account.active != null) {
                 entry.putUUID("active", account.active);
+            }
+            if (!account.wiped.isEmpty()) {
+                ListTag wiped = new ListTag();
+                account.wiped.forEach(erased -> {
+                    CompoundTag element = new CompoundTag();
+                    element.putUUID("id", erased);
+                    wiped.add(element);
+                });
+                entry.put("wiped", wiped);
             }
             list.add(entry);
         });
@@ -206,6 +227,7 @@ public final class CharacterData extends SavedData {
     public List<String> wipe(UUID accountId) {
         Account account = account(accountId);
         List<String> numbers = account.characters.stream().map(CharacterRecord::cardNumber).toList();
+        account.characters.forEach(record -> account.wiped.add(record.id()));
         account.characters.clear();
         account.active = null;
         setDirty();

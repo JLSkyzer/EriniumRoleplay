@@ -5,6 +5,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.appearance.Catalog;
+import fr.eriniumgroup.roleplay.character.clothing.Clothes;
+import fr.eriniumgroup.roleplay.character.clothing.ClothingConfig;
+import fr.eriniumgroup.roleplay.character.clothing.Worn;
 import fr.eriniumgroup.roleplay.character.data.CharacterData;
 import fr.eriniumgroup.roleplay.character.data.CharacterRecord;
 import fr.eriniumgroup.roleplay.character.item.IdentityCardItem;
@@ -13,6 +16,8 @@ import fr.eriniumgroup.roleplay.character.logic.IdentityRules;
 import fr.eriniumgroup.roleplay.character.network.AppearancePacket;
 import fr.eriniumgroup.roleplay.character.network.CardPacket;
 import fr.eriniumgroup.roleplay.character.network.CharacterStatePacket;
+import fr.eriniumgroup.roleplay.character.state.CharacterLedger;
+import fr.eriniumgroup.roleplay.character.state.CharacterStates;
 import fr.eriniumgroup.roleplay.core.rights.Right;
 import fr.eriniumgroup.roleplay.core.rights.Rights;
 import fr.eriniumgroup.roleplay.core.Reference;
@@ -21,8 +26,6 @@ import fr.eriniumgroup.roleplay.core.hold.PlayerHold;
 import fr.eriniumgroup.roleplay.core.network.Network;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.network.PacketDistributor;
@@ -79,12 +82,20 @@ public final class CharacterService {
     // ------------------------------------------------------------------------------------------------ parcours
 
     public static void onReady(ServerPlayer player) {
-        if (!CharacterConfig.active(player.server) || SESSIONS.containsKey(player.getUUID())) {
+        // Mort, il reprendra à la réapparition : on ne change pas les affaires d'un mort.
+        if (!CharacterConfig.active(player.server) || SESSIONS.containsKey(player.getUUID())
+                || player.isDeadOrDying()) {
             return;
         }
         sendOthers(player);
         CharacterData data = CharacterData.get(player.server);
         CharacterData.Account account = data.account(player.getUUID());
+        CharacterStates.purge(player, account.wiped());
+        if (!account.characters().isEmpty()) {
+            // Joueur d'avant les personnages séparés : ce qu'il porte est à son personnage actif.
+            CharacterRecord current = account.active() != null ? account.active() : account.characters().get(0);
+            CharacterStates.adopt(player, current.id());
+        }
         if (account.characters().isEmpty()) {
             enter(player, Stage.CREATING);
         } else if (slots(player, account) > 1) {
@@ -95,6 +106,22 @@ public final class CharacterService {
             data.select(player.getUUID(), record.id());
             play(player, record, false);
         }
+    }
+
+    /** Après une mort : ce qui attendait un joueur vivant, et sa nouvelle place s'il est retenu. */
+    public static void onRespawn(ServerPlayer player) {
+        if (!CharacterConfig.active(player.server)) {
+            return;
+        }
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null) {
+            if (!PlayerHold.isHeld(player)) {
+                onReady(player);
+            }
+            return;
+        }
+        CharacterStates.purge(player, CharacterData.get(player.server).account(player.getUUID()).wiped());
+        session.anchor = player.position();
     }
 
     public static void forget(ServerPlayer player) {
@@ -127,8 +154,19 @@ public final class CharacterService {
         sendState(player, null);
     }
 
+    /**
+     * Le joueur joue ce personnage : libre, avec ses affaires et à sa place. Un personnage jamais joué reçoit sa carte et
+     * sa tenue de départ.
+     */
     private static void play(ServerPlayer player, CharacterRecord record, boolean created) {
+        // Libéré d'abord : retenu, il ne pourrait pas changer de dimension.
         SESSIONS.put(player.getUUID(), new Session(Stage.PLAYING, player.position()));
+        CharacterLedger.Outcome outcome = CharacterStates.switchTo(player, record.id());
+        if (created || outcome == CharacterLedger.Outcome.FRESH) {
+            String sex = record.appearance().sex();
+            Clothes.dress(player, sex, ClothingConfig.startingOutfit(sex));
+            giveCard(player, record);
+        }
         broadcast(player, record.appearance());
         JsonObject done = new JsonObject();
         done.addProperty("phase", "done");
@@ -141,7 +179,8 @@ public final class CharacterService {
     /** Une demande de la page, telle que le client l'envoie. Ce qui ne colle pas à l'étape en cours est ignoré. */
     public static void handle(ServerPlayer player, String request) {
         Session session = SESSIONS.get(player.getUUID());
-        if (session == null || session.stage == Stage.PLAYING) {
+        // Mort, il ne change pas de personnage : ses affaires ne bougent qu'une fois réapparu.
+        if (session == null || session.stage == Stage.PLAYING || player.isDeadOrDying()) {
             return;
         }
         JsonObject json;
@@ -214,7 +253,6 @@ public final class CharacterService {
                 System.currentTimeMillis());
         Reference.LOGGER.info("{} a créé un personnage (carte {})", player.getGameProfile().getName(),
                 record.cardNumber());
-        giveCard(player, record);
         play(player, record, true);
     }
 
@@ -240,6 +278,7 @@ public final class CharacterService {
         CharacterRecord next = current.withAppearance(appearance.get());
         data.replace(player.getUUID(), next);
         play(player, next, false);
+        Clothes.undressUnfit(player, next.appearance().sex());
     }
 
     /** L'apparence d'une demande, seulement si chacune de ses valeurs est permise. */
@@ -293,6 +332,10 @@ public final class CharacterService {
             player.getInventory().clearOrCountMatchingItems(stack -> IdentityCardItem.numbered(stack, cards), -1,
                     player.inventoryMenu.getCraftSlots());
             if (CharacterConfig.active(server) && SESSIONS.containsKey(account)) {
+                // Ses affaires partent tout de suite ; mort ou pas encore entré, à la réapparition ou à l'entrée.
+                if (!player.isDeadOrDying()) {
+                    CharacterStates.purge(player, data.account(account).wiped());
+                }
                 enter(player, Stage.CREATING);
             }
         }
@@ -309,15 +352,9 @@ public final class CharacterService {
         return true;
     }
 
+    /** La carte montre la tenue du jour de sa délivrance, comme le visage. */
     private static void giveCard(ServerPlayer player, CharacterRecord record) {
-        ItemStack card = IdentityCardItem.of(record);
-        if (!player.getInventory().add(card)) {
-            // Pas de drop() : le lancer d'un joueur retenu est annulé, et la carte serait détruite.
-            ItemEntity entity = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), card);
-            entity.setTarget(player.getUUID());
-            entity.setNoPickUpDelay();
-            player.level().addFreshEntity(entity);
-        }
+        Clothes.give(player, IdentityCardItem.of(record, CharacterStates.outfit(player, record.id())));
     }
 
     // ------------------------------------------------------------------------------------------------ envois
@@ -335,7 +372,12 @@ public final class CharacterService {
         state.addProperty("phase", stage == Stage.CHOOSING ? "select" : stage == Stage.EDITING ? "edit" : "create");
         state.addProperty("slots", slots(player, account));
         JsonArray characters = new JsonArray();
-        account.characters().forEach(record -> characters.add(record.toJson()));
+        account.characters().forEach(record -> {
+            JsonObject character = record.toJson();
+            // Pour les portraits : la tenue de chaque personnage, en cours ou rangé.
+            character.add("outfit", Worn.toJson(CharacterStates.outfit(player, record.id())));
+            characters.add(character);
+        });
         state.add("characters", characters);
         CharacterRecord active = account.active();
         if (stage == Stage.EDITING && active != null) {

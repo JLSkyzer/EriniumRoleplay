@@ -791,5 +791,21 @@
   "character.option.hair.mustaches.facial.chevron_01": "Chevron",
   "character.option.hair.mustaches.facial.pencil_01": "Pencil",
   "character.option.hair.mustaches.facial.handlebar_01": "Handlebar",
-  "character.option.hair.mustaches.facial.horseshoe_01": "Horseshoe"
+  "character.option.hair.mustaches.facial.horseshoe_01": "Horseshoe",
+
+  "item.erinium_roleplay.clothing": "Clothing",
+  "itemGroup.erinium_roleplay.clothing": "Clothes",
+  "clothing.menu.title": "My outfit",
+  "clothing.refusal.wrong_slot": "This garment isn't worn in that slot.",
+  "clothing.refusal.wrong_sex": "This garment doesn't suit your character.",
+  "clothing.refusal.occupied": "That spot is already taken by: %s.",
+  "clothing.refusal.incompatible": "Can't be worn with: %s.",
+  "clothing.refusal.conflict": "Not possible with: %s. Take it off first.",
+  "clothing.refusal.taken": "Take off what you wear in that slot first.",
+  "clothing.refusal.blocked": "Your wardrobe can't be read: tell an administrator.",
+  "clothing.cmd.give": "%1$s given to %2$s.",
+  "clothing.cmd.outfit": "Outfit “%1$s” given to %2$s.",
+  "clothing.cmd.unknown_piece": "Unknown garment: %s.",
+  "clothing.cmd.unknown_variant": "%1$s has no colour no. %2$s.",
+  "clothing.cmd.unknown_outfit": "Unknown outfit: %s."
 }

@@ -43,9 +43,10 @@ public final class CharacterClient {
             wanted = null;
             if (minecraft.screen instanceof CharacterScreen screen && !screen.isCard()) {
                 minecraft.setScreen(null);
-                if (state.has("created") && state.get("created").getAsBoolean()) {
-                    minecraft.gui.setOverlayMessage(Component.translatable("character.welcome"), false);
-                }
+            }
+            // Un nouveau personnage peut arriver d'une autre dimension : l'écran de chargement a alors remplacé la page.
+            if (state.has("created") && state.get("created").getAsBoolean()) {
+                minecraft.gui.setOverlayMessage(Component.translatable("character.welcome"), false);
             }
             return;
         }

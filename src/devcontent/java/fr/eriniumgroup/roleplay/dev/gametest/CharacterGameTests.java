@@ -285,7 +285,7 @@ public final class CharacterGameTests {
         helper.succeed();
     }
 
-    /** Après /wipe, l'ancienne carte ne se montre plus ; les cartes des autres ne sont pas retirées. */
+    /** Après /wipe, les affaires du personnage sont détruites et son ancienne carte ne se montre plus. */
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void anErasedCharactersCardIsVoid(GameTestHelper helper) {
         try (SimulatedPlayer owner = SimulatedPlayer.join(helper, "Perso_Ancien", STAND);
@@ -295,9 +295,8 @@ public final class CharacterGameTests {
             ItemStack old = card(owner).copy();
             owner.getInventory().add(card(other).copy());
             console(owner, "wipe @a[name=Perso_Ancien]");
-            boolean keptOther = owner.getInventory().items.stream().anyMatch(stack ->
-                    stack.is(CharacterFeature.IDENTITY_CARD.get()) && "Voisine".equals(stack.getTag().getString("last_name")));
-            helper.assertTrue(keptOther, "la carte d'un autre a été retirée");
+            helper.assertTrue(owner.getInventory().isEmpty(), "l'inventaire du personnage effacé est gardé");
+            helper.assertTrue(card(other) != null, "la carte d'un autre joueur a été touchée");
             owner.moveTo(other.getX() + 2, other.getY(), other.getZ(), 0, 0);
             old.getItem().interactLivingEntity(old, owner, other, InteractionHand.MAIN_HAND);
             helper.assertTrue(payloads(other, CARD).isEmpty(), "une carte effacée se montre encore");

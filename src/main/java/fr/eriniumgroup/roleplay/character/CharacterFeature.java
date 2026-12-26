@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.character;
 
+import fr.eriniumgroup.roleplay.character.clothing.ClothingFeature;
 import fr.eriniumgroup.roleplay.character.command.CharacterCommands;
 import fr.eriniumgroup.roleplay.character.item.IdentityCardItem;
 import fr.eriniumgroup.roleplay.character.network.CharacterPackets;
@@ -38,6 +39,8 @@ public final class CharacterFeature {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CharacterConfig.SPEC,
                 "erinium_roleplay-character.toml");
         ITEMS.register(modBus);
+        // Les vêtements font partie du personnage.
+        ClothingFeature.register(modBus);
         CharacterPackets.register(CharacterService::handle);
         PlayerHold.register(CharacterService::held);
         MinecraftForge.EVENT_BUS.addListener((PlayerReadyEvent event) -> {
@@ -51,6 +54,11 @@ public final class CharacterFeature {
             }
         });
         MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> CharacterService.clear());
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                CharacterService.onRespawn(player);
+            }
+        });
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
                 CharacterCommands.register(event.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.PlayerTickEvent event) -> {

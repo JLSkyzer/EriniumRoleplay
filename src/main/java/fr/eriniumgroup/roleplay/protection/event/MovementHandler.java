@@ -12,6 +12,7 @@ import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.regions.RegionQuery;
 import com.sk89q.worldguard.session.MoveType;
 import com.sk89q.worldguard.session.SessionManager;
+import fr.eriniumgroup.roleplay.core.event.PlayerRelocatedEvent;
 import fr.eriniumgroup.roleplay.mixin.protection.ServerGamePacketListenerAccessor;
 import fr.eriniumgroup.roleplay.protection.ProtectionFeature;
 import fr.eriniumgroup.roleplay.protection.adapter.ForgeLocalPlayer;
@@ -236,6 +237,16 @@ public final class MovementHandler {
         }
         if (config().usePlayerMove) {
             sessions().get(local).testMoveTo(local, local.getLocation(), MoveType.RESPAWN, true);
+            SEEN.put(player.getUUID(), seen(player));
+        }
+    }
+
+    /** Placé ailleurs par le mod (autre personnage) : on repart de là, les règles d'entrée et de sortie ne jouent pas. */
+    @SubscribeEvent
+    public static void onRelocated(PlayerRelocatedEvent event) {
+        if (ProtectionFeature.isRunning() && event.getEntity() instanceof ServerPlayer player
+                && !(player instanceof FakePlayer)) {
+            sessions().resetState(ForgeLocalPlayer.of(player));
             SEEN.put(player.getUUID(), seen(player));
         }
     }

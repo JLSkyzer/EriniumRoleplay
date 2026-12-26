@@ -1,9 +1,11 @@
 package fr.eriniumgroup.roleplay.character.item;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import fr.eriniumgroup.roleplay.character.CharacterFeature;
 import fr.eriniumgroup.roleplay.character.CharacterService;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
+import fr.eriniumgroup.roleplay.character.clothing.Worn;
 import fr.eriniumgroup.roleplay.character.data.CharacterData;
 import fr.eriniumgroup.roleplay.character.data.CharacterRecord;
 import net.minecraft.nbt.CompoundTag;
@@ -35,13 +37,14 @@ public class IdentityCardItem extends Item {
         super(properties);
     }
 
-    public static ItemStack of(CharacterRecord record) {
+    public static ItemStack of(CharacterRecord record, List<Worn> outfit) {
         ItemStack stack = new ItemStack(CharacterFeature.IDENTITY_CARD.get());
         CompoundTag tag = stack.getOrCreateTag();
         tag.putInt("v", VERSION);
         record.writeIdentity(tag);
         tag.putString("number", record.cardNumber());
         tag.putString("appearance", record.appearance().toJson().toString());
+        tag.putString("outfit", Worn.toJson(outfit).toString());
         return stack;
     }
 
@@ -59,6 +62,10 @@ public class IdentityCardItem extends Item {
             }
             json.addProperty("height", tag.getInt("height"));
             json.add("appearance", appearance.toJson());
+            // Une carte d'avant les vêtements n'en a pas.
+            if (tag.contains("outfit")) {
+                json.add("outfit", JsonParser.parseString(tag.getString("outfit")));
+            }
             return json;
         }).orElse(null);
     }

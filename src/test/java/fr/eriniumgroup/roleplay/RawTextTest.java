@@ -30,17 +30,18 @@ class RawTextTest {
     private static final List<String> FOLDERS = List.of("src/worldguard/java", "src/main/java");
 
     /** Des fichiers ou des dossiers qu'aucun joueur ne lit. */
-    private static final Map<String, String> UNREAD = Map.of(
-            "com/sk89q/worldguard/commands/GeneralCommands.java", "commandes non enregistrées",
-            "com/sk89q/worldguard/commands/ToggleCommands.java", "commandes non enregistrées",
-            "com/sk89q/worldguard/commands/WorldGuardCommands.java", "/wg n'est pas branchée (voir RegionTextGameTests)",
-            "com/sk89q/worldguard/util/report/", "rapports écrits sur le disque par /wg report, non branchée",
-            "com/sk89q/worldguard/config/ConfigurationManager.java", "commentaires des fichiers de configuration",
-            "com/sk89q/worldguard/config/WorldConfiguration.java", "commentaires des fichiers de configuration",
-            "fr/eriniumgroup/roleplay/auth/AuthConfig.java", "commentaires et noms du fichier de configuration",
-            "fr/eriniumgroup/roleplay/character/CharacterConfig.java", "commentaires et noms du fichier de configuration",
-            "com/sk89q/worldguard/protection/managers/storage/file/YamlRegionFile.java", "en-têtes de fichier et journaux",
-            "com/sk89q/worldguard/protection/managers/migration/", "migrations, qui n'écrivent qu'au journal");
+    private static final Map<String, String> UNREAD = Map.ofEntries(
+            Map.entry("com/sk89q/worldguard/commands/GeneralCommands.java", "commandes non enregistrées"),
+            Map.entry("com/sk89q/worldguard/commands/ToggleCommands.java", "commandes non enregistrées"),
+            Map.entry("com/sk89q/worldguard/commands/WorldGuardCommands.java", "/wg n'est pas branchée (voir RegionTextGameTests)"),
+            Map.entry("com/sk89q/worldguard/util/report/", "rapports écrits sur le disque par /wg report, non branchée"),
+            Map.entry("com/sk89q/worldguard/config/ConfigurationManager.java", "commentaires des fichiers de configuration"),
+            Map.entry("com/sk89q/worldguard/config/WorldConfiguration.java", "commentaires des fichiers de configuration"),
+            Map.entry("fr/eriniumgroup/roleplay/auth/AuthConfig.java", "commentaires et noms du fichier de configuration"),
+            Map.entry("fr/eriniumgroup/roleplay/character/CharacterConfig.java", "commentaires et noms du fichier de configuration"),
+            Map.entry("fr/eriniumgroup/roleplay/character/clothing/ClothingConfig.java", "commentaires et noms du fichier de configuration"),
+            Map.entry("com/sk89q/worldguard/protection/managers/storage/file/YamlRegionFile.java", "en-têtes de fichier et journaux"),
+            Map.entry("com/sk89q/worldguard/protection/managers/migration/", "migrations, qui n'écrivent qu'au journal"));
 
     /** Les chaînes techniques, une à une : {@code Fichier.java "texte"}. */
     private static final Set<String> TECHNICAL = Set.of(
@@ -71,6 +72,10 @@ class RawTextTest {
             "MovementHandler.java \"suivi de \"", "RegionViewHandler.java \"affichage des regions\"",
             "RegionPageHandler.java \"page des regions\"", "ForgeSessionManager.java \"session de \"",
             "WebBridge.java \"page refusée\"",
+            // champ du catalogue des vêtements, et noms sous lesquels le jeu écrit la faim
+            "ClothingCatalog.java \"hidesUnderwear\"", "PlayerSnapshot.java \"foodLevel\"",
+            "PlayerSnapshot.java \"foodSaturationLevel\"", "PlayerSnapshot.java \"foodTickTimer\"",
+            "PlayerSnapshot.java \"foodExhaustionLevel\"",
             // préfixe des numéros de carte d'identité
             "CharacterData.java \"ER-%06d\"");
 
@@ -88,10 +93,11 @@ class RawTextTest {
             + "|\\.log\\(|\\bcheckNotNull\\(|\\bcheckArgument\\(|\\bcheckState\\(|\\bassertTrue\\("
             + "|\\bnew (?:IllegalArgumentException|IllegalStateException|UnsupportedOperationException|IOException"
             + "|UncheckedIOException|NullPointerException|RuntimeException)\\(");
-    /** Une clé de traduction : des mots reliés par des points. */
-    private static final Pattern KEY_SHAPED = Pattern.compile("[a-z0-9_]+(?:\\.[A-Za-z0-9_]+)+\\.?");
+    /** Une clé de traduction : des mots reliés par des points ({@code itemGroup.*} : le préfixe des onglets créatifs). */
+    private static final Pattern KEY_SHAPED = Pattern.compile("(?:itemGroup|[a-z0-9_]+)(?:\\.[A-Za-z0-9_]+)+\\.?");
     /** Une clé entière d'un des préfixes du mod : elle doit exister. */
-    private static final Pattern MOD_KEY = Pattern.compile("(?:rg|wg|auth|cadastre|protection|character)(?:\\.[A-Za-z0-9_]+)+");
+    private static final Pattern MOD_KEY = Pattern.compile(
+            "(?:rg|wg|auth|cadastre|protection|character|clothing|itemGroup)(?:\\.[A-Za-z0-9_]+)+");
 
     @Test
     void noPlayerTextIsWrittenInTheSources() {

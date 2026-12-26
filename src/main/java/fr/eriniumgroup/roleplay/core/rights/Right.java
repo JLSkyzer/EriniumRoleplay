@@ -12,6 +12,8 @@ public enum Right {
     CHARACTER_WIPE("erinium_roleplay.character.wipe", 2),
     CHARACTER_SET_SLOTS("erinium_roleplay.character.set_slots", 2),
     CHARACTER_CARD("erinium_roleplay.character.card", 2),
+    /** {@code /vetement}. */
+    CLOTHING_GIVE("erinium_roleplay.clothing.give", 2),
     /** Taper {@code /rg} ; chaque sous-commande demande ensuite son nœud {@code worldguard.*}. */
     REGION_COMMAND("erinium_roleplay.region.command", 2),
     /** La page Cadastre en staff : toutes les régions, toutes les actions. */

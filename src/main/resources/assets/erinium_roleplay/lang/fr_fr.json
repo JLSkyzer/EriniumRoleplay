@@ -791,5 +791,21 @@
   "character.option.hair.mustaches.facial.chevron_01": "Épaisse",
   "character.option.hair.mustaches.facial.pencil_01": "Fine",
   "character.option.hair.mustaches.facial.handlebar_01": "En guidon",
-  "character.option.hair.mustaches.facial.horseshoe_01": "Fer à cheval"
+  "character.option.hair.mustaches.facial.horseshoe_01": "Fer à cheval",
+
+  "item.erinium_roleplay.clothing": "Vêtement",
+  "itemGroup.erinium_roleplay.clothing": "Vêtements",
+  "clothing.menu.title": "Ma tenue",
+  "clothing.refusal.wrong_slot": "Ce vêtement ne se porte pas à cet emplacement.",
+  "clothing.refusal.wrong_sex": "Ce vêtement ne convient pas à ton personnage.",
+  "clothing.refusal.occupied": "La place est déjà prise par : %s.",
+  "clothing.refusal.incompatible": "Ne se porte pas avec : %s.",
+  "clothing.refusal.conflict": "Impossible avec : %s. Retire-le d'abord.",
+  "clothing.refusal.taken": "Retire d'abord ce que tu portes à cet emplacement.",
+  "clothing.refusal.blocked": "Ta garde-robe est illisible : préviens un administrateur.",
+  "clothing.cmd.give": "%1$s donné à %2$s.",
+  "clothing.cmd.outfit": "Tenue « %1$s » donnée à %2$s.",
+  "clothing.cmd.unknown_piece": "Vêtement inconnu : %s.",
+  "clothing.cmd.unknown_variant": "%1$s n'a pas de coloris n° %2$s.",
+  "clothing.cmd.unknown_outfit": "Tenue inconnue : %s."
 }
