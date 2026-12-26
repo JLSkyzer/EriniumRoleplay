@@ -283,6 +283,8 @@ input[type="range"] { width: 100%; accent-color: var(--brass); }
   height: 25rem;
   display: flex;
   flex-direction: column;
+  /* Un bouton de Chromium aligne ses enfants à gauche : le cadre du portrait, vide, aurait une largeur nulle. */
+  align-items: stretch;
   border: 2px solid var(--line);
   border-radius: .6rem;
   overflow: hidden;

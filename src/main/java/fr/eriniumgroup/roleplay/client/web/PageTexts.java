@@ -3,7 +3,7 @@ package fr.eriniumgroup.roleplay.client.web;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import fr.eriniumgroup.roleplay.core.Reference;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,7 +44,8 @@ public final class PageTexts {
     public static JsonObject translated(String prefix) {
         JsonObject texts = new JsonObject();
         for (String key : keys(prefix)) {
-            texts.addProperty(key, I18n.get(key));
+            // Le texte brut : la page remplit elle-même les %s, que I18n remplacerait par « Format error ».
+            texts.addProperty(key, Language.getInstance().getOrDefault(key));
         }
         return texts;
     }
