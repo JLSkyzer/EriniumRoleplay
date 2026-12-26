@@ -438,7 +438,17 @@ Conception : `docs/superpowers/specs/2026-12-26-vetements-design.md`.
   mort. Illisible (version plus récente) : réécrite telle quelle, menu refusé. Objet `erinium_roleplay:clothing`
   (NBT `piece`, `variant`).
 - **Menu** (`menu/ClothingMenu`) : cases 0 à 21 la garde-robe (ordre de `ClothingSlot`), puis l'inventaire et la barre.
-  `ClothingFeature.open` refuse un joueur retenu, mort ou spectateur.
+  `ClothingFeature.open` refuse un joueur retenu, mort ou spectateur. La place de chaque chose est dans
+  `menu/WardrobeLayout` (sans Minecraft, essayée : tout tient dans 320 × 240, rien ne se recouvre, de la tête aux pieds).
+- **Écran** (`client/ClothingScreen`, natif et non une page web) : vêtements à gauche du personnage, accessoires à droite,
+  inventaire dessous ; l'aperçu (un `PortraitPlayer` avec la tenue des cases, sans attendre le serveur) se tourne en
+  glissant ; la case d'une pièce en main ou survolée se colore ; le refus du serveur s'affiche au pied du personnage.
+- **Accès** (`client/WardrobeKeys`) : touche V (modifiable), aussi depuis l'inventaire et pour refermer ; bouton sur
+  l'inventaire de survie et l'onglet inventaire du créatif ; bouton de retour. Rien ne s'ouvre tant qu'un objet est tenu
+  au curseur (il serait perdu).
+- **Objets** : modèle `builtin/entity`, `client/ClothingItemRenderer` dessine l'icône `clothing/icons/<pièce>/<coloris>.png`
+  (à plat, en inventaire, en main et au sol). Quatre onglets créatifs par partie du corps (`ClothingGroup`) ; la recherche
+  du créatif trouve par nom, emplacement et coloris (lignes d'infobulle).
 - **Réseau** : la tenue de chaque joueur part à tous quand elle change, au plus une fois par tick, et aux arrivants ; le
   client la range dans `client/ClothingStore`, ainsi que le dernier refus.
 - **Tenue de départ** : `config/erinium_roleplay-clothing.toml` (`start.male`, `start.female`, entrées `piece#coloris`).

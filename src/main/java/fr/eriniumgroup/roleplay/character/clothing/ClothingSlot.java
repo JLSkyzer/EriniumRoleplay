@@ -52,6 +52,11 @@ public enum ClothingSlot {
         return "clothing.erinium_roleplay.slot." + id;
     }
 
+    /** La silhouette montrée dans la case vide, sous {@code assets/erinium_roleplay/}. */
+    public String emptyIconPath() {
+        return "clothing/icons/empty/" + id + ".png";
+    }
+
     @Nullable
     public static ClothingSlot byId(String id) {
         for (ClothingSlot slot : values()) {

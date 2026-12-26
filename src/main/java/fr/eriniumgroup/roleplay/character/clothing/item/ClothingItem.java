@@ -4,6 +4,7 @@ import fr.eriniumgroup.roleplay.character.clothing.ClothingCatalog;
 import fr.eriniumgroup.roleplay.character.clothing.ClothingCatalog.Piece;
 import fr.eriniumgroup.roleplay.character.clothing.ClothingFeature;
 import fr.eriniumgroup.roleplay.character.clothing.Worn;
+import fr.eriniumgroup.roleplay.character.clothing.client.ClothingItemExtensions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -12,10 +13,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Un vêtement : {@code erinium_roleplay:clothing}, NBT {@code piece} (identifiant du catalogue) et {@code variant}
@@ -53,6 +56,12 @@ public class ClothingItem extends Item {
         return worn(stack).flatMap(worn -> ClothingCatalog.get().piece(worn.piece()));
     }
 
+    /** L'icône de la pièce et du coloris, en inventaire, en main et au sol (appelé par le jeu côté client seulement). */
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(ClothingItemExtensions.INSTANCE);
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         return piece(stack).<Component>map(piece -> Component.translatable(piece.nameKey()))
@@ -65,6 +74,10 @@ public class ClothingItem extends Item {
             tooltip.add(Component.translatable(piece.slot().nameKey()).withStyle(ChatFormatting.GRAY));
             int variant = piece.clampVariant(stack.getOrCreateTag().getInt(VARIANT));
             tooltip.add(Component.translatable(piece.variants().get(variant).key()).withStyle(ChatFormatting.GRAY));
+            if (piece.sexes().size() == 1) {
+                tooltip.add(Component.translatable("m".equals(piece.sexes().get(0)) ? "clothing.tooltip.for_men"
+                        : "clothing.tooltip.for_women").withStyle(ChatFormatting.DARK_GRAY));
+            }
         });
     }
 }

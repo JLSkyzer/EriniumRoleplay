@@ -38,6 +38,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import javax.annotation.Nullable;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,23 +60,46 @@ public final class ClothingFeature {
             ITEMS.register("clothing", () -> new ClothingItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<MenuType<ClothingMenu>> MENU =
             MENUS.register("clothing", () -> IForgeMenuType.create(ClothingMenu::new));
-    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("clothing", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.erinium_roleplay.clothing"))
-            .icon(() -> {
-                List<ClothingCatalog.Piece> pieces = ClothingCatalog.get().pieces();
-                return pieces.isEmpty() ? new ItemStack(CLOTHING.get()) : ClothingItem.of(pieces.get(0).id(), 0);
-            })
-            .displayItems((parameters, output) -> ClothingCatalog.get().pieces().forEach(piece -> {
-                for (int variant = 0; variant < piece.variants().size(); variant++) {
-                    output.accept(ClothingItem.of(piece.id(), variant));
-                }
-            }))
-            .build());
+    /** Un onglet créatif par partie du corps ({@link ClothingGroup}), chacun dans l'ordre de la tête aux pieds. */
+    public static final Map<ClothingGroup, RegistryObject<CreativeModeTab>> CREATIVE_TABS = registerTabs();
 
     /** La dernière tenue annoncée de chaque joueur connecté. */
     private static final Map<UUID, List<Worn>> ANNOUNCED = new HashMap<>();
 
     private ClothingFeature() {
+    }
+
+    private static Map<ClothingGroup, RegistryObject<CreativeModeTab>> registerTabs() {
+        Map<ClothingGroup, RegistryObject<CreativeModeTab>> tabs = new EnumMap<>(ClothingGroup.class);
+        for (ClothingGroup group : ClothingGroup.values()) {
+            tabs.put(group, TABS.register(group.tabName(), () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.erinium_roleplay." + group.tabName()))
+                    .icon(() -> icon(group))
+                    .displayItems((parameters, output) -> group.slots().forEach(slot ->
+                            ClothingCatalog.get().pieces().stream().filter(piece -> piece.slot() == slot)
+                                    .forEach(piece -> {
+                                        for (int variant = 0; variant < piece.variants().size(); variant++) {
+                                            output.accept(ClothingItem.of(piece.id(), variant));
+                                        }
+                                    })))
+                    .build()));
+        }
+        return tabs;
+    }
+
+    /** L'image d'un onglet : une pièce parlante de sa partie du corps, à défaut la première. */
+    private static ItemStack icon(ClothingGroup group) {
+        String shown = switch (group) {
+            case HEAD -> "chapeau/feutre";
+            case TORSO -> "haut/tshirt_fusee";
+            case LEGS -> "chaussures/baskets_montantes";
+            case ACCESSORIES -> "sac/sac_a_dos";
+        };
+        String id = ClothingCatalog.get().piece(shown).map(ClothingCatalog.Piece::id)
+                .orElseGet(() -> ClothingCatalog.get().pieces().stream()
+                        .filter(piece -> ClothingGroup.of(piece.slot()) == group)
+                        .findFirst().map(ClothingCatalog.Piece::id).orElse(shown));
+        return ClothingItem.of(id, 0);
     }
 
     @SuppressWarnings("removal") // Forge 47 : seul ModLoadingContext.get() enregistre une configuration par nom de fichier.

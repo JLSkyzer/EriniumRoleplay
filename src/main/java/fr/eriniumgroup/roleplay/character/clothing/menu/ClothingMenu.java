@@ -31,13 +31,6 @@ public class ClothingMenu extends AbstractContainerMenu {
     public static final int WARDROBE = ClothingSlot.values().length;
     public static final int INVENTORY_END = WARDROBE + 36;
 
-    /* Disposition provisoire, à la mesure d'un écran de 176 x 222 : deux colonnes de six à gauche, deux de cinq à droite,
-       le personnage au milieu. */
-    private static final int[] COLUMNS = {8, 26, 134, 152};
-    private static final int FIRST_ROW = 18;
-    private static final int INVENTORY_TOP = 140;
-    private static final int HOTBAR_TOP = 198;
-
     private final Wardrobe wardrobe;
     @Nullable
     private final String sex;
@@ -48,18 +41,18 @@ public class ClothingMenu extends AbstractContainerMenu {
         this.wardrobe = wardrobe;
         this.sex = sex;
         for (ClothingSlot slot : ClothingSlot.values()) {
-            int index = slot.ordinal();
-            int column = index < 12 ? index / 6 : 2 + (index - 12) / 5;
-            int row = index < 12 ? index % 6 : (index - 12) % 5;
-            addSlot(new WardrobeSlot(slot, COLUMNS[column], FIRST_ROW + row * 18));
+            WardrobeLayout.Cell cell = WardrobeLayout.slot(slot);
+            addSlot(new WardrobeSlot(slot, cell.x(), cell.y()));
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + column, 8 + column * 18, INVENTORY_TOP + row * 18));
+                WardrobeLayout.Cell cell = WardrobeLayout.inventory(row, column);
+                addSlot(new Slot(inventory, 9 + row * 9 + column, cell.x(), cell.y()));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, 8 + column * 18, HOTBAR_TOP));
+            WardrobeLayout.Cell cell = WardrobeLayout.hotbar(column);
+            addSlot(new Slot(inventory, column, cell.x(), cell.y()));
         }
     }
 

@@ -70,6 +70,11 @@ public final class ClothingCatalog {
             return ROOT + "pieces/" + id + "/";
         }
 
+        /** L'image de l'objet dans ce coloris, sous {@code assets/erinium_roleplay/}. */
+        public String iconPath(int variant) {
+            return "clothing/icons/" + id + "/" + clampVariant(variant) + ".png";
+        }
+
         /** L'indice de coloris ramené dans les bornes. */
         public int clampVariant(int variant) {
             return variant >= 0 && variant < variants.size() ? variant : 0;
