@@ -269,6 +269,9 @@ public final class ClothingFlow extends Scenario {
         capture("portrait-carte");
         then(5, m -> m.setScreen(null));
         pause(10);
+
+        // La garde-robe, ses boutons et les objets.
+        WardrobeScenes.add(this);
     }
 
     // ------------------------------------------------------------------------------------------------ scènes
@@ -375,7 +378,7 @@ public final class ClothingFlow extends Scenario {
 
     // ------------------------------------------------------------------------------------------------ données
 
-    private static Appearance appearance(String sex) {
+    static Appearance appearance(String sex) {
         return appearance(sex, "m".equals(sex) ? "male/courts/crop_01" : "female/longs/long_01");
     }
 
@@ -435,7 +438,7 @@ public final class ClothingFlow extends Scenario {
     // ------------------------------------------------------------------------------------------------ outils
 
     /** Attend que tout ce qui est à l'écran soit composé. */
-    private void textures() {
+    void textures() {
         pause(10);
         when(20, m -> !AppearanceTextures.busy() && !ClothingTextures.busy(), m -> {
         });
@@ -450,17 +453,17 @@ public final class ClothingFlow extends Scenario {
         return GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
     }
 
-    private void pause(int ticks) {
+    void pause(int ticks) {
         then(ticks, m -> {
         });
     }
 
-    private void capture(String name) {
+    void capture(String name) {
         then(15, m -> PageProbe.capturer(m, name));
         pause(3);
     }
 
-    private void check(String name, boolean ok) {
+    void check(String name, boolean ok) {
         results.addProperty(name, ok);
         failed |= !ok;
         LOG.info("[tenues] {} : {}", name, ok ? "oui" : "NON");

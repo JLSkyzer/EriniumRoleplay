@@ -210,6 +210,21 @@ minecraft {
             }
         }
 
+        // La video des vetements (tools/Banc-Fenetre.ps1 -Banc film) : images dans run-film/screenshots/film, legendes
+        // dessinees par le banc, verdict dans run-film/film.json.
+        clientFilm {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-film')
+            property 'erinium.probe', 'film-tenues'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            args '--username', 'BancTenues'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
         client2 {
             parent minecraft.runs.client
