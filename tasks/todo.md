@@ -125,10 +125,10 @@ Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception dél
 - [ ] À signaler à Killian : `/rank perm set` refuse `*` (argument en un seul mot), `worldguard.*` ne se saisit pas (lu dans son code, non essayé)
 
 ## Vêtements (chantier 6, demandé le 25/12)
-Ordre fixé par Killian : rien en jeu avant sa validation du pack sur les rendus.
-- [x] Pack civil (26/12) : 348 pièces, 64 tenues (T1-T64), contrôle global sans défaut, dans `sourceapparence/vetements-v1/` (non versionné, mode d'emploi `NOTES.md`, planches `rendus/`)
-- [ ] Killian : valider le pack (planches et vidéo)
-- [ ] À trancher par Killian : bottes épaisses avec pantalon évasé ou large (la botte perce le tissu) ; os `skirt_front`/`skirt_back` ; 22 emplacements
-- [ ] Après validation : GUI des vêtements dans l'inventaire
-- [ ] Après validation : inventaire et position par personnage ; reconnexion automatique par adresse IP
-- [ ] Faiblesses : cheveux longs traversant grands cols, capuches et sacs à dos ; bandeaux enfoncés dans les coiffures épaisses
+Pack validé par Killian le 26/12. Conception : `docs/superpowers/specs/2026-12-26-vetements-design.md`.
+- [ ] A. Ressources : `tools/Convertir-Vetements.py`, catalogue, icônes, langues
+- [ ] B. Serveur : règles, capacité, menu, commandes, réseau
+- [ ] C. Client : skin, volumes, jupes, cheveux, icônes, écran
+- [ ] D. Inventaire et position par personnage
+- [ ] E. Reconnexion automatique par adresse
+- [ ] F. Banc filmé, relecture, ARCHITECTURE §17, vidéo
