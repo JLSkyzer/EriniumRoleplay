@@ -128,12 +128,15 @@ Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception dél
 Pack validé par Killian le 26/12. Conception : `docs/superpowers/specs/2026-12-26-vetements-design.md`.
 - [x] A. Ressources : `tools/Convertir-Vetements.py`, catalogue, icônes, langues (26/12)
 - [x] B. Serveur : règles, capacité, menu, commandes, réseau (26/12, `ARCHITECTURE.md` §17 ; GameTests 242/242) ;
-  l'écran du menu reste à faire (C) : aucune touche ni bouton n'envoie encore la demande d'ouverture
-- [ ] C. Client : skin, volumes, jupes, cheveux, icônes, écran
+  l'écran, le bouton et la touche qui l'ouvrent sont en C
+- [x] C. Client : skin, volumes, jupes, cheveux, icônes, écran
   - [x] Affichage (26/12, conception §4) : calques, teinte, volumes, jupes, première personne, cheveux, textures nettes ou
     réduites, armure, portraits ; banc `tools\Banc-Fenetre.ps1 -Banc clothing` (captures, verdict `run-clothing/clothing.json`)
-  - [ ] Écran de la garde-robe, bouton d'inventaire, touche V, icônes d'objet, onglet créatif
+  - [x] Écran de la garde-robe, bouton d'inventaire, touche V, icônes d'objet, quatre onglets créatifs (26/12) ; banc
+    étendu (ouverture, habillage, refus, 320 × 240, créatif, objet en main et au sol) : PASS, captures regardées
   - [ ] Non essayé : deux vrais clients (tenue vue de l'autre) ; arc, nage, élytres, sommeil avec des volumes
 - [x] D. Inventaire et position par personnage (26/12) ; non essayé avec un vrai client
 - [ ] E. Reconnexion automatique par adresse
-- [ ] F. Banc filmé, relecture, vidéo
+- [x] F. Banc filmé, relecture, vidéo (26/12 : `tools\Banc-Fenetre.ps1 -Banc film`, puis
+  `vetements-garde-robe-2026-12-26.mp4` dans les vidéos de Killian)
+  - [ ] Killian : regarder la vidéo et essayer en jeu
