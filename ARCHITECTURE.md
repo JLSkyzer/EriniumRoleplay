@@ -87,12 +87,13 @@ de ressources de la fonctionnalité sont préfixés par son nom quand ils partag
 ## 5. Réseau
 
 Un seul `SimpleChannel` pour le mod, `core/network/Network` (`erinium_roleplay:main`, version « 1 » exigée des deux côtés).
-Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19, authentification 20 à 29 (§13), personnage 30 à 39 (§15). Un paquet
+Chaque fonctionnalité y enregistre ses paquets avec un bloc d'identifiants réservé : protection 0 à 19, authentification 20 à 29 (§13), personnage 30 à 39 (§15), vêtements 40 à 49 (§17). Un paquet
 client → serveur est toujours revalidé côté serveur (distance, droits, état). Un paquet serveur → client est reçu à
 travers `DistExecutor`, pour que la classe cliente ne soit jamais chargée sur un serveur dédié.
 Identifiants pris : 0 et 1 (affichage des régions), 2 et 3 (page des régions, contenu JSON borné : 4 096 caractères
 vers le serveur, 900 000 vers le client), 20 et 21 (connexion : demande du joueur, état de la page ; voir §13), 30 à 33
-(personnage : demande, état de la page, apparence d'un joueur, carte montrée ; voir §15).
+(personnage : demande, état de la page, apparence d'un joueur, carte montrée ; voir §15), 40 à 42 (vêtements : demande
+d'ouverture de la garde-robe, tenue d'un joueur, refus).
 
 ## 6. Persistance
 
@@ -101,6 +102,8 @@ vers le serveur, 900 000 vers le client), 20 et 21 (connexion : demande du joueu
   `<monde>/erinium_roleplay/worldguard/worlds/<monde ou monde_dimension>/regions.yml` (`format-version: 1` en tête). Motif :
   lisible et corrigeable à la main, outils d'import et parité avec le plugin. Un fichier illisible n'est pas écrasé.
 - État d'un joueur : capacité (`Capability`) synchronisée, ou `SavedData` indexée par UUID quand le joueur est hors ligne.
+- **Les affaires d'un joueur restent dans ses playerdata**, inventaires rangés des autres personnages compris : un
+  seul fichier, écrit d'un coup, donc ni duplication ni perte après un arrêt brutal (§17).
 - Toute donnée persistante porte un **numéro de version** pour pouvoir migrer ; ne jamais écrire un format sans lui.
 - Ne pas garder d'objets sortis d'un inventaire dans une `SavedData` sans les playerdata de leur propriétaire : un arrêt brutal
   les double (piège documenté dans la base de connaissances).
@@ -341,7 +344,10 @@ Conception : `docs/superpowers/specs/2026-12-17-langues-design.md`.
 - **Les pages ne contiennent aucun texte** : le client leur donne un dictionnaire (`client/web/PageTexts`), le serveur
   leur envoie des clés.
 - **Clés** : `cadastre.page.*` (page des régions), `auth.*`, `protection.*` (refus et avis), `rg.*` et `wg.*`
-  (commandes et messages repris de WorldGuard). Fichiers : `assets/erinium_roleplay/lang/fr_fr.json` et `en_us.json`.
+  (commandes et messages repris de WorldGuard), `character.*`, `clothing.*`. Fichiers :
+  `assets/erinium_roleplay/lang/fr_fr.json` et `en_us.json`. Les noms des vêtements, coloris, tenues et emplacements
+  (`clothing.erinium_roleplay.*`) sont **générés** dans `assets/erinium_roleplay_clothing/lang/` par le convertisseur :
+  ne pas les écrire à la main (`ClothingCatalogFileTest` vérifie qu'ils y sont tous, dans les deux langues).
 - **Restent en anglais** : la console et les journaux ; `/wg` et ses rapports (non branchées en jeu, un GameTest échoue
   si elles le deviennent). Restent tels quels : les noms qu'on tape et les textes saisis par le staff.
 - **Gardiens** : `LangParityTest` (mêmes clés et mêmes arguments dans les deux langues, rien de resté dans l'autre) ;
@@ -363,8 +369,9 @@ Après le mot de passe, un joueur fabrique son personnage : apparence, identité
   emplacements ; `EDITING` après `/adminskin`. La page ne décide de rien : chaque demande est rejugée contre l'étape, le
   catalogue (`Catalog#problem`) et les règles d'identité (`logic/IdentityRules` : 18 à 90 ans, noms, taille, homonymes).
 - **Données** : `data/CharacterData` (`SavedData` `erinium_roleplay_characters`, `VERSION` 1) : par compte, les emplacements
-  (1, jusqu'à 8), le personnage actif, les personnages (identité, apparence, numéro de carte `ER-000001`). Des données d'une
-  version plus récente sont gardées telles quelles et bloquent la création.
+  (1, jusqu'à 8), le personnage actif, les personnages (identité, apparence, numéro de carte `ER-000001`) et les
+  identifiants des personnages effacés (`wiped`). Des données d'une version plus récente sont gardées telles quelles et
+  bloquent la création.
 - **Apparence** (`appearance/`) : `Catalog` lit `assets/erinium_roleplay/appearance/catalog.json` ; `SkinComposer` empile les
   calques en un skin 2048 × 2048 teinté (`TintRamp`, identique à l'outil Python du pack ; visage de 256 × 256) ;
   `HairModel` tourne les cuboïdes des coiffures (atlas 2048, 32 texels par unité comme la peau) en faces dans le repère de la tête. Rien n'est stocké en
@@ -402,6 +409,7 @@ qu'il n'a chargé aucun rang, les niveaux d'opérateur d'avant valent toujours.
 | `erinium_roleplay.character.adminskin` / `.wipe` | `/adminskin`, `/wipe` | niveau 2 |
 | `erinium_roleplay.character.set_slots` / `.card` | `/personnage emplacements`, `/personnage carte` | niveau 2 |
 | `erinium_roleplay.character.slots` (nombre) | emplacements de personnage, jusqu'à 8 | 1 |
+| `erinium_roleplay.clothing.give` | `/vetement donner`, `/vetement tenue` | niveau 2 |
 | `erinium_roleplay.region.command` | `/rg` | niveau 2 |
 | `erinium_roleplay.region.staff` | rôle « staff » de la page des zones | niveau 2 |
 | `worldguard.*` | les droits de WorldGuard, un par un | niveau 2 |
@@ -409,3 +417,40 @@ qu'il n'a chargé aucun rang, les niveaux d'opérateur d'avant valent toujours.
 Le rang d'un joueur est aussi son **groupe** au sens de WorldGuard : `/rg addmember <région> g:<rang>`. Le jar de
 `erinium_rank_renewed` vient du dépôt Maven de Killian (`build.gradle`), version dans `gradle.properties` ;
 `-PsansRangs` lance le jeu sans lui.
+
+## 17. Vêtements, et un inventaire par personnage
+
+Partie du personnage : branchée par `CharacterFeature`.
+
+### Vêtements (`character/clothing/`)
+
+Conception : `docs/superpowers/specs/2026-12-26-vetements-design.md`.
+
+- **Catalogue** : `ClothingCatalog.get()` lit `assets/erinium_roleplay/clothing/catalog.json`, produit par
+  `tools/Convertir-Vetements.py` ; serveur et client ont le même. Vingt-deux emplacements (`ClothingSlot`, avec leur rang
+  de superposition).
+- **Règles** (`logic/WearRules`, pures) : sexe, place occupée (salopette, robe), incompatibilités, conflits. Rien n'est
+  jamais retiré ni échangé tout seul : la pose est refusée avec sa raison. `drawn` donne les pièces à dessiner, par rang.
+- **Porté** : `data/Wardrobe`, capacité de 22 cases attachée au joueur, `version` 1, dans ses playerdata, recopiée à la
+  mort. Illisible (version plus récente) : réécrite telle quelle, menu refusé. Objet `erinium_roleplay:clothing`
+  (NBT `piece`, `variant`).
+- **Menu** (`menu/ClothingMenu`) : cases 0 à 21 la garde-robe (ordre de `ClothingSlot`), puis l'inventaire et la barre.
+  `ClothingFeature.open` refuse un joueur retenu, mort ou spectateur.
+- **Réseau** : la tenue de chaque joueur part à tous quand elle change, au plus une fois par tick, et aux arrivants ; le
+  client la range dans `client/ClothingStore`, ainsi que le dernier refus.
+- **Tenue de départ** : `config/erinium_roleplay-clothing.toml` (`start.male`, `start.female`, entrées `piece#coloris`).
+
+### Un inventaire et une position par personnage (`character/state/`)
+
+- **Propre à chaque personnage** : inventaire (armure, main secondaire, case choisie), coffre de l'Ender, vêtements,
+  position, dimension, vie, absorption, faim, expérience, effets, air, feu, point de réapparition. Ni mode de jeu ni
+  droits ; les données d'autres mods restent communes au compte.
+- **Stockage** : `erinium_roleplay:characters` dans les données persistantes du joueur (`PlayerPersisted`), `version` 1 :
+  `live` (le personnage dont les affaires sont sur le joueur) et `states` (les autres). Illisible : rien n'est changé.
+- **Changement** (`CharacterStates.switchTo`, depuis `CharacterService#play` seul) : fermer ce qui est ouvert, ranger
+  l'état sous `live`, reprendre le nouveau. Jamais joué : inventaire vide, vie et faim pleines, point d'apparition du
+  monde, carte et tenue de départ. Dimension disparue : point d'apparition. `core/event/PlayerRelocatedEvent` prévient la
+  protection des zones que ce n'est pas un déplacement à juger ; `PlayerHold.suspend` empêche nos gardes de l'annuler.
+- **Joueur d'avant** (des personnages, pas de `live`) : ce qu'il porte va au personnage actif.
+- **`/wipe`** : les états des personnages effacés, et l'inventaire du joueur s'il était à l'un d'eux, sont détruits tout
+  de suite, ou à la prochaine entrée ou réapparition. Module des personnages éteint : sans effet.

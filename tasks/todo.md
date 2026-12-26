@@ -126,9 +126,10 @@ Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception dél
 
 ## Vêtements (chantier 6, demandé le 25/12)
 Pack validé par Killian le 26/12. Conception : `docs/superpowers/specs/2026-12-26-vetements-design.md`.
-- [ ] A. Ressources : `tools/Convertir-Vetements.py`, catalogue, icônes, langues
-- [ ] B. Serveur : règles, capacité, menu, commandes, réseau
+- [x] A. Ressources : `tools/Convertir-Vetements.py`, catalogue, icônes, langues (26/12)
+- [x] B. Serveur : règles, capacité, menu, commandes, réseau (26/12, `ARCHITECTURE.md` §17 ; GameTests 242/242) ;
+  l'écran du menu reste à faire (C) : aucune touche ni bouton n'envoie encore la demande d'ouverture
 - [ ] C. Client : skin, volumes, jupes, cheveux, icônes, écran
-- [ ] D. Inventaire et position par personnage
+- [x] D. Inventaire et position par personnage (26/12) ; non essayé avec un vrai client
 - [ ] E. Reconnexion automatique par adresse
-- [ ] F. Banc filmé, relecture, ARCHITECTURE §17, vidéo
+- [ ] F. Banc filmé, relecture, vidéo
