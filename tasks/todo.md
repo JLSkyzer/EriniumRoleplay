@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour : 2026-12-24
+Mis à jour : 2026-12-26
 
 ## Fait
 - [x] Carte retenue : Colorado River v1.0 (conversion 1.7.10 → 1.20.1 déjà testée par Killian)
@@ -124,3 +124,11 @@ Spec : `docs/superpowers/specs/2026-12-24-personnage-design.md` (conception dél
 - [ ] Peau par défaut visible environ 1,5 s chez l'autre pendant la composition de la peau (machine chargée)
 - [ ] À signaler à Killian : `/rank perm set` refuse `*` (argument en un seul mot), `worldguard.*` ne se saisit pas (lu dans son code, non essayé)
 
+## Vêtements (chantier 6, demandé le 25/12)
+Ordre fixé par Killian : rien en jeu avant sa validation du pack sur les rendus.
+- [x] Pack civil (26/12) : 348 pièces, 64 tenues (T1-T64), contrôle global sans défaut, dans `sourceapparence/vetements-v1/` (non versionné, mode d'emploi `NOTES.md`, planches `rendus/`)
+- [ ] Killian : valider le pack (planches et vidéo)
+- [ ] À trancher par Killian : bottes épaisses avec pantalon évasé ou large (la botte perce le tissu) ; os `skirt_front`/`skirt_back` ; 22 emplacements
+- [ ] Après validation : GUI des vêtements dans l'inventaire
+- [ ] Après validation : inventaire et position par personnage ; reconnexion automatique par adresse IP
+- [ ] Faiblesses : cheveux longs traversant grands cols, capuches et sacs à dos ; bandeaux enfoncés dans les coiffures épaisses
