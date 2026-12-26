@@ -51,6 +51,7 @@
     "client.CefRenderUpdateMixin",
     "client.CefWindowsShutdownMixin",
     "client.PlayerInfoMixin",
+    "client.PlayerModelMixin",
     "client.PlayerRendererMixin"
   ],
   "server": [],

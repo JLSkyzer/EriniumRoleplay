@@ -260,7 +260,7 @@ public final class CharacterFlow extends Scenario {
             person.moveTo(x, -60, z, yaw, 0);
             person.yBodyRot = person.yBodyRotO = person.yHeadRot = person.yHeadRotO = yaw;
             minecraft.level.addPlayer(-100 - i, person);
-            AppearanceTextures.skin(appearance);
+            person.dressed();
         }
     }
 

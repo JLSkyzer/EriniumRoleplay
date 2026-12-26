@@ -7,6 +7,8 @@ import com.google.gson.JsonParser;
 import com.mojang.math.Axis;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.appearance.Catalog;
+import fr.eriniumgroup.roleplay.character.clothing.Worn;
+import fr.eriniumgroup.roleplay.character.clothing.client.ClothingStore;
 import fr.eriniumgroup.roleplay.character.network.CharacterRequestPacket;
 import fr.eriniumgroup.roleplay.client.ClientExits;
 import fr.eriniumgroup.roleplay.client.web.PageTexts;
@@ -19,6 +21,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import org.joml.Quaternionf;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -26,7 +29,9 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -53,7 +58,8 @@ public final class CharacterScreen extends WebScreen {
     private JsonObject state;
     private final List<View> views = new ArrayList<>();
     private Appearance preview;
-    private PortraitPlayer portrait;
+    /** Un portrait par emplacement : chacun garde ses textures pendant que les suivantes se composent. */
+    private final Map<String, PortraitPlayer> portraits = new HashMap<>();
     private float turn = FRONT;
     private float zoom = 1;
 
@@ -194,23 +200,37 @@ public final class CharacterScreen extends WebScreen {
         views.addAll(next);
     }
 
-    /** L'apparence à montrer pour un emplacement : celle en cours d'édition, de la carte ou d'un personnage à choisir. */
-    private Appearance appearanceFor(String key) {
-        Catalog catalog = Catalog.get();
-        JsonObject source = null;
+    /** Ce que le serveur dit du personnage d'un emplacement : la carte ou un personnage à choisir, sinon {@code null}. */
+    @Nullable
+    private JsonObject sourceFor(String key) {
         if ("card".equals(key) && state.has("card")) {
-            source = state.getAsJsonObject("card");
-        } else if (!"me".equals(key) && state.has("characters")) {
+            return state.getAsJsonObject("card");
+        }
+        if (!"me".equals(key) && state.has("characters")) {
             for (JsonElement element : state.getAsJsonArray("characters")) {
                 if (element.getAsJsonObject().get("id").getAsString().equals(key)) {
-                    source = element.getAsJsonObject();
+                    return element.getAsJsonObject();
                 }
             }
         }
+        return null;
+    }
+
+    /** L'apparence à montrer pour un emplacement : celle en cours d'édition, de la carte ou d'un personnage à choisir. */
+    private Appearance appearanceFor(@Nullable JsonObject source) {
         if (source == null) {
             return preview;
         }
-        return Appearance.fromJson(source.getAsJsonObject("appearance")).map(catalog::normalize).orElse(preview);
+        return Appearance.fromJson(source.getAsJsonObject("appearance")).map(Catalog.get()::normalize).orElse(preview);
+    }
+
+    /** La tenue à montrer : celle qu'on porte pendant une retouche, aucune pour un personnage qui se crée. */
+    private List<Worn> outfitFor(@Nullable JsonObject source) {
+        if (source != null) {
+            return Worn.fromJson(source.get("outfit"));
+        }
+        return "edit".equals(state.get("phase").getAsString()) && minecraft.player != null
+                ? ClothingStore.of(minecraft.player.getUUID()) : List.of();
     }
 
     // ------------------------------------------------------------------------------------------------ rendu
@@ -239,10 +259,14 @@ public final class CharacterScreen extends WebScreen {
         if (w <= 0 || h <= 0) {
             return;
         }
+        PortraitPlayer portrait = portraits.get(view.key());
         if (portrait == null || portrait.level() != minecraft.level) {
             portrait = new PortraitPlayer(minecraft.level, preview);
+            portraits.put(view.key(), portrait);
         }
-        portrait.appearance(appearanceFor(view.key()));
+        JsonObject source = sourceFor(view.key());
+        portrait.appearance(appearanceFor(source));
+        portrait.outfit(outfitFor(source));
         // Hauteur visible en blocs et hauteur du centre visé au-dessus des pieds.
         float visible, center;
         boolean self = "me".equals(view.key());

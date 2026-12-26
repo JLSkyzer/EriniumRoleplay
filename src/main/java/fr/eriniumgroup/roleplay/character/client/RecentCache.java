@@ -8,10 +8,12 @@ public final class RecentCache<K, V> {
 
     private static final class Slot<V> {
         private final V value;
+        private final long weight;
         private long usedAt;
 
-        private Slot(V value, long usedAt) {
+        private Slot(V value, long weight, long usedAt) {
             this.value = value;
+            this.weight = weight;
             this.usedAt = usedAt;
         }
     }
@@ -21,9 +23,10 @@ public final class RecentCache<K, V> {
     private final int target;
     private final long keep;
     private final Consumer<V> release;
+    private long total;
 
     /**
-     * @param target nombre d'entrées visé, dépassé plutôt que de libérer ce qui sert encore
+     * @param target total visé (un par entrée sans poids), dépassé plutôt que de libérer ce qui sert encore
      * @param keep   durée, dans l'unité de {@code now}, pendant laquelle une entrée utilisée reste intouchable
      */
     public RecentCache(int target, long keep, Consumer<V> release) {
@@ -42,13 +45,26 @@ public final class RecentCache<K, V> {
     }
 
     public void put(K key, V value, long now) {
-        entries.put(key, new Slot<>(value, now));
+        put(key, value, 1, now);
+    }
+
+    /** Une entrée qui pèse {@code weight} dans le total visé. Celle qu'elle remplace est libérée. */
+    public void put(K key, V value, long weight, long now) {
+        Slot<V> replaced = entries.put(key, new Slot<>(value, weight, now));
+        total += weight;
+        if (replaced != null) {
+            total -= replaced.weight;
+            if (replaced.value != value) {
+                release.accept(replaced.value);
+            }
+        }
         var oldest = entries.values().iterator();
-        while (entries.size() > target && oldest.hasNext()) {
+        while (total > target && oldest.hasNext()) {
             Slot<V> slot = oldest.next();
             if (now - slot.usedAt < keep) {
                 break;
             }
+            total -= slot.weight;
             release.accept(slot.value);
             oldest.remove();
         }
@@ -57,5 +73,6 @@ public final class RecentCache<K, V> {
     public void clear() {
         entries.values().forEach(slot -> release.accept(slot.value));
         entries.clear();
+        total = 0;
     }
 }

@@ -2,6 +2,7 @@ package fr.eriniumgroup.roleplay.character;
 
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.appearance.Catalog;
+import fr.eriniumgroup.roleplay.character.appearance.Cuboids;
 import fr.eriniumgroup.roleplay.character.appearance.HairModel;
 import fr.eriniumgroup.roleplay.character.appearance.SkinComposer;
 import fr.eriniumgroup.roleplay.character.appearance.TintRamp;
@@ -113,7 +114,7 @@ class AppearanceTest {
     void hairFacesReadInsideTheirAtlas() {
         float widest = 0;
         for (var hair : catalog.allHair()) {
-            for (HairModel.Quad quad : HairModel.get(hair.id())) {
+            for (Cuboids.Quad quad : HairModel.get(hair.id())) {
                 for (int corner = 0; corner < 4; corner++) {
                     float u = quad.corners()[corner * 5 + 3], v = quad.corners()[corner * 5 + 4];
                     assertTrue(u >= 0 && u <= 1 && v >= 0 && v <= 1, hair.id() + " : " + u + " ; " + v);

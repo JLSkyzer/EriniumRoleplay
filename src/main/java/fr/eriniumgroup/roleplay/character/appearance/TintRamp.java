@@ -39,7 +39,8 @@ public final class TintRamp {
         return Integer.parseInt(hex.substring(1), 16);
     }
 
-    static int[] ramp(int rgb, double[] m) {
+    /** La formule : {@code m} est pivot, gamma, satO, hO, aO, gain, ajout, desat, hL, aL d'une matière. */
+    public static int[] ramp(int rgb, double[] m) {
         double[] c = toHsv(rgb);
         double h = c[0], s = c[1], v = c[2], p = m[0];
         int[] table = new int[256];

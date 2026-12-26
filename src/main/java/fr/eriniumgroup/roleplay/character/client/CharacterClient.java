@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.appearance.Catalog;
+import fr.eriniumgroup.roleplay.character.clothing.client.ClothingTextures;
 import fr.eriniumgroup.roleplay.core.Reference;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -114,6 +115,8 @@ public final class CharacterClient {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         wanted = null;
         AppearanceStore.clear();
+        Dresser.clear();
         AppearanceTextures.clear();
+        ClothingTextures.clear();
     }
 }

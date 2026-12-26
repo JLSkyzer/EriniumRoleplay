@@ -1,9 +1,8 @@
 package fr.eriniumgroup.roleplay.mixin.client;
 
 import com.mojang.authlib.GameProfile;
-import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.client.AppearanceStore;
-import fr.eriniumgroup.roleplay.character.client.AppearanceTextures;
+import fr.eriniumgroup.roleplay.character.client.Dresser;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Final;
@@ -27,11 +26,10 @@ public abstract class PlayerInfoMixin {
 
     @Inject(method = "getSkinLocation", at = @At("HEAD"), cancellable = true)
     private void erinium$skin(CallbackInfoReturnable<ResourceLocation> cir) {
-        Appearance appearance = AppearanceStore.of(profile.getId());
-        if (appearance != null) {
-            ResourceLocation texture = AppearanceTextures.skin(profile.getId(), appearance);
-            if (texture != null) {
-                cir.setReturnValue(texture);
+        if (AppearanceStore.of(profile.getId()) != null) {
+            Dresser.Dressed dressed = Dresser.of(profile.getId());
+            if (dressed != null && dressed.skin() != null) {
+                cir.setReturnValue(dressed.skin());
             }
         }
     }

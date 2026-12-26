@@ -111,10 +111,11 @@ d'ouverture de la garde-robe, tenue d'un joueur, refus).
 ## 7. Mixins
 
 - Configuration : `src/main/resources/erinium_roleplay.mixins.json`, paquet `fr.eriniumgroup.roleplay.mixin`
-  (`client` pour ceux qui visent des classes client). Cinq mixins clients : quatre pour MCEF (§11),
+  (`client` pour ceux qui visent des classes client). Sept mixins clients : quatre pour MCEF (§11),
   `CefDownloadMixin` (`ClientPackSource.<clinit>`), `CefInitMixin` (`Minecraft#setScreen`), `CefRenderUpdateMixin`
-  (boucle de messages CEF par image) et `CefWindowsShutdownMixin` (`Minecraft#close`), et `PlayerInfoMixin` (skin et
-  modèle des joueurs qui ont un personnage, §15). Le contenu d'essai a sa propre
+  (boucle de messages CEF par image) et `CefWindowsShutdownMixin` (`Minecraft#close`), `PlayerInfoMixin` (skin et
+  modèle des joueurs qui ont un personnage, §15), `PlayerRendererMixin` (seconde couche du skin masquée, manches à la
+  première personne, §17) et `PlayerModelMixin` (jambes sous une jupe : pas raccourci, genoux joints assis, §17). Le contenu d'essai a sa propre
   configuration (`erinium_roleplay.devcontent.mixins.json`), passée au seul run `clientProbe`.
 - Connexion par mot de passe (§13) : `auth.EntityTriggerMixin` (`Entity#isIgnoringBlockTriggers` : une session gelée ne
   déclenche ni plaque ni fil-piège), `auth.PlayerListAuthMixin` (`PlayerList#canPlayerLogin`, refus d'un pseudo ; `placeNewPlayer`,
@@ -186,6 +187,7 @@ La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/wor
 | Captures de l'affichage des régions (client, sous le verrou) | `.\gradlew runClientRegions` |
 | Banc de cadence des pages web (sous le verrou de lancement) | `powershell -File tools\Lancer-Probe.ps1` |
 | Parcours de connexion avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc auth` (`runClientAuth`, verdict `run-auth/auth.json`) |
+| Vêtements à l'écran avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc clothing` (`runClientClothing`, images `run-clothing/screenshots`, verdict `run-clothing/clothing.json`) |
 | Essai à deux joueurs : serveur dédié hors ligne et deux vrais clients, filmés (sous le verrou, `-Sensible`) | `tools\Banc-Duo.ps1` (`runServerDuo`, `runClientDuoA`, `runClientDuoB`, verdicts `run-duo-*/duo*.json`) |
 
 Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PjvmCpus=8` (processeurs vus par Java, pour les essais automatiques),
@@ -383,7 +385,8 @@ Après le mot de passe, un joueur fabrique son personnage : apparence, identité
 - **Images du pack** : `tools/Convertir-Apparence.py <pack>` recrée `appearance/` et les vignettes ; le pack courant est
   `sourceapparence/pack-v4` (non versionné), dont les `outils/` repeignent la peau et les cheveux.
 - **Rendu** : `mixin/client/PlayerInfoMixin` (skin et modèle « default » des joueurs qui ont un personnage),
-  `client/HairLayer` (cheveux masqués sous un casque d'armure ; barbe et moustache gardées).
+  `client/HairLayer` (cheveux masqués sous un casque d'armure ou un chapeau, ou coupés sous lui ; barbe et moustache
+  gardées). Ce qu'un joueur a sur lui passe par `client/Dresser` (§17).
 - **Pages** (`html/character/`, `client/CharacterScreen`) : page MCEF transparente, non fermable, par-dessus un studio dessiné
   par le jeu ; la page dit où placer chaque personnage (`view`), rendu par Minecraft.
 - **Carte d'identité** (`item/IdentityCardItem`) : clic droit pour la regarder, clic droit sur un joueur à 5 blocs au plus
@@ -439,6 +442,26 @@ Conception : `docs/superpowers/specs/2026-12-26-vetements-design.md`.
 - **Réseau** : la tenue de chaque joueur part à tous quand elle change, au plus une fois par tick, et aux arrivants ; le
   client la range dans `client/ClothingStore`, ainsi que le dernier refus.
 - **Tenue de départ** : `config/erinium_roleplay-clothing.toml` (`start.male`, `start.female`, entrées `piece#coloris`).
+
+#### Affichage
+
+- **Ce qu'une tenue change** (`look/`, sans Minecraft, vérifié contre les outils du pack) : `Look.of(tenue)` donne, une
+  fois par tenue, les calques à peindre, les sous-vêtements (tous retirés par `hidesUnderwear`, ceux du bas du buste
+  sous un pantalon), les cheveux (cachés ou coupés), la loi des jupes (`SkirtLaw`) et les volumes (`Geometry`, resserrés
+  par `Tighten`, teintés par `ClothTint`). `ArmorCover` dit ce qu'une armure masque. Les vecteurs d'essai viennent de
+  `tools/Generer-VecteursAffichage.py <pack>`, à relancer si le pack change.
+- **Textures** : la peau habillée est composée avec l'apparence (`client/AppearanceTextures`), les volumes à part, une
+  par pièce et coloris (`clothing/client/ClothingTextures`, sur deux fils à elles). Nettes à moins de 10 blocs, réduites
+  sinon ; libérées par `RecentCache` (les volumes selon leur poids : 384 Mio nets, 128 Mio réduits) ; leurs noms
+  resservent (`ComposedTexture`).
+- **Changement de tenue** (`client/Dresser`) : l'ancienne reste à l'écran tant que la nouvelle n'est pas complète.
+- **Dessin** : `clothing/client/ClothingLayer` attache chaque volume à son os ; les pans `skirt_front` et `skirt_back`
+  pivotent à la hanche d'après les jambes (assis, ils suivent les cuisses). Avec une jupe, `PlayerModelMixin` raccourcit
+  le pas et joint les genoux de qui est assis (sinon les jambes sortent par les côtés et montrent la peau peinte en sombre
+  sous la jupe) ; les manches et les gants à la première personne passent par `PlayerRendererMixin`.
+- **Portraits** : `PortraitPlayer` porte aussi une tenue (`outfit`) ; le choix du personnage et la carte d'identité la
+  montrent. Pour un aperçu ailleurs : un `PortraitPlayer` avec `appearance` et `outfit`, dessiné par
+  `InventoryScreen.renderEntityInInventory`, ou `minecraft.player` tel quel.
 
 ### Un inventaire et une position par personnage (`character/state/`)
 

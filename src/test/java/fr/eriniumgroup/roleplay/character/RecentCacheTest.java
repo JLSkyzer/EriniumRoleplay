@@ -47,4 +47,20 @@ class RecentCacheTest {
         assertEquals(List.of("A", "B"), released);
         assertNull(cache.get("a", 0));
     }
+
+    @Test
+    void heavyEntriesAreCountedByTheirWeight() {
+        List<String> released = new ArrayList<>();
+        RecentCache<String, String> cache = new RecentCache<>(10, 100, released::add);
+        cache.put("a", "A", 4, 0);
+        cache.put("b", "B", 4, 0);
+        cache.put("c", "C", 4, 200);
+        assertEquals(List.of("A"), released);
+        cache.put("d", "D", 8, 400);
+        assertEquals(List.of("A", "B", "C"), released);
+        // Une entrée remplacée rend l'ancienne valeur et son poids.
+        cache.put("d", "D2", 2, 400);
+        cache.put("e", "E", 8, 600);
+        assertEquals(List.of("A", "B", "C", "D"), released);
+    }
 }

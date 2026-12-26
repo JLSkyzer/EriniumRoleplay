@@ -3,7 +3,9 @@ package fr.eriniumgroup.roleplay.character.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
+import fr.eriniumgroup.roleplay.character.appearance.Cuboids;
 import fr.eriniumgroup.roleplay.character.appearance.HairModel;
+import fr.eriniumgroup.roleplay.character.clothing.look.Look;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,16 +16,18 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
-/** Dessine les cheveux, la barbe et la moustache d'un personnage sur sa tête. Un casque d'armure masque les cheveux. */
+/**
+ * Dessine les cheveux, la barbe et la moustache d'un personnage sur sa tête. Un casque d'armure masque les cheveux ; un
+ * chapeau les masque ou les coupe.
+ */
 public final class HairLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
 
     /** Une coiffure à dessiner : la pièce et sa texture composée. */
-    record Worn(String id, ResourceLocation texture) {
+    record Strand(String id, ResourceLocation texture) {
     }
 
     public HairLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
@@ -37,15 +41,22 @@ public final class HairLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         if (a == null || player.isInvisible()) {
             return;
         }
+        Dresser.Dressed dressed = Dresser.of(player);
+        Look look = dressed == null ? null : dressed.look();
         boolean helmet = player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof ArmorItem;
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
-        if (!helmet) {
-            draw(worn(player, 0, a.hair(), a), pose, buffers, light, overlay);
+        if (!helmet && (look == null || !look.hideHair())) {
+            Strand hair = strand(player, 0, a.hair(), a);
+            if (hair != null) {
+                double[] cut = look == null ? null : look.hairCut();
+                draw(hair.texture(), cut == null ? HairModel.get(hair.id()) : HairModel.get(hair.id(), cut[0], cut[1]),
+                        pose, buffers, light, overlay);
+            }
         }
-        draw(worn(player, 1, a.beard(), a), pose, buffers, light, overlay);
-        draw(worn(player, 2, a.mustache(), a), pose, buffers, light, overlay);
+        whole(strand(player, 1, a.beard(), a), pose, buffers, light, overlay);
+        whole(strand(player, 2, a.mustache(), a), pose, buffers, light, overlay);
         pose.popPose();
     }
 
@@ -56,31 +67,27 @@ public final class HairLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
 
     /** Ce que porte le joueur à cet emplacement, {@code null} s'il n'y a rien à dessiner. */
     @Nullable
-    private static Worn worn(AbstractClientPlayer player, int slot, String id, Appearance a) {
+    private static Strand strand(AbstractClientPlayer player, int slot, String id, Appearance a) {
         if (player instanceof PortraitPlayer portrait) {
-            return portrait.worn(slot, id);
+            return portrait.strand(slot, id);
         }
         if (id.isEmpty()) {
             return null;
         }
         ResourceLocation texture = AppearanceTextures.hair(player.getUUID(), id, a);
-        return texture == null ? null : new Worn(id, texture);
+        return texture == null ? null : new Strand(id, texture);
     }
 
-    private static void draw(@Nullable Worn worn, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (worn == null) {
-            return;
+    private static void whole(@Nullable Strand strand, PoseStack pose, MultiBufferSource buffers, int light,
+                              int overlay) {
+        if (strand != null) {
+            draw(strand.texture(), HairModel.get(strand.id()), pose, buffers, light, overlay);
         }
-        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(worn.texture()));
-        Matrix4f position = pose.last().pose();
-        Matrix3f normal = pose.last().normal();
-        for (HairModel.Quad quad : HairModel.get(worn.id())) {
-            float[] c = quad.corners();
-            for (int i = 0; i < 4; i++) {
-                out.vertex(position, c[i * 5], c[i * 5 + 1], c[i * 5 + 2]).color(255, 255, 255, 255)
-                        .uv(c[i * 5 + 3], c[i * 5 + 4]).overlayCoords(overlay).uv2(light)
-                        .normal(normal, quad.nx(), quad.ny(), quad.nz()).endVertex();
-            }
-        }
+    }
+
+    private static void draw(ResourceLocation texture, List<Cuboids.Quad> quads, PoseStack pose,
+                             MultiBufferSource buffers, int light, int overlay) {
+        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+        Quads.draw(quads, pose, out, light, overlay);
     }
 }
