@@ -1,6 +1,9 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
 import com.mojang.authlib.GameProfile;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -22,6 +25,7 @@ final class SimulatedPlayer extends ServerPlayer implements AutoCloseable {
     private final int permissionLevel;
     private final List<Object> packets = new ArrayList<>();
     private EmbeddedChannel channel;
+    private final SerialWrites writes = new SerialWrites();
     private boolean closed;
     /** Le joueur que la liste connaît : la réapparition en crée un autre sur la même connexion. */
     private ServerPlayer current = this;
@@ -54,6 +58,8 @@ final class SimulatedPlayer extends ServerPlayer implements AutoCloseable {
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         player.channel = new EmbeddedChannel(connection);
+        // Au plus près de la tête : tout ce qui part passe par là, quel que soit le fil.
+        player.channel.pipeline().addFirst(player.writes);
         level.getServer().getPlayerList().placeNewPlayer(connection, player);
         return player;
     }
@@ -66,8 +72,10 @@ final class SimulatedPlayer extends ServerPlayer implements AutoCloseable {
     /** Tous les paquets reçus depuis la connexion, du plus ancien au plus récent. */
     <T> List<T> received(Class<T> type) {
         channel.runPendingTasks();
-        for (Object packet = channel.readOutbound(); packet != null; packet = channel.readOutbound()) {
-            packets.add(packet);
+        synchronized (writes) {
+            for (Object packet = channel.readOutbound(); packet != null; packet = channel.readOutbound()) {
+                packets.add(packet);
+            }
         }
         return packets.stream().filter(type::isInstance).map(type::cast).toList();
     }
@@ -84,6 +92,23 @@ final class SimulatedPlayer extends ServerPlayer implements AutoCloseable {
         if (!closed) {
             closed = true;
             server.getPlayerList().remove(current);
+        }
+    }
+
+    /**
+     * Un canal en mémoire écrit sur le fil qui l'appelle, sans file d'attente comme un vrai canal : une réponse envoyée
+     * par une tâche de fond en même temps que le fil serveur boucle la liste d'envoi de Netty et fige le serveur.
+     */
+    private static final class SerialWrites extends ChannelOutboundHandlerAdapter {
+
+        @Override
+        public synchronized void write(ChannelHandlerContext context, Object message, ChannelPromise promise) {
+            context.write(message, promise);
+        }
+
+        @Override
+        public synchronized void flush(ChannelHandlerContext context) {
+            context.flush();
         }
     }
 }
