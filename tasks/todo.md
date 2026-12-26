@@ -139,7 +139,8 @@ Pack validé par Killian le 26/12. Conception : `docs/superpowers/specs/2026-12-
 - [x] E. Reconnexion automatique par adresse (26/12, `ARCHITECTURE.md` §13 ; GameTests 248/248 ; banc
   `tools\Banc-Reconnexion.ps1`, serveur dédié et vrai client : PASS)
   - [ ] Killian : derrière quoi tournera le serveur ? Proxy ou tunnel sans adresse réelle : `rememberAddressHours = 0`
-  - [ ] Killian : les comptes du staff (opérateurs) doivent-ils toujours taper leur mot de passe ?
+  - [x] Décidé par Killian le 26/12 : les comptes du staff (opérateurs) sont reconnus par leur adresse comme les autres,
+    pas de différence (rien à changer dans le code)
   - [ ] Non essayé : deux machines distinctes par Internet, proxy ou tunnel réel
 - [x] F. Banc filmé, relecture, vidéo (26/12 : `tools\Banc-Fenetre.ps1 -Banc film`, puis
   `vetements-garde-robe-2026-12-26.mp4` dans les vidéos de Killian)
