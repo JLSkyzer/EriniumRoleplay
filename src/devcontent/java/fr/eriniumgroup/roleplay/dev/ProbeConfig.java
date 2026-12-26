@@ -20,6 +20,9 @@ public final class ProbeConfig {
     /** Valeur de {@code -Derinium.probe} pour la création de personnage, avec un vrai client. */
     public static final String CHARACTER = "personnage";
 
+    /** Valeur de {@code -Derinium.probe} pour les vêtements à l'écran. */
+    public static final String CLOTHING = "clothing";
+
     /** Valeurs de {@code -Derinium.probe} pour l'essai à deux joueurs : chaque client, puis son serveur dédié. */
     public static final String DUO = "duo";
     public static final String DUO_SERVER = "duo-serveur";
@@ -51,6 +54,10 @@ public final class ProbeConfig {
         return CHARACTER.equals(System.getProperty("erinium.probe"));
     }
 
+    public static boolean clothing() {
+        return CLOTHING.equals(System.getProperty("erinium.probe"));
+    }
+
     public static boolean duo() {
         return DUO.equals(System.getProperty("erinium.probe"));
     }
@@ -61,6 +68,6 @@ public final class ProbeConfig {
 
     /** Un banc est en cours : sa fenêtre ne doit prendre ni le focus ni l'écran principal. */
     public static boolean discret() {
-        return actif() || regions() || page() || auth() || languages() || character() || duo();
+        return actif() || regions() || page() || auth() || languages() || character() || clothing() || duo();
     }
 }

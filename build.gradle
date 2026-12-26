@@ -195,6 +195,21 @@ minecraft {
             }
         }
 
+        // Les vetements a l'ecran avec un vrai client (tools/Banc-Fenetre.ps1 -Banc clothing) : des habitants habilles,
+        // le joueur habille par le serveur et les portraits. Images et verdict dans run-clothing/.
+        clientClothing {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-clothing')
+            property 'erinium.probe', 'clothing'
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            args '--username', 'BancTenues'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Second joueur pour essayer le multijoueur : se connecte au client (monde ouvert au LAN) ou a `runServer`.
         client2 {
             parent minecraft.runs.client
