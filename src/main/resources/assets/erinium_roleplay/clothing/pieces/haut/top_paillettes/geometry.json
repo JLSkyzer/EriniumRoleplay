@@ -1,0 +1,1 @@
+{"format":"erinium.vetement.v1","texels_par_pixel":32,"atlas":1024,"cuboids":[{"name":"coque","bone":"body","from":[-4.31,12.3,-2.31],"to":[4.31,24.31,2.31],"rotation":[0.0,0.0,0.0],"pivot":[0.0,18.305,0.0],"uv":{"north":[5,5,281,389],"east":[577,5,725,389],"south":[291,5,567,389],"west":[735,5,883,389],"up":[5,399,281,547],"down":[291,399,567,547]},"coque":1}]}

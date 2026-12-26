@@ -1,0 +1,1 @@
+{"format":"erinium.vetement.v1","texels_par_pixel":32,"atlas":256,"cuboids":[{"name":"bracelet","bone":"right_arm","from":[-8.38,14.26,-2.38],"to":[-3.62,15.12,2.38],"rotation":[0.0,0.0,0.0],"pivot":[-6.0,14.69,0.0],"uv":{"north":[5,5,157,33],"east":[5,43,157,71],"south":[5,81,157,109],"west":[5,119,157,147]},"coque":1,"ajuste":{"e":0.38,"vers":"tour"}}]}
