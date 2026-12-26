@@ -5,6 +5,7 @@ import fr.eriniumgroup.roleplay.auth.command.AuthCommand;
 import fr.eriniumgroup.roleplay.auth.data.AccountStore;
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
+import fr.eriniumgroup.roleplay.auth.logic.RememberRules;
 import fr.eriniumgroup.roleplay.auth.network.AuthGate;
 import fr.eriniumgroup.roleplay.auth.network.AuthPackets;
 import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket;
@@ -32,8 +33,11 @@ import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.SocketAddress;
+import java.net.SocketException;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Locale;
@@ -49,6 +53,9 @@ import java.util.function.Consumer;
 
 /**
  * La connexion par mot de passe : branche la configuration, les paquets, les événements de gel et le service de comptes.
+ *
+ * <p>Un joueur qui revient depuis l'adresse d'où il a saisi son mot de passe, dans le délai, est libéré à l'arrivée
+ * sans page ({@link AuthService#resume}) ; {@code /deconnexion} fait oublier cette adresse.
  *
  * <p>Une session non connectée est <strong>gelée</strong> : le filtre {@link AuthGate} jette ses paquets de jeu, les
  * événements de {@code core.hold.HoldGuard} refusent ce qui passerait quand même, et {@code EntityTriggerMixin} la rend
@@ -105,7 +112,8 @@ public final class AuthFeature {
             this.policy = new AttemptPolicy(System::currentTimeMillis, AuthConfig.settings());
             this.service = new AuthService(store, policy, hasher, server, () -> reservedNames(server),
                     System::currentTimeMillis, (delay, task) -> scheduler.schedule(task, delay,
-                    java.util.concurrent.TimeUnit.MILLISECONDS));
+                    java.util.concurrent.TimeUnit.MILLISECONDS),
+                    AuthConfig::remember, AuthFeature::ownAddress);
             if (store.blocked()) {
                 Reference.LOGGER.error("Connexion par mot de passe BLOQUEE : {} est illisible. Aucune connexion ni "
                         + "inscription ne sera acceptée tant qu'il n'est pas réparé ; le fichier n'est pas modifié.", file);
@@ -122,6 +130,8 @@ public final class AuthFeature {
     private static final Map<UUID, Freeze> FREEZES = new ConcurrentHashMap<>();
     @Nullable
     private static volatile Runtime runtime;
+    /** Essais seulement : un client et un serveur sur la même machine ont forcément « une adresse du serveur ». */
+    private static volatile boolean ownAddressAllowed;
 
     private AuthFeature() {
     }
@@ -165,12 +175,20 @@ public final class AuthFeature {
         // Gelée d'abord, jugée ensuite : une session refusée ne reste pas un instant libre.
         connection.channel().attr(AuthSession.KEY).set(session);
         AuthGate.install(connection.channel(), session);
+        Runtime rt = runtime(server);
+        // Même adresse qu'à sa dernière saisie du mot de passe, dans le délai : libre tout de suite, sans page. Les refus
+        // de pseudo (et les bannissements) ont déjà eu lieu, avant que le joueur ne soit placé.
+        if (rt.service.resume(session)) {
+            Reference.LOGGER.info("{} reconnecté sans mot de passe, depuis la même adresse (session {})",
+                    session.name(), session.sessionId());
+            return;
+        }
         String addressKey = AttemptPolicy.addressKey(address);
         int others = (int) FREEZES.values().stream().filter(f -> f.addressKey.equals(addressKey)).count();
         FREEZES.put(session.sessionId(), new Freeze(addressKey, server.getTickCount()));
-        Runtime rt = runtime(server);
         if (!rt.policy.allowSession(address, others)) {
-            Reference.LOGGER.warn("Trop de sessions non connectées depuis {} : {} refusé", addressKey, session.name());
+            Reference.LOGGER.warn("Trop de sessions non connectées depuis {} : {} refusé",
+                    RememberRules.masked(addressKey), session.name());
             kick(connection, player, Component.translatable("auth.kick.busy"));
             return;
         }
@@ -212,6 +230,12 @@ public final class AuthFeature {
     public static void openChange(ServerPlayer player) {
         sessionOf(player).filter(AuthSession::authenticated)
                 .ifPresent(session -> sendState(player, session, null, 0, "change"));
+    }
+
+    /** {@code /deconnexion} : le joueur connecté fait oublier son adresse ; son mot de passe lui sera redemandé. */
+    public static void forgetAddress(ServerPlayer player, Consumer<AuthResult> done) {
+        sessionOf(player).filter(AuthSession::authenticated)
+                .ifPresent(session -> runtime(player.server).service.forget(session.name(), done));
     }
 
     /** Le service de comptes du serveur (commandes du staff). */
@@ -357,6 +381,9 @@ public final class AuthFeature {
             if (frozen(player)) {
                 announce(player);
             } else {
+                if (sessionOf(player).map(AuthSession::resumed).orElse(false)) {
+                    player.sendSystemMessage(Component.translatable("auth.remember.resumed"));
+                }
                 MinecraftForge.EVENT_BUS.post(new PlayerReadyEvent(player));
             }
         }
@@ -379,6 +406,14 @@ public final class AuthFeature {
                 active ? "ACTIVE" : "inactive", AuthConfig.mode(), server.isDedicatedServer(), server.usesAuthentication());
         if (active) {
             runtime(server);
+            RememberRules.Settings remember = AuthConfig.remember();
+            if (remember.durationMillis() > 0) {
+                Reference.LOGGER.info("Reconnexion automatique par adresse : {} h après le mot de passe. Derrière un proxy "
+                        + "ou un tunnel qui masque l'adresse des joueurs, mettre rememberAddressHours à 0.",
+                        remember.durationMillis() / 3_600_000L);
+            } else {
+                Reference.LOGGER.info("Reconnexion automatique par adresse : désactivée.");
+            }
         }
     }
 
@@ -457,6 +492,23 @@ public final class AuthFeature {
                 old.shutdown();
             }
         }
+    }
+
+    /** Une adresse portée par cette machine ? Dans le doute, oui : on redemandera le mot de passe. */
+    private static boolean ownAddress(InetAddress address) {
+        if (ownAddressAllowed) {
+            return false;
+        }
+        try {
+            return NetworkInterface.getByInetAddress(address) != null;
+        } catch (SocketException e) {
+            return true;
+        }
+    }
+
+    /** Essais seulement : admet les adresses de la machine du serveur (la boucle locale reste refusée). */
+    public static void allowOwnAddressForTests(boolean allowed) {
+        ownAddressAllowed = allowed;
     }
 
     private static Runtime runtime(MinecraftServer server) {

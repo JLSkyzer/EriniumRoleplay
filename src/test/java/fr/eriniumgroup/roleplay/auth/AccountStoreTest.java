@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay.auth;
 
 import fr.eriniumgroup.roleplay.auth.data.Account;
+import fr.eriniumgroup.roleplay.auth.data.Account.Remembered;
 import fr.eriniumgroup.roleplay.auth.data.AccountStore;
 import fr.eriniumgroup.roleplay.auth.data.PasswordHasher.Hash;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -176,8 +179,10 @@ class AccountStoreTest {
     @Test
     void unknownFormatVersionBlocks() throws Exception {
         Files.createDirectories(file().getParent());
-        Files.writeString(file(), "{\"format-version\":2,\"accounts\":[]}", StandardCharsets.UTF_8);
-        assertTrue(AccountStore.load(file(), DIRECT).blocked());
+        for (int version : new int[] {0, 3, 99}) {
+            Files.writeString(file(), "{\"format-version\":" + version + ",\"accounts\":[]}", StandardCharsets.UTF_8);
+            assertTrue(AccountStore.load(file(), DIRECT).blocked(), "version " + version);
+        }
     }
 
     @Test
@@ -277,5 +282,236 @@ class AccountStoreTest {
         assertTrue(store.reserve("Alice"));
         assertTrue(done(store.commit(account("Alice", 1))));
         assertEquals(1, runs.get());
+    }
+
+    // ------------------------------------------------------------------------- version 2 : l'adresse retenue
+
+    /** Un fichier tel que la version 1 du mod l'écrivait. */
+    private static final String VERSION_1 = """
+            {
+              "format-version": 1,
+              "accounts": [
+                {
+                  "name": "Alice",
+                  "salt": "AwMDAwMDAwMDAwMDAwMDAw==",
+                  "hash": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=",
+                  "iterations": 1000,
+                  "createdAt": 42,
+                  "mustChange": false
+                },
+                {
+                  "name": "Bob_2",
+                  "salt": "BwcHBwcHBwcHBwcHBwcHBw==",
+                  "hash": "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=",
+                  "iterations": 600000,
+                  "createdAt": 43,
+                  "mustChange": true
+                }
+              ]
+            }
+            """;
+
+    private void writeVersion1() throws IOException {
+        Files.createDirectories(file().getParent());
+        Files.writeString(file(), VERSION_1, StandardCharsets.UTF_8);
+    }
+
+    private Path backup() {
+        return file().resolveSibling("accounts.v1.json");
+    }
+
+    private AccountStore storeWith(String name, Remembered remembered) throws Exception {
+        AccountStore store = AccountStore.load(file(), DIRECT);
+        assertTrue(store.reserve(name));
+        assertTrue(done(store.commit(new Account(name, cheapHash(1), 1L, false, remembered))));
+        return store;
+    }
+
+    @Test
+    void theFileIsWrittenInVersion2WithTheRememberedAddress() throws Exception {
+        storeWith("Alice", new Remembered("203.0.113.7", 1_234L));
+
+        assertTrue(Files.readString(file(), StandardCharsets.UTF_8).contains("\"format-version\": 2"));
+        Account alice = AccountStore.load(file(), DIRECT).find("alice").orElseThrow();
+        assertEquals("203.0.113.7", alice.remembered().address());
+        assertEquals(1_234L, alice.remembered().at());
+    }
+
+    @Test
+    void version1IsReadWithoutLosingAnAccountAndWithoutTouchingTheFile() throws Exception {
+        writeVersion1();
+        byte[] before = Files.readAllBytes(file());
+
+        AccountStore store = AccountStore.load(file(), DIRECT);
+
+        assertFalse(store.blocked());
+        assertEquals(2, store.count());
+        Account alice = store.find("alice").orElseThrow();
+        assertEquals("Alice", alice.name());
+        assertEquals(42L, alice.createdAt());
+        assertEquals(1_000, alice.hash().iterations());
+        assertArrayEquals(cheapHash(3).hash(), alice.hash().hash());
+        assertEquals(null, alice.remembered(), "la version 1 ne retenait aucune adresse");
+        assertTrue(store.find("bob_2").orElseThrow().mustChange());
+        assertArrayEquals(before, Files.readAllBytes(file()), "lire ne réécrit pas");
+    }
+
+    @Test
+    void theFirstWriteOverVersion1KeepsACopyOfIt() throws Exception {
+        writeVersion1();
+        byte[] before = Files.readAllBytes(file());
+        AccountStore store = AccountStore.load(file(), DIRECT);
+
+        assertTrue(store.reserve("Carol"));
+        assertTrue(done(store.commit(account("Carol", 5))));
+
+        assertArrayEquals(before, Files.readAllBytes(backup()), "la copie de la version 1 est intacte");
+        AccountStore reloaded = AccountStore.load(file(), DIRECT);
+        assertEquals(3, reloaded.count(), "aucun compte perdu");
+        assertEquals(42L, reloaded.find("alice").orElseThrow().createdAt());
+        assertTrue(reloaded.find("bob_2").orElseThrow().mustChange());
+
+        // Une écriture suivante ne remplace pas la copie par la version 2.
+        assertTrue(store.reserve("Dan"));
+        assertTrue(done(store.commit(account("Dan", 6))));
+        assertArrayEquals(before, Files.readAllBytes(backup()));
+    }
+
+    @Test
+    void halfARememberedAddressBlocksTheStore() throws Exception {
+        for (String extra : new String[] {"\"rememberedAddress\": \"203.0.113.7\",", "\"rememberedAt\": 12,",
+                "\"rememberedAddress\": \"203.0.113.7\", \"rememberedAt\": \"hier\","}) {
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), VERSION_1.replace("\"format-version\": 1", "\"format-version\": 2")
+                    .replace("\"name\": \"Alice\",", "\"name\": \"Alice\", " + extra),
+                    StandardCharsets.UTF_8);
+            assertTrue(AccountStore.load(file(), DIRECT).blocked(), extra);
+        }
+    }
+
+    @Test
+    void forgettingAnAddressIsImmediateAndWritten() throws Exception {
+        AccountStore store = storeWith("Alice", new Remembered("203.0.113.7", 1L));
+
+        assertTrue(done(store.forgetRemembered("alice")));
+
+        assertEquals(null, store.find("alice").orElseThrow().remembered());
+        assertEquals(null, AccountStore.load(file(), DIRECT).find("alice").orElseThrow().remembered());
+        assertTrue(done(store.forgetRemembered("alice")), "rien à oublier : ce n'est pas un échec");
+        assertTrue(done(store.forgetRemembered("inconnu")));
+    }
+
+    @Test
+    void anAddressIsForgottenInMemoryEvenWhenTheDiskFails() throws Exception {
+        storeWith("Alice", new Remembered("203.0.113.7", 1L));
+        AccountStore failing = AccountStore.load(file(), DIRECT, (target, data) -> {
+            throw new IOException("disque plein");
+        });
+
+        assertFalse(done(failing.forgetRemembered("alice")), "l'échec se dit");
+        assertEquals(null, failing.find("alice").orElseThrow().remembered(), "mais l'oubli vaut tout de suite");
+    }
+
+    @Test
+    void aWriteInFlightNeverBringsAForgottenAddressBack() throws Exception {
+        Deque<Runnable> writer = new ArrayDeque<>();
+        AccountStore[] ref = new AccountStore[1];
+        boolean[] interfere = new boolean[1];
+        ref[0] = AccountStore.load(file(), writer::add, (target, data) -> {
+            if (interfere[0]) {
+                interfere[0] = false;
+                ref[0].forgetRemembered("alice"); // le staff, pendant que l'écriture précédente touche le disque
+            }
+            Files.createDirectories(target.getParent());
+            Files.write(target, data);
+        });
+        AccountStore store = ref[0];
+        assertTrue(store.reserve("Alice"));
+        store.commit(account("Alice", 1));
+        writer.poll().run();
+
+        interfere[0] = true;
+        store.update("alice", current -> current.withRemembered(new Remembered("203.0.113.7", 1L)));
+        while (!writer.isEmpty()) {
+            writer.poll().run();
+        }
+
+        assertEquals(null, store.find("alice").orElseThrow().remembered());
+        assertEquals(null, AccountStore.load(file(), DIRECT).find("alice").orElseThrow().remembered());
+    }
+
+    @Test
+    void aForgetThatFailedAfterAWriteInFlightIsWrittenAtTheNextTry() throws Exception {
+        Deque<Runnable> writer = new ArrayDeque<>();
+        AccountStore[] ref = new AccountStore[1];
+        boolean[] interfere = new boolean[1];
+        boolean[] broken = new boolean[1];
+        ref[0] = AccountStore.load(file(), writer::add, (target, data) -> {
+            if (broken[0]) {
+                throw new IOException("panne simulée");
+            }
+            if (interfere[0]) {
+                interfere[0] = false;
+                ref[0].forgetRemembered("alice");
+            }
+            Files.createDirectories(target.getParent());
+            Files.write(target, data);
+        });
+        AccountStore store = ref[0];
+        assertTrue(store.reserve("Alice"));
+        store.commit(account("Alice", 1));
+        writer.poll().run();
+
+        interfere[0] = true;
+        store.update("alice", current -> current.withRemembered(new Remembered("203.0.113.7", 1L)));
+        writer.poll().run(); // l'écriture périmée touche le disque, l'adresse avec elle
+        broken[0] = true;
+        writer.poll().run(); // l'écriture de l'oubli échoue
+        broken[0] = false;
+        store.forgetRemembered("alice");
+        while (!writer.isEmpty()) {
+            writer.poll().run();
+        }
+
+        assertEquals(null, AccountStore.load(file(), DIRECT).find("alice").orElseThrow().remembered(),
+                "l'adresse oubliée reste sur le disque");
+    }
+
+    @Test
+    void aChangeThatNoLongerAppliesWritesNothing() throws Exception {
+        AccountStore store = storeWith("Alice", null);
+        byte[] before = Files.readAllBytes(file());
+        assertFalse(done(store.update("alice", current -> null)));
+        assertFalse(done(store.update("inconnu", current -> current)));
+        assertArrayEquals(before, Files.readAllBytes(file()));
+    }
+
+    @Test
+    void rememberingAnAddressDoesNotCancelAPasswordChange() throws Exception {
+        AccountStore store = storeWith("Alice", null);
+        Account read = store.find("alice").orElseThrow();
+        assertTrue(done(store.update("alice", current -> current.withRemembered(new Remembered("203.0.113.7", 1L)))));
+
+        assertTrue(done(store.replaceIfCurrent(read, new Account("Alice", cheapHash(9), 1L, false))),
+                "le mot de passe n'a pas changé entre-temps : le changement s'applique");
+        assertFalse(done(store.replaceIfCurrent(read, new Account("Alice", cheapHash(8), 1L, false))),
+                "le mot de passe a changé : la demande est périmée");
+    }
+
+    @Test
+    void theAccountsSharingAnAddressAreCounted() throws Exception {
+        AccountStore store = storeWith("Alice", new Remembered("203.0.113.7", 1L));
+        assertEquals(1, store.countRememberedAt("203.0.113.7"));
+        assertTrue(store.reserve("Bruno"));
+        assertTrue(done(store.commit(new Account("Bruno", cheapHash(2), 2L, false,
+                new Remembered("203.0.113.7", 2L)))));
+        assertEquals(2, store.countRememberedAt("203.0.113.7"));
+        assertEquals(0, store.countRememberedAt("203.0.113.8"));
+    }
+
+    @Test
+    void anAccountNeverPrintsItsAddress() {
+        Account account = new Account("Alice", cheapHash(1), 1L, false, new Remembered("203.0.113.7", 1L));
+        assertFalse(account.toString().contains("203.0.113.7"), account.toString());
     }
 }

@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * fermée ne peut jamais en authentifier une autre.
  *
  * <p>{@code authenticated} est faux par défaut ; seul {@link AuthService} le lève, sur le fil serveur, après avoir
- * vérifié que cette session est toujours ouverte.
+ * vérifié que cette session est toujours ouverte (mot de passe juste, ou reconnexion depuis une adresse retenue).
  */
 public final class AuthSession {
 
@@ -25,6 +25,7 @@ public final class AuthSession {
     private volatile boolean authenticated;
     private volatile boolean mustChange;
     private volatile boolean closed;
+    private volatile boolean resumed;
     private final AtomicBoolean inFlight = new AtomicBoolean();
     private final java.util.concurrent.atomic.AtomicInteger requests = new java.util.concurrent.atomic.AtomicInteger();
 
@@ -74,6 +75,17 @@ public final class AuthSession {
     public void authenticate() {
         this.authenticated = true;
         this.mustChange = false;
+    }
+
+    /** Vrai si cette session a été libérée sans mot de passe, depuis une adresse retenue. */
+    public boolean resumed() {
+        return resumed;
+    }
+
+    /** Reconnexion par adresse : seul {@code AuthService} l'appelle, sur le fil serveur. */
+    void resume() {
+        authenticate();
+        this.resumed = true;
     }
 
     /** Vrai après une connexion avec un mot de passe provisoire : toujours gelée, mais autorisée à en changer. */

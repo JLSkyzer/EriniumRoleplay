@@ -1,6 +1,7 @@
 package fr.eriniumgroup.roleplay.auth;
 
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy.Settings;
+import fr.eriniumgroup.roleplay.auth.logic.RememberRules;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.ForgeConfigSpec;
 
@@ -38,6 +39,8 @@ public final class AuthConfig {
     private static final ForgeConfigSpec.IntValue REGISTRATIONS_PER_ADDRESS_PER_DAY;
     private static final ForgeConfigSpec.IntValue MAX_ACCOUNTS;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> RESERVED_NAMES;
+    private static final ForgeConfigSpec.IntValue REMEMBER_HOURS;
+    private static final ForgeConfigSpec.IntValue REMEMBER_ACCOUNTS;
 
     /** Réservé aux essais : force le module actif ({@code true}) ou inactif ({@code false}) quel que soit le serveur. */
     @Nullable
@@ -66,6 +69,16 @@ public final class AuthConfig {
                 .defineInRange("maxAccounts", 5000, 1, 1_000_000);
         RESERVED_NAMES = builder.comment("Pseudos qu'on ne peut pas s'inscrire soi-même (en plus des opérateurs du serveur) : le staff les crée avec /auth create.")
                 .defineListAllowEmpty("reservedNames", List.of(), value -> value instanceof String);
+        REMEMBER_HOURS = builder.comment(
+                        "Reconnexion automatique : un joueur qui revient depuis la même adresse, dans ce nombre d'heures après",
+                        "avoir saisi son mot de passe, n'a pas à le retaper (0 = désactivé).",
+                        "ATTENTION : derrière un proxy, un tunnel, une redirection de port Docker ou tout relais qui ne transmet",
+                        "pas l'adresse réelle, tous les joueurs ont la même adresse : mettre 0.")
+                .defineInRange("rememberAddressHours", 24, 0, 720);
+        REMEMBER_ACCOUNTS = builder.comment(
+                        "Au-delà de ce nombre de comptes retenus à la même adresse, aucun d'eux n'est reconnecté sans mot de passe.",
+                        "1 : un foyer, une école ou un proxy redemande le mot de passe dès que deux comptes s'en servent.")
+                .defineInRange("rememberMaxAccountsPerAddress", 1, 1, 100);
         builder.pop();
         SPEC = builder.build();
     }
@@ -109,6 +122,11 @@ public final class AuthConfig {
     public static Settings settings() {
         return new Settings(MAX_FAILURES.get(), BASE_LOCK_SECONDS.get() * 1000L, IP_FAILURES_PER_10_MIN.get(),
                 MAX_PENDING_PER_ADDRESS.get(), REGISTRATIONS_PER_ADDRESS_PER_DAY.get(), MAX_ACCOUNTS.get());
+    }
+
+    /** La reconnexion par adresse : durée (0 : éteinte) et nombre de comptes admis à une même adresse. */
+    public static RememberRules.Settings remember() {
+        return new RememberRules.Settings(REMEMBER_HOURS.get() * 3_600_000L, REMEMBER_ACCOUNTS.get());
     }
 
     /** Les pseudos de la configuration, en minuscules ; les opérateurs sont ajoutés par l'appelant. */

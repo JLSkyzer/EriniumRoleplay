@@ -136,7 +136,11 @@ Pack validé par Killian le 26/12. Conception : `docs/superpowers/specs/2026-12-
     étendu (ouverture, habillage, refus, 320 × 240, créatif, objet en main et au sol) : PASS, captures regardées
   - [ ] Non essayé : deux vrais clients (tenue vue de l'autre) ; arc, nage, élytres, sommeil avec des volumes
 - [x] D. Inventaire et position par personnage (26/12) ; non essayé avec un vrai client
-- [ ] E. Reconnexion automatique par adresse
+- [x] E. Reconnexion automatique par adresse (26/12, `ARCHITECTURE.md` §13 ; GameTests 248/248 ; banc
+  `tools\Banc-Reconnexion.ps1`, serveur dédié et vrai client : PASS)
+  - [ ] Killian : derrière quoi tournera le serveur ? Proxy ou tunnel sans adresse réelle : `rememberAddressHours = 0`
+  - [ ] Killian : les comptes du staff (opérateurs) doivent-ils toujours taper leur mot de passe ?
+  - [ ] Non essayé : deux machines distinctes par Internet, proxy ou tunnel réel
 - [x] F. Banc filmé, relecture, vidéo (26/12 : `tools\Banc-Fenetre.ps1 -Banc film`, puis
   `vetements-garde-robe-2026-12-26.mp4` dans les vidéos de Killian)
   - [ ] Killian : regarder la vidéo et essayer en jeu

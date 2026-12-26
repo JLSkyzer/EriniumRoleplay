@@ -278,6 +278,33 @@ minecraft {
             }
         }
 
+        // Reconnexion par adresse avec un vrai client (tools/Banc-Reconnexion.ps1) : un serveur dedie hors ligne sur une
+        // adresse interne de la machine et un client, dont -Padresse=hote:port donne la destination.
+        serverRetour {
+            parent minecraft.runs.server
+            workingDirectory project.file('run-retour-serveur')
+            property 'erinium.probe', 'retour-serveur'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
+        clientRetour {
+            parent minecraft.runs.client
+            workingDirectory project.file('run-retour-client')
+            property 'erinium.probe', 'retour'
+            property 'erinium.adresse', project.findProperty('adresse') ?: ''
+            args '--mixin.config', "${mod_id}.devcontent.mixins.json"
+            args '--username', 'BancRetour'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.devcontent
+                }
+            }
+        }
+
         // Lance les GameTests enregistres puis s'arrete. Plante s'il n'y en a aucun.
         gameTestServer {
             workingDirectory project.file('run-gametest')

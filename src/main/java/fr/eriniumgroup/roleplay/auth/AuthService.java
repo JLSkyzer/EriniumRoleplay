@@ -6,8 +6,10 @@ import fr.eriniumgroup.roleplay.auth.data.PasswordHasher;
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy;
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy.Decision;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
+import fr.eriniumgroup.roleplay.auth.logic.RememberRules;
 import fr.eriniumgroup.roleplay.core.Reference;
 
+import java.net.InetAddress;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
@@ -15,6 +17,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.LongSupplier;
 
@@ -30,6 +33,9 @@ import java.util.function.LongSupplier;
  *   ouverte</strong> ; c'est ce moment-là, et aucun autre, qui lève le gel. Les compteurs d'échecs, eux, comptent même si
  *   la session s'est fermée entre-temps : se déconnecter ne cache pas une tentative.</li>
  *   <li>Les tableaux de mot de passe reçus sont effacés par le service dans tous les cas.</li>
+ *   <li>Chaque mot de passe réellement saisi (inscription, connexion, changement) remplace l'adresse retenue par celle de
+ *   la session, ou l'efface si elle ne peut pas l'être ; un mot de passe provisoire et toute remise du staff
+ *   l'effacent. {@link #resume} ne fait que la lire : une reconnexion ne la prolonge jamais.</li>
  * </ul>
  */
 public final class AuthService {
@@ -57,10 +63,13 @@ public final class AuthService {
     private final Supplier<Set<String>> reservedNames;
     private final LongSupplier now;
     private final Scheduler scheduler;
+    private final Supplier<RememberRules.Settings> remember;
+    private final Predicate<InetAddress> ownAddress;
 
     public AuthService(AccountStore store, AttemptPolicy policy, java.util.concurrent.Executor hashPool,
                        java.util.concurrent.Executor serverThread, Supplier<Set<String>> reservedNames,
-                       LongSupplier now, Scheduler scheduler) {
+                       LongSupplier now, Scheduler scheduler,
+                       Supplier<RememberRules.Settings> remember, Predicate<InetAddress> ownAddress) {
         this.store = store;
         this.policy = policy;
         this.hashPool = hashPool;
@@ -68,6 +77,71 @@ public final class AuthService {
         this.reservedNames = reservedNames;
         this.now = now;
         this.scheduler = scheduler;
+        this.remember = remember;
+        this.ownAddress = ownAddress;
+    }
+
+    // --------------------------------------------------------------------------------------- reconnexion par adresse
+
+    /**
+     * Libère la session sans mot de passe si elle arrive de l'adresse retenue pour ce compte, dans le délai. Sur le fil
+     * serveur, sans calcul. Au moindre doute la réponse est non : compte à mot de passe provisoire, pseudo d'une autre
+     * casse, adresse locale ou inconnue, adresse commune à trop de comptes, couple verrouillé, fichier illisible.
+     */
+    public boolean resume(AuthSession session) {
+        if (session.closed() || session.authenticated() || store.blocked()) {
+            return false;
+        }
+        RememberRules.Settings settings = remember.get();
+        String name = session.name();
+        if (settings.durationMillis() <= 0 || !AuthRules.validName(name)) {
+            return false;
+        }
+        String key = AuthRules.key(name);
+        Account account = store.find(key).orElse(null);
+        if (account == null || !account.name().equals(name) || account.mustChange()) {
+            return false;
+        }
+        Account.Remembered remembered = account.remembered();
+        if (remembered == null
+                || !RememberRules.stillValid(remembered.at(), now.getAsLong(), settings.durationMillis())) {
+            return false;
+        }
+        boolean sameAddress = RememberRules.eligible(session.address(), ownAddress)
+                .map(remembered.address()::equals).orElse(false);
+        if (!sameAddress || store.countRememberedAt(remembered.address()) > settings.maxAccountsPerAddress()
+                || !policy.canTry(key, session.address()).allowed()) {
+            return false;
+        }
+        session.resume();
+        return true;
+    }
+
+    /** {@code /deconnexion} : oublie l'adresse ; {@code done} sur le fil serveur, {@code BLOCKED} si le disque refuse. */
+    public void forget(String name, Consumer<AuthResult> done) {
+        store.forgetRemembered(AuthRules.key(name))
+                .thenAccept(written -> serverThread.execute(() -> done.accept(written ? AuthResult.OK
+                        : AuthResult.BLOCKED)));
+    }
+
+    /** Ce qu'un mot de passe saisi maintenant par cette session fait retenir, ou {@code null}. */
+    private Account.Remembered entry(AuthSession session) {
+        if (remember.get().durationMillis() <= 0) {
+            return null;
+        }
+        return RememberRules.eligible(session.address(), ownAddress)
+                .map(address -> new Account.Remembered(address, now.getAsLong())).orElse(null);
+    }
+
+    /** Note l'adresse d'une connexion réussie. Une écriture ratée ne refuse pas la connexion, mais ne laisse rien. */
+    private void rememberEntry(Account verified, AuthSession session) {
+        String key = AuthRules.key(verified.name());
+        Account.Remembered entry = entry(session);
+        boolean written = entry != null && waitFor(store.update(key, current ->
+                AccountStore.samePassword(current, verified) ? current.withRemembered(entry) : null));
+        if (!written) {
+            waitFor(store.forgetRemembered(key));
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ inscription
@@ -117,7 +191,7 @@ public final class AuthService {
                 giveBack.run();
                 return AuthResult.BUSY;
             }
-            Account account = new Account(name, PasswordHasher.hash(password), now.getAsLong(), false);
+            Account account = new Account(name, PasswordHasher.hash(password), now.getAsLong(), false, entry(session));
             if (!writeNew(account)) {
                 policy.refundRegistration(address);
                 return AuthResult.BLOCKED;
@@ -160,7 +234,12 @@ public final class AuthService {
         delayed(decision, () -> compute(session, done, () -> {
             if (PasswordHasher.verify(password, account.hash())) {
                 policy.success(key, session.address());
-                return account.mustChange() ? AuthResult.MUST_CHANGE : AuthResult.OK;
+                if (account.mustChange()) {
+                    waitFor(store.forgetRemembered(key));
+                    return AuthResult.MUST_CHANGE;
+                }
+                rememberEntry(account, session);
+                return AuthResult.OK;
             }
             return failed(key, session.address());
         }, null, password));
@@ -206,14 +285,15 @@ public final class AuthService {
                 return failed(key, session.address());
             }
             policy.success(key, session.address());
-            Account changed = new Account(account.name(), PasswordHasher.hash(newPassword), account.createdAt(), false);
+            Account changed = new Account(account.name(), PasswordHasher.hash(newPassword), account.createdAt(), false,
+                    entry(session));
             if (waitFor(store.replaceIfCurrent(account, changed))) {
                 return AuthResult.OK;
             }
             // Le compte n'est plus celui dont le mot de passe vient d'être vérifié (réinitialisation du staff, autre
             // changement) : cette vérification est périmée, on ne l'applique pas.
-            return store.find(key).map(current -> current != account).orElse(false) ? AuthResult.BAD_CREDENTIALS
-                    : AuthResult.BLOCKED;
+            return store.find(key).map(current -> !AccountStore.samePassword(current, account)).orElse(false)
+                    ? AuthResult.BAD_CREDENTIALS : AuthResult.BLOCKED;
         }, null, oldPassword, newPassword));
     }
 
@@ -251,6 +331,8 @@ public final class AuthService {
             return;
         }
         Account account = found.get();
+        // La porte se ferme à la demande, sans attendre le calcul du mot de passe provisoire.
+        store.forgetRemembered(AuthRules.key(account.name()));
         staffCompute(done, () -> {
             Account reset = new Account(account.name(), PasswordHasher.hash(temporary), account.createdAt(), true);
             if (!writeReplace(reset)) {

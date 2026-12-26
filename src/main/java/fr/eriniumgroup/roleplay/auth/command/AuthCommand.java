@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import fr.eriniumgroup.roleplay.auth.AuthFeature;
 import fr.eriniumgroup.roleplay.auth.AuthResult;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
+import fr.eriniumgroup.roleplay.core.Reference;
 import fr.eriniumgroup.roleplay.core.rights.Right;
 import fr.eriniumgroup.roleplay.core.rights.Rights;
 import net.minecraft.commands.CommandSourceStack;
@@ -23,6 +24,8 @@ import java.util.ArrayList;
  *       défaut), pour un joueur <strong>connecté</strong>, ou la console. Un opérateur dont la session n'est pas connectée est déjà arrêté par {@code core.hold.HoldGuard} ; la condition
  *       d'ici double ce filet pour que la commande n'apparaisse même pas.</li>
  *   <li>{@code /motdepasse} : un joueur connecté demande la page de changement de mot de passe.</li>
+ *   <li>{@code /deconnexion} : un joueur connecté fait oublier l'adresse retenue ; à sa prochaine arrivée, son mot de
+ *       passe lui sera redemandé. Il reste en jeu.</li>
  * </ul>
  *
  * Le mot de passe provisoire est tiré au hasard, jamais saisi : la commande elle-même (que vanilla journalise) ne le
@@ -54,6 +57,21 @@ public final class AuthCommand {
                     AuthFeature.openChange(context.getSource().getPlayerOrException());
                     return 1;
                 }));
+        dispatcher.register(Commands.literal("deconnexion")
+                .requires(source -> source.getEntity() instanceof ServerPlayer player && AuthFeature.canChangePassword(player))
+                .executes(context -> forget(context.getSource(), context.getSource().getPlayerOrException())));
+    }
+
+    private static int forget(CommandSourceStack source, ServerPlayer player) {
+        Reference.LOGGER.info("[auth] {} lance /deconnexion", source.getTextName());
+        AuthFeature.forgetAddress(player, result -> {
+            if (result == AuthResult.OK) {
+                source.sendSuccess(() -> Component.translatable("auth.cmd.logout.ok"), false);
+            } else {
+                source.sendFailure(Component.translatable("auth.cmd.logout.error"));
+            }
+        });
+        return 1;
     }
 
     private static boolean may(CommandSourceStack source, Right right) {

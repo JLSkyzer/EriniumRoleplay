@@ -15,6 +15,9 @@
   "auth.refuse.case": "Ce compte s'appelle « %s » : reconnectez-vous avec cette orthographe exacte.",
   "auth.refuse.online": "Ce pseudo est déjà connecté sur le serveur.",
 
+  "auth.remember.resumed": "Reconnexion automatique depuis la même adresse. Tapez /deconnexion pour que votre mot de passe soit redemandé.",
+  "auth.cmd.logout.ok": "Votre adresse est oubliée : votre mot de passe sera demandé à la prochaine connexion.",
+  "auth.cmd.logout.error": "Votre adresse n'a pas pu être effacée du disque. Prévenez le staff.",
   "auth.cmd.create.ok": "Compte « %1$s » créé. Mot de passe provisoire : %2$s (à transmettre au joueur, qui devra le changer à sa première connexion).",
   "auth.cmd.reset.ok": "Mot de passe de « %1$s » réinitialisé : %2$s (à transmettre au joueur, qui devra le changer à sa prochaine connexion).",
   "auth.cmd.unlock.ok": "Les verrous de connexion de « %s » sont levés.",

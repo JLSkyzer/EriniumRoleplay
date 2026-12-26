@@ -56,6 +56,10 @@ class RawTextTest {
             "WorldGuardExceptionConverter.java \"^For input string: \\\"(.*)\\\"$\"",
             "AuthCommand.java \"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789\"",
             "AccountStore.java \"createdAt\"", "AccountStore.java \"mustChange\"", "RegionPageState.java \"groupeDefaut\"",
+            // champs du fichier des comptes (version 2), représentation interne qui masque l'adresse, motif d'adresse
+            "AccountStore.java \"rememberedAddress\"", "AccountStore.java \"rememberedAt\"",
+            "Account.java \"Remembered[address=***, at=\"",
+            "RememberRules.java \"[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*\"",
             "PasswordHasher.java \"PBKDF2WithHmacSHA256\"", "AttemptPolicy.java \"[0-9A-Fa-f:.]+\"",
             "AuthRules.java \"[A-Za-z0-9_]{3,16}\"", "OwnerText.java \"[&§][0-9A-Fa-fK-Ok-oRr]|`[A-Za-z0-9]\"",
             "OwnerText.java \"[\\\\p{Cntrl}\\\\s]+\"", "CefUtil.java \"MCEF/2\"", "MCEFDownloader.java \"SHA-256\"",

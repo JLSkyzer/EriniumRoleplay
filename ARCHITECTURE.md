@@ -189,6 +189,7 @@ La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/wor
 | Parcours de connexion avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc auth` (`runClientAuth`, verdict `run-auth/auth.json`) |
 | Vêtements à l'écran avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc clothing` (`runClientClothing`, images `run-clothing/screenshots`, verdict `run-clothing/clothing.json`) |
 | Essai à deux joueurs : serveur dédié hors ligne et deux vrais clients, filmés (sous le verrou, `-Sensible`) | `tools\Banc-Duo.ps1` (`runServerDuo`, `runClientDuoA`, `runClientDuoB`, verdicts `run-duo-*/duo*.json`) |
+| Reconnexion par adresse : serveur dédié hors ligne et un vrai client (sous le verrou, `-Sensible`) | `tools\Banc-Reconnexion.ps1` (`runServerRetour`, `runClientRetour`, verdict `run-retour-client/retour.json`) |
 
 Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PjvmCpus=8` (processeurs vus par Java, pour les essais automatiques),
 `-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
@@ -310,6 +311,18 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
 - **Staff** : `/auth create|reset|unlock <pseudo>` (droits du §16 pour un joueur connecté, ou console) ; le mot de passe provisoire est tiré au
   hasard, montré à l'auteur seul, jamais journalisé (depuis la console, la sortie console est le journal : préférer le jeu).
   `/motdepasse` : un joueur connecté change le sien (page fermable).
+- **Reconnexion par adresse** (`auth/logic/RememberRules`, `AuthService#resume`) : une session arrivant de l'adresse d'où le
+  mot de passe a été saisi, dans les `rememberAddressHours` heures (24 ; 0 éteint), est libérée à l'arrivée sans page, avec
+  un message qui cite `/deconnexion`. Ce qui le refuse : adresse de boucle locale, inconnue (`local:`, canal d'essai) ou
+  portée par la machine du serveur ; mot de passe à changer ; pseudo d'une autre casse ; verrou d'essais ; adresse retenue
+  par plus de `rememberMaxAccountsPerAddress` comptes (1) ; fichier illisible. Les refus de pseudo et les bannissements
+  passent avant (le joueur n'est pas placé). Le délai court depuis le mot de passe : une reconnexion ne le prolonge pas, et
+  le réglage du moment s'applique aux adresses déjà retenues (c'est l'heure de saisie qui est gardée, pas une échéance).
+  L'oubli (`/deconnexion`, `/auth reset`) vaut en mémoire avant d'être écrit. `/wipe` (personnage) n'y touche pas.
+  Fichier des comptes en `format-version` 2 (`rememberedAddress`, `rememberedAt`) ; la 1 est lue et copiée en
+  `accounts.v1.json` avant sa première réécriture ; un jar plus ancien se bloquerait sur la 2.
+  **Derrière un proxy, un tunnel ou une redirection qui masque l'adresse réelle** : `rememberAddressHours = 0` (la règle du
+  partage ne protège qu'à partir du deuxième compte retenu à l'adresse commune).
 - **Page** (`html/auth/`, `auth/client/AuthPage`) : page MCEF **non fermable** tant que la session est gelée (`WebScreen#closable`),
   qui revient d'elle-même si un autre écran la remplace. Aucun texte dans la page : le client lui envoie les clés
   `auth.page.*` déjà traduites (`AuthPageKeys`). « Mot de passe oublié » = demander une réinitialisation au staff.
@@ -319,11 +332,13 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
   adresse pris à la réservation et rendu si le compte n'est pas créé ; inscription d'une session déjà fermée abandonnée avant
   le calcul ; au plus `AuthSession.MAX_REQUESTS` demandes par session (au-delà : renvoi) ; paquets jetés par `AuthGate` libérés
   (sinon fuite de tampons). Un changement de mot de passe ne s'applique que si le compte est resté celui qui a été vérifié
-  (`AccountStore#replaceIfCurrent`) : un `/auth reset` du staff n'est jamais défait par un changement en vol.
+  (`AccountStore#replaceIfCurrent`, qui compare le mot de passe) : un `/auth reset` du staff n'est jamais défait par un
+  changement en vol, et un oubli d'adresse n'est jamais défait par une écriture en vol.
 - **Langues** : tout texte vu par le joueur est une clé de traduction fr + en ; `LangParityTest` et `AuthPageTextTest`
   échouent si une clé manque, si un texte est resté dans l'autre langue ou si la page contient du texte en dur.
 - **Preuves** : tests unitaires (règles, hachage, politique, service, paquets, textes), GameTests (`AuthGateGameTests`,
-  `AuthFreezeGameTests`, `AuthLoginGameTests`, `AuthCommandGameTests`) et `runClientAuth` (vrai client, vraie page).
+  `AuthFreezeGameTests`, `AuthLoginGameTests`, `AuthCommandGameTests`, `AuthRememberGameTests`), `runClientAuth` (vrai client,
+  vraie page) et `tools\Banc-Reconnexion.ps1` (serveur dédié et vrai client : retour sans page).
 - **Chat sortant** : une session gelée ne reçoit ni discussion, ni message privé, ni message système (retours diffusés aux
   opérateurs compris). `AuthGate` retient les paquets système et de chat déguisé ; `FrozenChatMixin` arrête la discussion des
   joueurs avant son envoi, pour ne pas dérégler la chaîne de signatures.
@@ -331,8 +346,9 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
   `/title`, liste des joueurs, monde alentour) pendant au plus 5 minutes ; pas de repli
   natif si Chromium n'est pas prêt (Échap quitte, le délai expulse) ; configuration de production (serveur dédié hors ligne +
   deux vrais clients de même pseudo) non essayée de bout en bout ; `PlayerAdvancements` et
-  `ServerStatsCounter` d'une session gelée réécrivent encore leurs fichiers (contenu inchangé) ; pas de reconnexion automatique
-  par adresse (prévue plus tard).
+  `ServerStatsCounter` d'une session gelée réécrivent encore leurs fichiers (contenu inchangé). Reconnexion par adresse :
+  quelqu'un derrière la même adresse publique (foyer, école, opérateur mobile) peut prendre pendant le délai le pseudo d'un
+  compte seul retenu à cette adresse ; les comptes du staff ne sont pas traités à part.
 
 ## 14. Langues (français et anglais)
 

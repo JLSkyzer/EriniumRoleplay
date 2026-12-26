@@ -15,6 +15,9 @@
   "auth.refuse.case": "This account is named \"%s\": reconnect with that exact spelling.",
   "auth.refuse.online": "This name is already connected to the server.",
 
+  "auth.remember.resumed": "Signed in automatically from the same address. Type /deconnexion to be asked for your password again.",
+  "auth.cmd.logout.ok": "Your address is forgotten: your password will be asked at your next connection.",
+  "auth.cmd.logout.error": "Your address could not be erased from disk. Tell the staff.",
   "auth.cmd.create.ok": "Account \"%1$s\" created. Temporary password: %2$s (give it to the player, who will have to change it on first login).",
   "auth.cmd.reset.ok": "Password of \"%1$s\" reset: %2$s (give it to the player, who will have to change it on next login).",
   "auth.cmd.unlock.ok": "Login locks for \"%s\" are lifted.",

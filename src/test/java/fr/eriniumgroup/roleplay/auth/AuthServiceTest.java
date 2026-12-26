@@ -5,10 +5,13 @@ import fr.eriniumgroup.roleplay.auth.data.AccountStore;
 import fr.eriniumgroup.roleplay.auth.data.PasswordHasher;
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy;
 import fr.eriniumgroup.roleplay.auth.logic.AttemptPolicy.Settings;
+import fr.eriniumgroup.roleplay.auth.logic.RememberRules;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,6 +27,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -62,6 +66,8 @@ class AuthServiceTest {
     private AtomicLong now;
     private List<Long> delays;
     private Set<String> reserved;
+    private RememberRules.Settings remember;
+    private Predicate<InetAddress> ownAddress;
 
     @BeforeEach
     void setUp() {
@@ -70,6 +76,8 @@ class AuthServiceTest {
         now = new AtomicLong(1_700_000_000_000L);
         delays = new ArrayList<>();
         reserved = Set.of("killian");
+        remember = new RememberRules.Settings(24 * HOUR, 1);
+        ownAddress = address -> false;
         store = AccountStore.load(dir.resolve("accounts.json"), Runnable::run);
         policy = new AttemptPolicy(now::get, Settings.defaults());
         service = newService(pool);
@@ -79,7 +87,7 @@ class AuthServiceTest {
         return new AuthService(store, policy, hashPool, server, () -> reserved, now::get, (delay, task) -> {
             delays.add(delay);
             task.run();
-        });
+        }, () -> remember, address -> ownAddress.test(address));
     }
 
     private AuthSession session(String name) {
@@ -542,5 +550,219 @@ class AuthServiceTest {
             release.countDown();
             bounded.shutdownNow();
         }
+    }
+
+    // ------------------------------------------------------------------------- reconnexion par adresse
+
+    private static final long HOUR = 3_600_000L;
+    private static final String HOME = "203.0.113.7";
+
+    private static AuthSession from(String name, String address) {
+        return new AuthSession(UUID.randomUUID(), name, address);
+    }
+
+    private boolean resume(String name, String address) {
+        AuthSession s = from(name, address);
+        boolean resumed = service.resume(s);
+        assertEquals(resumed, s.authenticated(), "la session n'est libre que si la reconnexion a eu lieu");
+        assertEquals(resumed, s.resumed());
+        return resumed;
+    }
+
+    private void loggedInFrom(String name, String address) throws Exception {
+        existing(name, STRONG, false);
+        assertEquals(AuthResult.OK, login(from(name, address), STRONG));
+    }
+
+    @Test
+    void aPasswordLoginOpensTheDoorToTheSameAddress() throws Exception {
+        existing("Alice", STRONG, false);
+        assertFalse(resume("Alice", HOME), "un compte sans adresse retenue demande son mot de passe");
+        assertEquals(AuthResult.OK, login(from("Alice", HOME), STRONG));
+        assertTrue(resume("Alice", HOME));
+        assertFalse(resume("Alice", "203.0.113.8"), "une autre adresse redemande le mot de passe");
+    }
+
+    @Test
+    void aRegistrationRemembersTheAddressToo() {
+        assertEquals(AuthResult.OK, register(from("Alice", HOME), STRONG, STRONG));
+        assertTrue(resume("Alice", HOME));
+    }
+
+    @Test
+    void aWrongPasswordRemembersNothing() throws Exception {
+        existing("Alice", STRONG, false);
+        assertEquals(AuthResult.BAD_CREDENTIALS, login(from("Alice", HOME), OTHER));
+        assertFalse(resume("Alice", HOME));
+    }
+
+    @Test
+    void theDoorClosesAfterTheDurationAndReconnectingDoesNotExtendIt() throws Exception {
+        loggedInFrom("Alice", HOME);
+        now.addAndGet(23 * HOUR);
+        assertTrue(resume("Alice", HOME));
+        now.addAndGet(HOUR - 1);
+        assertTrue(resume("Alice", HOME));
+        now.addAndGet(1);
+        assertFalse(resume("Alice", HOME), "24 h après le mot de passe, quelles que soient les reconnexions");
+    }
+
+    @Test
+    void shorteningOrDisablingTheDurationAppliesAtOnce() throws Exception {
+        loggedInFrom("Alice", HOME);
+        now.addAndGet(2 * HOUR);
+        remember = new RememberRules.Settings(HOUR, 1);
+        assertFalse(resume("Alice", HOME));
+        remember = new RememberRules.Settings(0, 1);
+        assertFalse(resume("Alice", HOME));
+    }
+
+    @Test
+    void aLoginWhileDisabledErasesTheOldAddress() throws Exception {
+        loggedInFrom("Alice", HOME);
+        remember = new RememberRules.Settings(0, 1);
+        assertEquals(AuthResult.OK, login(from("Alice", HOME), STRONG));
+        assertEquals(null, store.find("alice").orElseThrow().remembered(), "aucune adresse gardée quand c'est éteint");
+    }
+
+    @Test
+    void loopbackIsNeverRememberedAndForgetsThePreviousAddress() throws Exception {
+        loggedInFrom("Alice", HOME);
+        assertEquals(AuthResult.OK, login(from("Alice", "127.0.0.1"), STRONG));
+        assertEquals(null, store.find("alice").orElseThrow().remembered());
+        assertFalse(resume("Alice", "127.0.0.1"));
+        assertFalse(resume("Alice", HOME), "le dernier mot de passe saisi ne l'a pas été de là");
+    }
+
+    @Test
+    void anAddressOfTheServerItselfNeverOpens() throws Exception {
+        loggedInFrom("Alice", "192.168.1.10");
+        assertTrue(resume("Alice", "192.168.1.10"));
+        ownAddress = address -> address.getHostAddress().equals("192.168.1.10");
+        assertFalse(resume("Alice", "192.168.1.10"));
+    }
+
+    @Test
+    void aTemporaryPasswordNeverOpensTheDoorAndErasesTheMemory() throws Exception {
+        existing("Alice", STRONG, true);
+        assertEquals(AuthResult.MUST_CHANGE, login(from("Alice", HOME), STRONG));
+        assertFalse(resume("Alice", HOME));
+        assertTrue(store.update("alice", a -> a.withRemembered(new Account.Remembered(HOME, now.get()))).get());
+        assertFalse(resume("Alice", HOME), "même avec une adresse dans le fichier");
+        assertEquals(AuthResult.MUST_CHANGE, login(from("Alice", HOME), STRONG));
+        assertEquals(null, store.find("alice").orElseThrow().remembered());
+    }
+
+    @Test
+    void aPasswordChangeKeepsOnlyTheAddressThatChangedIt() throws Exception {
+        loggedInFrom("Alice", HOME);
+        AuthSession elsewhere = from("Alice", "198.51.100.4");
+        elsewhere.authenticate();
+        AuthResult[] out = capture();
+        service.change(elsewhere, pw(STRONG), pw(OTHER), r -> out[0] = r);
+        drain();
+        assertEquals(AuthResult.OK, out[0]);
+        assertFalse(resume("Alice", HOME));
+        assertTrue(resume("Alice", "198.51.100.4"));
+    }
+
+    @Test
+    void theTemporaryPasswordChangeRemembersTheAddress() throws Exception {
+        existing("Alice", STRONG, true);
+        AuthSession s = from("Alice", HOME);
+        assertEquals(AuthResult.MUST_CHANGE, login(s, STRONG));
+        AuthResult[] out = capture();
+        service.change(s, pw(STRONG), pw(OTHER), r -> out[0] = r);
+        drain();
+        assertEquals(AuthResult.OK, out[0]);
+        assertTrue(resume("Alice", HOME));
+    }
+
+    @Test
+    void aStaffResetClosesTheDoorBeforeTheNewPasswordIsEvenComputed() throws Exception {
+        loggedInFrom("Alice", HOME);
+        AuthResult[] out = capture();
+        service.resetByStaff("Alice", pw("Tmp-pass-1234"), r -> out[0] = r);
+        assertFalse(resume("Alice", HOME), "pendant le calcul du mot de passe provisoire");
+        drain();
+        assertEquals(AuthResult.OK, out[0]);
+        assertFalse(resume("Alice", HOME));
+    }
+
+    @Test
+    void anAccountCreatedByTheStaffRemembersNothing() {
+        AuthResult[] out = capture();
+        service.createByStaff("Alice", pw("Tmp-pass-1234"), r -> out[0] = r);
+        drain();
+        assertEquals(null, store.find("alice").orElseThrow().remembered());
+    }
+
+    @Test
+    void anAddressSharedByTwoAccountsOpensNeitherOfThem() throws Exception {
+        loggedInFrom("Alice", HOME);
+        loggedInFrom("Bruno", HOME);
+        assertFalse(resume("Alice", HOME), "Bruno, ou n'importe qui derrière le même proxy, ne devient pas Alice");
+        assertFalse(resume("Bruno", HOME));
+        remember = new RememberRules.Settings(24 * HOUR, 2);
+        assertTrue(resume("Alice", HOME), "réglage relevé par l'administrateur (foyer)");
+    }
+
+    @Test
+    void anotherCaseOfTheNameIsNotTheSameAccount() throws Exception {
+        loggedInFrom("Alice", HOME);
+        assertFalse(resume("alice", HOME));
+        assertFalse(resume("Al ice", HOME));
+    }
+
+    @Test
+    void aLockedPairMustTypeThePassword() throws Exception {
+        loggedInFrom("Alice", HOME);
+        for (int i = 0; i < 5; i++) {
+            policy.failure("alice", HOME);
+        }
+        assertFalse(resume("Alice", HOME));
+    }
+
+    @Test
+    void aClosedSessionIsNeverReconnected() throws Exception {
+        loggedInFrom("Alice", HOME);
+        AuthSession s = from("Alice", HOME);
+        s.markClosed();
+        assertFalse(service.resume(s));
+        assertFalse(s.authenticated());
+    }
+
+    @Test
+    void forgettingAsksForThePasswordAgain() throws Exception {
+        loggedInFrom("Alice", HOME);
+        AuthResult[] out = capture();
+        service.forget("Alice", r -> out[0] = r);
+        assertFalse(resume("Alice", HOME), "tout de suite");
+        server.runAll();
+        assertEquals(AuthResult.OK, out[0]);
+        assertEquals(AuthResult.OK, login(from("Alice", HOME), STRONG));
+        assertTrue(resume("Alice", HOME), "un nouveau mot de passe saisi la retient de nouveau");
+    }
+
+    @Test
+    void aForgetThatCannotBeWrittenIsSaid() throws Exception {
+        loggedInFrom("Alice", HOME);
+        store = AccountStore.load(dir.resolve("accounts.json"), Runnable::run, (target, data) -> {
+            throw new IOException("disque plein");
+        });
+        service = newService(pool);
+        AuthResult[] out = capture();
+        service.forget("Alice", r -> out[0] = r);
+        server.runAll();
+        assertEquals(AuthResult.BLOCKED, out[0]);
+    }
+
+    @Test
+    void anUnreadableAccountFileOpensNoDoor() throws Exception {
+        Path broken = dir.resolve("broken.json");
+        Files.writeString(broken, "{ pas du json", StandardCharsets.UTF_8);
+        store = AccountStore.load(broken, Runnable::run);
+        service = newService(pool);
+        assertFalse(resume("Alice", HOME));
     }
 }

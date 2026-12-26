@@ -30,6 +30,10 @@ public final class ProbeConfig {
     public static final String DUO = "duo";
     public static final String DUO_SERVER = "duo-serveur";
 
+    /** Valeurs de {@code -Derinium.probe} pour la reconnexion par adresse : le client, puis son serveur dédié. */
+    public static final String RETOUR = "retour";
+    public static final String RETOUR_SERVER = "retour-serveur";
+
     private ProbeConfig() {
     }
 
@@ -73,8 +77,17 @@ public final class ProbeConfig {
         return DUO_SERVER.equals(System.getProperty("erinium.probe"));
     }
 
+    public static boolean retour() {
+        return RETOUR.equals(System.getProperty("erinium.probe"));
+    }
+
+    public static boolean retourServer() {
+        return RETOUR_SERVER.equals(System.getProperty("erinium.probe"));
+    }
+
     /** Un banc est en cours : sa fenêtre ne doit prendre ni le focus ni l'écran principal. */
     public static boolean discret() {
-        return actif() || regions() || page() || auth() || languages() || character() || clothing() || film() || duo();
+        return actif() || regions() || page() || auth() || languages() || character() || clothing() || film() || duo()
+                || retour();
     }
 }

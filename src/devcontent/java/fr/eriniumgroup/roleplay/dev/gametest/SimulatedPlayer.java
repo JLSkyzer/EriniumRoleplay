@@ -12,6 +12,8 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import javax.annotation.Nullable;
+import java.net.SocketAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -42,21 +44,32 @@ final class SimulatedPlayer extends ServerPlayer implements AutoCloseable {
 
     static SimulatedPlayer join(GameTestHelper helper, String name, BlockPos relative, int permissionLevel) {
         // Un identifiant neuf à chaque fois : ni sauvegarde ni session ne restent d'un essai à l'autre.
-        return connect(helper, new GameProfile(UUID.randomUUID(), name), relative, permissionLevel);
+        return connect(helper, new GameProfile(UUID.randomUUID(), name), relative, permissionLevel, null);
     }
 
     /** Reconnecte un joueur déjà venu : sa sauvegarde est relue, position et monture comprises. */
     static SimulatedPlayer rejoin(GameTestHelper helper, GameProfile profile, BlockPos relative) {
-        return connect(helper, profile, relative, 0);
+        return connect(helper, profile, relative, 0, null);
+    }
+
+    /** Comme {@link #rejoin}, mais la connexion annonce cette adresse dès l'arrivée. */
+    static SimulatedPlayer rejoin(GameTestHelper helper, GameProfile profile, BlockPos relative, SocketAddress address) {
+        return connect(helper, profile, relative, 0, address);
     }
 
     private static SimulatedPlayer connect(GameTestHelper helper, GameProfile profile, BlockPos relative,
-                                           int permissionLevel) {
+                                           int permissionLevel, @Nullable SocketAddress address) {
         ServerLevel level = helper.getLevel();
         SimulatedPlayer player = new SimulatedPlayer(level, profile, permissionLevel);
         BlockPos pos = helper.absolutePos(relative);
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        Connection connection = address == null ? new Connection(PacketFlow.SERVERBOUND)
+                : new Connection(PacketFlow.SERVERBOUND) {
+                    @Override
+                    public SocketAddress getRemoteAddress() {
+                        return address;
+                    }
+                };
         player.channel = new EmbeddedChannel(connection);
         // Au plus près de la tête : tout ce qui part passe par là, quel que soit le fil.
         player.channel.pipeline().addFirst(player.writes);

@@ -89,6 +89,9 @@ Sous `src/main/resources/assets/erinium_roleplay/clothing/` :
 - À l'entrée, même adresse avant l'échéance : session ouverte sans page, message traduit avec la commande d'oubli. Les refus de
   pseudo s'appliquent d'abord. Jamais pour une adresse de boucle locale ou inconnue, ni si le mot de passe doit être changé.
 - Oubli : `/auth reset` du staff, et `/deconnexion` (le joueur oublie son adresse et sera redemandé).
+- Précisions apportées en réalisant (26/12, `ARCHITECTURE.md` §13) : les adresses de la machine du serveur sont refusées
+  comme la boucle locale ; une adresse retenue par plus de `rememberMaxAccountsPerAddress` comptes (1) ne reconnecte
+  personne ; le compte garde l'heure de la saisie (et non l'échéance), pour qu'un réglage raccourci s'applique aussitôt.
 
 ## 7. Preuves
 
