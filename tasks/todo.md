@@ -47,7 +47,7 @@ plein écran à 120 non mesuré ; `--disable-web-security` hérité de MCEF touj
 - [x] Mettre la carte dans un monde de développement : **pas nécessaire pour l'instant** (Killian, 2026-12-16 : on développe, on ne construit pas ; mondes plats suffisent)
 - [ ] Décider de l'intégration de WorldEdit (`sourcemodforintegration/`) et de la refonte de WorldGuard (`toreworkandaddtothemod/`), licences comprises
 - [ ] Définir les premières fonctionnalités (voir `ARCHITECTURE.md` §4 pour le gabarit)
-- [ ] Configurer un dépôt distant (aucun remote aujourd'hui)
+- [x] Dépôt distant : `github.com/JLSkyzer/EriniumRoleplay`, public (27/12)
 
 ## Affichage des régions (chantier 2)
 Spec : `docs/superpowers/specs/2026-12-13-affichage-regions-design.md` (approuvée) ; plan :
@@ -153,8 +153,8 @@ MCEF modifié est sorti dans son propre mod pour servir aux autres mods de Killi
 - [x] `build` (313 essais unitaires), GameTests 248/248
 - [x] Serveur dédié de développement démarré sans la bibliothèque (`runServer -PsansMcef`, 27/12)
 - [x] Vrai client : bancs `page`, `auth`, `personnage`, `langues`, `clothing` et cadence 120, captures regardées (27/12)
-- [ ] Bibliothèque, à corriger dans son dépôt : son message d'attente ne dit plus au joueur retenu qu'Échap quitte le
-  serveur (le nôtre disait « patientez, ou appuyez sur Échap pour quitter le serveur »)
+- [x] Message d'attente : la bibliothèque 1.1.0 laisse le mod choisir le texte ; le joueur retenu lit de nouveau
+  qu'Échap quitte le serveur (banc `auth` 11/11 le 27/12)
 - [x] Jeu installé hors développement (27/12, `tools\Banc-Installe.ps1`) : client Forge de production 47.4.29 avec les
   jars dans `mods`, serveur dédié de production sans la bibliothèque ; page de mot de passe et création de personnage
   affichées (captures du jeu regardées), aucune erreur de mixin ni de remappage, aucun plantage
@@ -162,3 +162,14 @@ MCEF modifié est sorti dans son propre mod pour servir aux autres mods de Killi
     l'installeur 47.4.29 reste à télécharger (accord nécessaire)
   - [ ] Non essayé : téléchargement de Chromium au premier lancement (natifs copiés du disque ; `-TelechargerNatifs`),
     saisie dans les pages, fenêtre vue sur un vrai écran
+
+## Nuit du 27/12 : choix faits en autonomie, à relire
+- **Licence** : code en GPL-3.0-or-later (le mod se lie à WorldEdit, GPL-3) ; textures, coiffures et vêtements « tous
+  droits réservés ». Une licence libre accordée ne se reprend pas : élargir plus tard reste possible.
+- **Historique** : adresse personnelle remplacée par l'adresse GitHub « noreply » avant la première publication
+  (ancienne branche gardée localement dans `refs/backup/avant-noreply`, à ne jamais pousser).
+- **Reconnexion par adresse** : les adresses de réseau privé sont ignorées, sauf `rememberPrivateAddresses = true`.
+  Derrière un proxy ou un tunnel qui montre la même adresse publique à tous : mettre `rememberAddressHours = 0`.
+- **Skyzer Beyond** a reçu le feu vert pour `erinium_mcef` 1.1.0 ; la session doit prévenir de ce qu'elle y modifie.
+- Mineur différé : un champ `outfit` mal formé sur une carte d'identité n'est pas contrôlé (`IdentityCardItem`).
+
