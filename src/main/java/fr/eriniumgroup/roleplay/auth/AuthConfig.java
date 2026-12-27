@@ -41,6 +41,7 @@ public final class AuthConfig {
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> RESERVED_NAMES;
     private static final ForgeConfigSpec.IntValue REMEMBER_HOURS;
     private static final ForgeConfigSpec.IntValue REMEMBER_ACCOUNTS;
+    private static final ForgeConfigSpec.BooleanValue REMEMBER_PRIVATE;
 
     /** Réservé aux essais : force le module actif ({@code true}) ou inactif ({@code false}) quel que soit le serveur. */
     @Nullable
@@ -79,6 +80,11 @@ public final class AuthConfig {
                         "Au-delà de ce nombre de comptes retenus à la même adresse, aucun d'eux n'est reconnecté sans mot de passe.",
                         "1 : un foyer, une école ou un proxy redemande le mot de passe dès que deux comptes s'en servent.")
                 .defineInRange("rememberMaxAccountsPerAddress", 1, 1, 100);
+        REMEMBER_PRIVATE = builder.comment(
+                        "Retenir aussi les adresses de réseau privé (192.168.x.x, 10.x.x.x, 172.16 à 31...). À n'activer que pour",
+                        "un serveur joué en réseau local : derrière Docker, un routeur ou un tunnel, tous les joueurs d'Internet",
+                        "arrivent sous une même adresse privée et l'un pourrait entrer sur le compte d'un autre.")
+                .define("rememberPrivateAddresses", false);
         builder.pop();
         SPEC = builder.build();
     }
@@ -126,7 +132,8 @@ public final class AuthConfig {
 
     /** La reconnexion par adresse : durée (0 : éteinte) et nombre de comptes admis à une même adresse. */
     public static RememberRules.Settings remember() {
-        return new RememberRules.Settings(REMEMBER_HOURS.get() * 3_600_000L, REMEMBER_ACCOUNTS.get());
+        return new RememberRules.Settings(REMEMBER_HOURS.get() * 3_600_000L, REMEMBER_ACCOUNTS.get(),
+                REMEMBER_PRIVATE.get());
     }
 
     /** Les pseudos de la configuration, en minuscules ; les opérateurs sont ajoutés par l'appelant. */

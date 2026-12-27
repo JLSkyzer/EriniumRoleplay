@@ -162,9 +162,8 @@ Candidats déjà identifiés (non décidés) :
 
 - **WorldGuard** (LGPL-3) est repris : ses sources modifiées doivent rester disponibles à qui reçoit le jar, avec la
   licence (`META-INF/licenses/worldguard/`) et la liste des écarts (`src/worldguard/UPSTREAM.txt`).
-- **WorldEdit** (GPL-3) reste un mod séparé, mais le nôtre se lie à lui. La licence du mod (`All Rights Reserved` dans
-  `gradle.properties`) et la façon de remplir ces deux obligations sont **à trancher avec Killian avant toute
-  distribution à des joueurs**.
+- **WorldEdit** (GPL-3) reste un mod séparé, mais le nôtre se lie à lui. Le code du mod est sous **GPL-3.0-or-later** et
+  son dépôt est public (décidé avec Killian le 2026-12-27) ; les créations graphiques restent tous droits réservés.
 
 ## 9. Carte
 
@@ -305,7 +304,8 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
 - **Reconnexion par adresse** (`auth/logic/RememberRules`, `AuthService#resume`) : une session arrivant de l'adresse d'où le
   mot de passe a été saisi, dans les `rememberAddressHours` heures (24 ; 0 éteint), est libérée à l'arrivée sans page, avec
   un message qui cite `/deconnexion`. Ce qui le refuse : adresse de boucle locale, inconnue (`local:`, canal d'essai) ou
-  portée par la machine du serveur ; mot de passe à changer ; pseudo d'une autre casse ; verrou d'essais ; adresse retenue
+  portée par la machine du serveur ; adresse de réseau privé ou de liaison, sauf `rememberPrivateAddresses = true` (faux par défaut : derrière Docker, un routeur
+  ou un tunnel, tout Internet arrive sous une même adresse privée) ; mot de passe à changer ; pseudo d'une autre casse ; verrou d'essais ; adresse retenue
   par plus de `rememberMaxAccountsPerAddress` comptes (1) ; fichier illisible. Les refus de pseudo et les bannissements
   passent avant (le joueur n'est pas placé). Le délai court depuis le mot de passe : une reconnexion ne le prolonge pas, et
   le réglage du moment s'applique aux adresses déjà retenues (c'est l'heure de saisie qui est gardée, pas une échéance).

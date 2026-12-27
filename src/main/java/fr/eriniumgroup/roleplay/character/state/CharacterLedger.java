@@ -85,6 +85,21 @@ public final class CharacterLedger {
     }
 
     /**
+     * Le personnage en cours n'existe plus sans avoir été effacé : après un arrêt brutal, les données du joueur sont plus
+     * récentes que la liste des personnages. Ses affaires, qui sont sur le joueur, passent alors à {@code target}, à
+     * moins que celui-ci ait déjà les siennes rangées. Vrai si elles lui sont passées.
+     */
+    public boolean adoptOrphan(UUID target, Collection<UUID> known, Collection<UUID> wiped) {
+        Optional<UUID> current = live();
+        if (current.isEmpty() || known.contains(current.get()) || wiped.contains(current.get())
+                || state(target).isPresent()) {
+            return false;
+        }
+        write().putUUID("live", target);
+        return true;
+    }
+
+    /**
      * Passe au personnage {@code target}. {@code capture} range l'état du joueur ; elle n'est appelée que si un autre
      * personnage était en cours. L'état rendu n'est plus dans le registre : il n'en existe qu'un exemplaire.
      */

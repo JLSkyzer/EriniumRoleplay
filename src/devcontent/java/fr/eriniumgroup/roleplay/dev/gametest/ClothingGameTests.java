@@ -1,5 +1,6 @@
 package fr.eriniumgroup.roleplay.dev.gametest;
 
+import net.minecraft.world.entity.Entity;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -383,6 +384,46 @@ public final class ClothingGameTests {
             helper.assertTrue(CharacterService.stage(player) == Stage.CREATING, "pas de nouvelle création");
             create(player, "Nina", "Nouvelle", "f");
             helper.assertTrue(cards(player) == 1 && count(player, Items.DIAMOND) == 0, "affaires revenues");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Après 20 ticks sur l'écran de mort, le jeu retire l'entité du monde mais le joueur reste dans la liste : le serveur
+     * doit continuer à tourner, et le staff ne doit rien pouvoir lui rouvrir.
+     */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void aPlayerLeftOnTheDeathScreenDoesNotStopTheServer(GameTestHelper helper) {
+        SimulatedPlayer player = SimulatedPlayer.rejoin(helper, profile("Vet_Ecran_Mort"), STAND);
+        create(player, "Remi", "Attente", "m");
+        player.die(player.damageSources().generic());
+        player.setHealth(0);
+        // Ce que fait LivingEntity.tickDeath au vingtième tick.
+        player.remove(Entity.RemovalReason.KILLED);
+        helper.runAfterDelay(3, () -> {
+            try (player) {
+                helper.assertTrue(player.server.getPlayerList().getPlayer(player.getUUID()) != null, "joueur parti");
+                helper.assertFalse(CharacterService.startEdit(player), "éditeur rouvert pour un mort");
+                helper.assertFalse(CharacterService.reissueCard(player), "carte rendue à un mort");
+                ServerPlayer revived = player.reviveAsNewPlayer();
+                helper.assertTrue(Wardrobe.of(revived).outfit().contains(new Worn(JEAN, 0)),
+                        "vêtements perdus : " + Wardrobe.of(revived).outfit());
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void aPlayerWipedWhileDeadDoesNotRestartAtTheOldBed(GameTestHelper helper) {
+        try (SimulatedPlayer player = woman(helper, "Vet_Lit")) {
+            BlockPos bed = helper.absolutePos(STAND);
+            player.setRespawnPosition(player.level().dimension(), bed, 0.0F, true, false);
+            player.die(player.damageSources().generic());
+            player.setHealth(0);
+            CharacterService.wipe(player.server, player.getUUID());
+            ServerPlayer revived = player.reviveAsNewPlayer();
+            double distance = revived.position().distanceTo(Vec3.atBottomCenterOf(bed));
+            helper.assertTrue(distance > 3, "le nouveau personnage démarre au lit de l'effacé : " + revived.position());
         }
         helper.succeed();
     }

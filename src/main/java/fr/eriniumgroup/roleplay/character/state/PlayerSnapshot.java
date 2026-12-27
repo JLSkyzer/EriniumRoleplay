@@ -135,6 +135,14 @@ final class PlayerSnapshot {
                 spawn.getFloat("angle"), spawn.getBoolean("forced"), false);
     }
 
+    private static void teleport(ServerPlayer player, ServerLevel level, Vec3 to, float yaw, float pitch) {
+        player.teleportTo(level, to.x, to.y, to.z, yaw, pitch);
+        // Pendant la réapparition, la connexion porte encore l'ancien objet joueur : le nouveau est déplacé à la main.
+        if (player.level() == level) {
+            player.moveTo(to.x, to.y, to.z, yaw, pitch);
+        }
+    }
+
     private static void move(ServerPlayer player, CompoundTag tag) {
         ListTag position = tag.getList("position", Tag.TAG_DOUBLE);
         ResourceKey<Level> dimension = dimension(tag.getString("dimension"));
@@ -142,12 +150,11 @@ final class PlayerSnapshot {
         // La traversée d'un portail ne doit pas renvoyer aussitôt ailleurs un personnage repris dedans.
         player.setPortalCooldown();
         if (position.size() == 3 && level != null) {
-            player.teleportTo(level, position.getDouble(0), position.getDouble(1), position.getDouble(2),
+            teleport(player, level, new Vec3(position.getDouble(0), position.getDouble(1), position.getDouble(2)),
                     tag.getFloat("yaw"), tag.getFloat("pitch"));
         } else {
             ServerLevel overworld = player.server.overworld();
-            Vec3 spawn = worldSpawn(player, overworld);
-            player.teleportTo(overworld, spawn.x, spawn.y, spawn.z, overworld.getSharedSpawnAngle(), 0.0F);
+            teleport(player, overworld, worldSpawn(player, overworld), overworld.getSharedSpawnAngle(), 0.0F);
         }
         if (dimension != null && !player.level().dimension().equals(dimension)) {
             Reference.LOGGER.warn("{} n'a pas pu être ramené dans {}", player.getGameProfile().getName(),

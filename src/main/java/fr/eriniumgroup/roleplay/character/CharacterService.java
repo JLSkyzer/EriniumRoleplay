@@ -306,7 +306,8 @@ public final class CharacterService {
 
     /** Rouvre au joueur l'éditeur complet. Faux s'il n'est pas en jeu avec un personnage. */
     public static boolean startEdit(ServerPlayer target) {
-        if (stage(target) != Stage.PLAYING
+        // Un mort ne recevrait pas l'éditeur et resterait retenu sans page à sa réapparition.
+        if (target.isDeadOrDying() || stage(target) != Stage.PLAYING
                 || CharacterData.get(target.server).account(target.getUUID()).active() == null) {
             return false;
         }
@@ -345,7 +346,7 @@ public final class CharacterService {
     /** Remet la carte du personnage actif. Faux s'il n'y en a pas. */
     public static boolean reissueCard(ServerPlayer target) {
         CharacterRecord record = CharacterData.get(target.server).account(target.getUUID()).active();
-        if (record == null) {
+        if (record == null || target.isDeadOrDying()) {
             return false;
         }
         giveCard(target, record);

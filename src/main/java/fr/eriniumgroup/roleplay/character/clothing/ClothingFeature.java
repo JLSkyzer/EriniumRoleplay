@@ -180,6 +180,11 @@ public final class ClothingFeature {
 
     /** Une tenue qui a changé, de quelque façon que ce soit, est annoncée au plus une fois par tick. */
     private static void announce(ServerPlayer player) {
+        // Mort depuis 20 ticks ou parti au générique de l'End, il reste dans la liste des joueurs, mais Forge a retiré
+        // ses capacités : sa garde-robe n'existe plus jusqu'à sa réapparition.
+        if (player.isRemoved()) {
+            return;
+        }
         List<Worn> outfit = Wardrobe.of(player).outfit();
         if (!outfit.equals(ANNOUNCED.get(player.getUUID()))) {
             ANNOUNCED.put(player.getUUID(), outfit);

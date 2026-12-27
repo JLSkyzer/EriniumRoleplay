@@ -51,6 +51,8 @@ if (-not $EnSession) {
     ) | Set-Content -Path (Join-Path $serveur 'server.properties') -Encoding ASCII
     # Sans les personnages : l'essai porte sur le mot de passe seul.
     @('[character]', 'mode = "OFF"') | Set-Content -Path (Join-Path $serveur 'config\erinium_roleplay-character.toml') -Encoding ASCII
+    # Le banc joue sur l'adresse privee du commutateur virtuel.
+    @('[auth]', 'rememberPrivateAddresses = true') | Set-Content -Path (Join-Path $serveur 'config\erinium_roleplay-auth.toml') -Encoding ASCII
     $options = Join-Path $client 'options.txt'
     $modele = Join-Path $racine 'run-personnage\options.txt'
     if (-not (Test-Path $options) -and (Test-Path $modele)) { Copy-Item $modele $options }

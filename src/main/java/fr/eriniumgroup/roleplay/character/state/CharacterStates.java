@@ -1,5 +1,7 @@
 package fr.eriniumgroup.roleplay.character.state;
 
+import fr.eriniumgroup.roleplay.character.data.CharacterData;
+import fr.eriniumgroup.roleplay.character.data.CharacterRecord;
 import fr.eriniumgroup.roleplay.character.clothing.Clothes;
 import fr.eriniumgroup.roleplay.character.clothing.Worn;
 import fr.eriniumgroup.roleplay.character.clothing.data.Wardrobe;
@@ -41,6 +43,15 @@ public final class CharacterStates {
                     player.getGameProfile().getName());
             return CharacterLedger.Outcome.BLOCKED;
         }
+        CharacterData data = CharacterData.get(player.server);
+        if (!data.blocked()) {
+            CharacterData.Account account = data.account(player.getUUID());
+            if (ledger.adoptOrphan(character, account.characters().stream().map(CharacterRecord::id).toList(),
+                    account.wiped())) {
+                Reference.LOGGER.warn("{} : le personnage en cours n'existe plus (arrêt brutal ?), ses affaires passent "
+                        + "au personnage {}.", player.getGameProfile().getName(), character);
+            }
+        }
         CharacterLedger.Outcome[] outcome = new CharacterLedger.Outcome[1];
         PlayerHold.suspend(player, () -> {
             CharacterLedger.Switch change = ledger.switchTo(character, () -> {
@@ -75,7 +86,8 @@ public final class CharacterStates {
     public static List<Worn> outfit(ServerPlayer player, UUID character) {
         CharacterLedger ledger = ledger(player);
         if (ledger.live().map(character::equals).orElse(true)) {
-            return Wardrobe.of(player).outfit();
+            // Sans garde-robe pour un joueur retiré (mort, générique de l'End) : rien à montrer, pas d'erreur.
+            return player.getCapability(Wardrobe.CAPABILITY).map(Wardrobe::outfit).orElse(List.of());
         }
         return ledger.state(character)
                 .map(state -> Wardrobe.outfitOf(state.getCompound("wardrobe")))

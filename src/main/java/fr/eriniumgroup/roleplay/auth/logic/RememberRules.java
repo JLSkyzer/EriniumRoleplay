@@ -14,11 +14,17 @@ import java.util.regex.Pattern;
  * <p>Jamais retenues : la boucle locale, l'adresse « toute machine », la multidiffusion, tout ce qui n'est pas une
  * adresse (partie solo, canal d'essai) et les adresses de la machine du serveur elle-même : un tunnel ou un proxy posé à
  * côté du serveur fait arriver tout le monde sous l'une d'elles.
+ *
+ * <p>Les adresses de réseau privé ou de liaison ne le sont que sur réglage : une passerelle Docker, un routeur ou un tunnel
+ * sur une autre machine fait arriver tous les joueurs d'Internet sous une même adresse de ce genre.
  */
 public final class RememberRules {
 
-    /** La durée (0 : fonction éteinte) et le nombre de comptes qu'une même adresse peut faire reconnecter. */
-    public record Settings(long durationMillis, int maxAccountsPerAddress) {
+    /**
+     * La durée (0 : fonction éteinte), le nombre de comptes qu'une même adresse peut faire reconnecter, et si les
+     * adresses d'un réseau privé sont retenues.
+     */
+    public record Settings(long durationMillis, int maxAccountsPerAddress, boolean privateAddresses) {
     }
 
     private static final String OCTET = "(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])";
@@ -29,11 +35,23 @@ public final class RememberRules {
     }
 
     /** La forme retenue d'une adresse, ou rien si elle ne doit jamais l'être. */
-    public static Optional<String> eligible(@Nullable String address, Predicate<InetAddress> ownAddress) {
+    public static Optional<String> eligible(@Nullable String address, Predicate<InetAddress> ownAddress,
+                                            boolean privateAddresses) {
         return literal(address)
                 .filter(a -> !a.isLoopbackAddress() && !a.isAnyLocalAddress() && !a.isMulticastAddress())
+                .filter(a -> privateAddresses || !privateNetwork(a))
                 .filter(a -> !ownAddress.test(a))
                 .map(InetAddress::getHostAddress);
+    }
+
+    /** Réseau privé (10/8, 172.16/12, 192.168/16, fc00::/7, 100.64/10) ou adresse de liaison. */
+    private static boolean privateNetwork(InetAddress address) {
+        if (address.isSiteLocalAddress() || address.isLinkLocalAddress()) {
+            return true;
+        }
+        byte[] bytes = address.getAddress();
+        return bytes.length == 16 ? (bytes[0] & 0xFE) == 0xFC
+                : (bytes[0] & 0xFF) == 100 && (bytes[1] & 0xC0) == 64;
     }
 
     /** Le mot de passe saisi à {@code at} vaut-il encore à {@code now} ? Une date à venir n'est pas crue. */

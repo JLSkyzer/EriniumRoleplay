@@ -35,6 +35,28 @@ class CharacterLedgerTest {
     }
 
     @Test
+    void aCharacterLostByACrashHandsItsBelongingsToTheNextOne() {
+        CompoundTag persisted = new CompoundTag();
+        CharacterLedger ledger = new CharacterLedger(persisted);
+        ledger.adopt(ANNA);
+        assertTrue(ledger.adoptOrphan(BRUNO, List.of(BRUNO), List.of()));
+        assertEquals(Outcome.SAME, ledger.switchTo(BRUNO, mustNotCapture()).outcome());
+    }
+
+    @Test
+    void belongingsStayWithAKnownAWipedOrAnAlreadyStoredCharacter() {
+        CompoundTag persisted = new CompoundTag();
+        CharacterLedger ledger = new CharacterLedger(persisted);
+        ledger.adopt(ANNA);
+        assertFalse(ledger.adoptOrphan(BRUNO, List.of(ANNA, BRUNO), List.of()), "Anna existe");
+        assertFalse(ledger.adoptOrphan(BRUNO, List.of(BRUNO), List.of(ANNA)), "Anna est effacée : à détruire");
+        ledger.switchTo(BRUNO, holding("sac d'Anna"));
+        ledger.switchTo(ANNA, holding("sac de Bruno"));
+        assertFalse(ledger.adoptOrphan(BRUNO, List.of(BRUNO), List.of()), "Bruno a déjà les siennes");
+        assertEquals(ANNA, ledger.live().orElseThrow());
+    }
+
+    @Test
     void theFirstSwitchAdoptsTheCurrentBelongings() {
         CompoundTag persisted = new CompoundTag();
         CharacterLedger.Switch done = new CharacterLedger(persisted).switchTo(ANNA, mustNotCapture());

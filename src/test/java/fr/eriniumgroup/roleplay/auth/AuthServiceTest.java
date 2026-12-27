@@ -76,7 +76,7 @@ class AuthServiceTest {
         now = new AtomicLong(1_700_000_000_000L);
         delays = new ArrayList<>();
         reserved = Set.of("killian");
-        remember = new RememberRules.Settings(24 * HOUR, 1);
+        remember = new RememberRules.Settings(24 * HOUR, 1, false);
         ownAddress = address -> false;
         store = AccountStore.load(dir.resolve("accounts.json"), Runnable::run);
         policy = new AttemptPolicy(now::get, Settings.defaults());
@@ -611,16 +611,16 @@ class AuthServiceTest {
     void shorteningOrDisablingTheDurationAppliesAtOnce() throws Exception {
         loggedInFrom("Alice", HOME);
         now.addAndGet(2 * HOUR);
-        remember = new RememberRules.Settings(HOUR, 1);
+        remember = new RememberRules.Settings(HOUR, 1, false);
         assertFalse(resume("Alice", HOME));
-        remember = new RememberRules.Settings(0, 1);
+        remember = new RememberRules.Settings(0, 1, false);
         assertFalse(resume("Alice", HOME));
     }
 
     @Test
     void aLoginWhileDisabledErasesTheOldAddress() throws Exception {
         loggedInFrom("Alice", HOME);
-        remember = new RememberRules.Settings(0, 1);
+        remember = new RememberRules.Settings(0, 1, false);
         assertEquals(AuthResult.OK, login(from("Alice", HOME), STRONG));
         assertEquals(null, store.find("alice").orElseThrow().remembered(), "aucune adresse gardée quand c'est éteint");
     }
@@ -636,6 +636,7 @@ class AuthServiceTest {
 
     @Test
     void anAddressOfTheServerItselfNeverOpens() throws Exception {
+        remember = new RememberRules.Settings(24 * HOUR, 1, true);
         loggedInFrom("Alice", "192.168.1.10");
         assertTrue(resume("Alice", "192.168.1.10"));
         ownAddress = address -> address.getHostAddress().equals("192.168.1.10");
@@ -703,7 +704,7 @@ class AuthServiceTest {
         loggedInFrom("Bruno", HOME);
         assertFalse(resume("Alice", HOME), "Bruno, ou n'importe qui derrière le même proxy, ne devient pas Alice");
         assertFalse(resume("Bruno", HOME));
-        remember = new RememberRules.Settings(24 * HOUR, 2);
+        remember = new RememberRules.Settings(24 * HOUR, 2, false);
         assertTrue(resume("Alice", HOME), "réglage relevé par l'administrateur (foyer)");
     }
 

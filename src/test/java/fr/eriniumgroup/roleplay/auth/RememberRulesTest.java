@@ -18,13 +18,12 @@ class RememberRulesTest {
     private static final long HOUR = 3_600_000L;
 
     private static Optional<String> eligible(String address) {
-        return RememberRules.eligible(address, NOT_OURS);
+        return RememberRules.eligible(address, NOT_OURS, false);
     }
 
     @Test
     void anOrdinaryAddressIsKept() {
         assertEquals(Optional.of("203.0.113.7"), eligible("203.0.113.7"));
-        assertEquals(Optional.of("192.168.1.20"), eligible("192.168.1.20"));
         assertTrue(eligible("2001:db8::1").isPresent());
     }
 
@@ -49,15 +48,29 @@ class RememberRulesTest {
     void anAddressOfTheServerMachineItselfIsNeverKept() {
         // Un tunnel ou un proxy posé sur la même machine peut viser l'adresse du réseau au lieu de la boucle locale.
         Predicate<InetAddress> ours = address -> address.getHostAddress().equals("192.168.1.10");
-        assertEquals(Optional.empty(), RememberRules.eligible("192.168.1.10", ours));
-        assertEquals(Optional.of("192.168.1.11"), RememberRules.eligible("192.168.1.11", ours));
+        assertEquals(Optional.empty(), RememberRules.eligible("192.168.1.10", ours, true));
+        assertEquals(Optional.of("192.168.1.11"), RememberRules.eligible("192.168.1.11", ours, true));
+    }
+
+    @Test
+    void privateNetworkAddressesAreKeptOnlyWhenAsked() {
+        // Derrière une passerelle, tout Internet arrive sous l'une d'elles.
+        for (String address : new String[] {"10.0.0.5", "172.17.0.1", "192.168.1.20", "100.100.1.1", "169.254.3.4",
+                "fe80::1", "fd12:3456::1"}) {
+            assertEquals(Optional.empty(), eligible(address), address);
+            assertTrue(RememberRules.eligible(address, NOT_OURS, true).isPresent(), address);
+        }
+        for (String open : new String[] {"100.63.255.255", "100.128.0.1", "172.32.0.1", "8.8.8.8"}) {
+            assertTrue(eligible(open).isPresent(), open);
+        }
     }
 
     @Test
     void theSameAddressWrittenDifferentlyGivesTheSameKey() {
         assertEquals(eligible("2001:db8::1"), eligible("2001:0DB8:0:0:0:0:0:1"));
         assertEquals(eligible("203.0.113.7"), eligible("::ffff:203.0.113.7"));
-        assertEquals(eligible("fe80::1"), eligible("fe80::1%12"));
+        assertEquals(RememberRules.eligible("fe80::1", NOT_OURS, true),
+                RememberRules.eligible("fe80::1%12", NOT_OURS, true));
     }
 
     @Test

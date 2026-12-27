@@ -107,7 +107,8 @@ public final class AuthService {
                 || !RememberRules.stillValid(remembered.at(), now.getAsLong(), settings.durationMillis())) {
             return false;
         }
-        boolean sameAddress = RememberRules.eligible(session.address(), ownAddress)
+        boolean sameAddress = RememberRules
+                .eligible(session.address(), ownAddress, settings.privateAddresses())
                 .map(remembered.address()::equals).orElse(false);
         if (!sameAddress || store.countRememberedAt(remembered.address()) > settings.maxAccountsPerAddress()
                 || !policy.canTry(key, session.address()).allowed()) {
@@ -126,10 +127,11 @@ public final class AuthService {
 
     /** Ce qu'un mot de passe saisi maintenant par cette session fait retenir, ou {@code null}. */
     private Account.Remembered entry(AuthSession session) {
-        if (remember.get().durationMillis() <= 0) {
+        RememberRules.Settings settings = remember.get();
+        if (settings.durationMillis() <= 0) {
             return null;
         }
-        return RememberRules.eligible(session.address(), ownAddress)
+        return RememberRules.eligible(session.address(), ownAddress, settings.privateAddresses())
                 .map(address -> new Account.Remembered(address, now.getAsLong())).orElse(null);
     }
 
