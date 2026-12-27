@@ -3,17 +3,16 @@ package fr.eriniumgroup.roleplay.dev;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.Window;
+import fr.eriniumgroup.mcef.client.MCEF;
+import fr.eriniumgroup.mcef.client.MCEFBrowser;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
 import fr.eriniumgroup.roleplay.auth.AuthConfig;
 import fr.eriniumgroup.roleplay.auth.AuthFeature;
 import fr.eriniumgroup.roleplay.auth.data.Account;
 import fr.eriniumgroup.roleplay.auth.data.PasswordHasher;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEF;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEFBrowser;
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
@@ -312,14 +311,8 @@ public final class AuthFlow {
     }
 
     private static void run(Minecraft minecraft, String script) {
-        try {
-            Field field = WebScreen.class.getDeclaredField("browser");
-            field.setAccessible(true);
-            MCEFBrowser browser = (MCEFBrowser) field.get(minecraft.screen);
-            browser.executeJavaScript(script, browser.getURL(), 0);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        MCEFBrowser browser = ((WebScreen) minecraft.screen).browser();
+        browser.executeJavaScript(script, browser.getURL(), 0);
     }
 
     private synchronized void note(String name, boolean ok) {

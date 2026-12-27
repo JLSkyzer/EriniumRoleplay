@@ -31,6 +31,14 @@ description='''${mod_description}'''
     ordering="AFTER"
     side="BOTH"
 
+# Pages web (Chromium) : mod erinium_mcef, obligatoire chez le joueur ; un serveur dedie n'en a pas besoin.
+[[dependencies.${mod_id}]]
+    modId="erinium_mcef"
+    mandatory=true
+    versionRange="[1.0,2)"
+    ordering="AFTER"
+    side="CLIENT"
+
 # WorldEdit est un mod separe et obligatoire : le coeur de WorldGuard integre s'appuie dessus.
 [[dependencies.${mod_id}]]
     modId="worldedit"

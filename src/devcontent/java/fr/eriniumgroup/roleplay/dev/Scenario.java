@@ -1,9 +1,8 @@
 package fr.eriniumgroup.roleplay.dev;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEFBrowser;
-import java.lang.reflect.Field;
+import fr.eriniumgroup.mcef.client.MCEFBrowser;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
 import java.util.ArrayDeque;
 import java.util.Queue;
 import java.util.function.Consumer;
@@ -102,13 +101,7 @@ abstract class Scenario {
     }
 
     static void run(Minecraft minecraft, String script) {
-        try {
-            Field field = WebScreen.class.getDeclaredField("browser");
-            field.setAccessible(true);
-            MCEFBrowser browser = (MCEFBrowser) field.get(minecraft.screen);
-            browser.executeJavaScript(script, browser.getURL(), 0);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        MCEFBrowser browser = ((WebScreen) minecraft.screen).browser();
+        browser.executeJavaScript(script, browser.getURL(), 0);
     }
 }

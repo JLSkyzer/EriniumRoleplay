@@ -15,9 +15,11 @@ Propriétaire : Killian. Langue de travail : **français**, y compris commentair
 ## Stack (état réel du dépôt)
 
 - `mod_id` = `erinium_roleplay`, groupe `fr.eriniumgroup`, paquet racine `fr.eriniumgroup.roleplay`, classe `@Mod` : `EriniumRoleplay`.
-- Fonctionnalités : pages web MCEF (`client/web/mcef/`) et **protection des zones** (`protection/`, cœur de WorldGuard dans
-  `src/worldguard/`, voir `ARCHITECTURE.md` §12). Dépendance obligatoire : **WorldEdit 7.2.15**, jar lu dans
-  `sourcemodforintegration/worldedit/` (sans lui le build s'arrête), jamais fusionné dans le nôtre.
+- Fonctionnalités : interfaces en pages web (§ « Pages web » ci-dessous), parcours du joueur (mot de passe `auth/`,
+  personnage, apparence et vêtements `character/`) et **protection des zones** (`protection/`, cœur de WorldGuard dans
+  `src/worldguard/`, voir `ARCHITECTURE.md` §12). Dépendances obligatoires, jamais fusionnées dans notre jar : **WorldEdit
+  7.2.15** (jar lu dans `sourcemodforintegration/worldedit/`, sans lui le build s'arrête) et, chez le joueur seulement,
+  **erinium_mcef** (jar pris dans les Releases GitHub de son dépôt).
 - Les GameTests sont dans `src/devcontent/java/.../dev/gametest/` (jamais dans le jar), avec leur structure vide
   générée par `tools/Generer-StructureVide.py`.
 - `sourcemodforintegration/` (jar + doc d'API de WorldEdit 7.2.15) et `toreworkandaddtothemod/` (sources de WorldGuard 7.0.x)
@@ -47,11 +49,13 @@ powershell -File tools\Lancer-Probe.ps1   # banc de cadence des pages web (verro
 - `gradle.properties` est lu en ISO-8859-1 : **ASCII seulement**, aucun accent.
 - Ne jamais écrire `${` dans un commentaire de `mods.toml` (il est interprété et casse `processResources`).
 
-## Pages web (MCEF)
+## Pages web (mod `erinium_mcef`)
 
-Tous les GUI du mod seront des pages Chromium (MCEF intégré dans `client/web/mcef/`, voir `ARCHITECTURE.md` §11). Le fork de
-java-cef est `github.com/JLSkyzer/erinium-java-cef`, branche `erinium/2.1.6` (clone local : `D:\Mods Minecraft\erinium-java-cef`) ;
-après un commit du fork : `tools\Synchroniser-JavaCef.ps1`. Cadence des pages : `GuiFrameRate` (30/60/120) ; banc : `tools\Lancer-Probe.ps1 [-Cadence 60|120]`.
+Tous les GUI du mod seront des pages Chromium (voir `ARCHITECTURE.md` §11). Chromium dans le jeu est un **mod à part**,
+`erinium_mcef` (dépôt public `github.com/JLSkyzer/erinium-mcef`, clone de travail `M:\srv\projet\erinium-mcef`), qui sert
+aussi à d'autres mods : une correction de MCEF, de java-cef ou des natifs se fait **là-bas**, puis on monte
+`erinium_mcef_version` dans `gradle.properties`. Ici : `client/web/RoleplayPages` et les écrans. Banc de cadence :
+`tools\Lancer-Probe.ps1 [-Cadence 60|120]`.
 
 ## Règles de code
 

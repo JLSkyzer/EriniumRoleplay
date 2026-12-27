@@ -50,7 +50,7 @@ class RawTextTest {
             // noms de fils d'exécution et de tâches internes
             "WorldGuard.java \"WorldGuard Task Executor - %s\"", "RegionContainerImpl.java \"WorldGuard Region I/O\"",
             "ChunkHashTable.java \"WorldGuard Region Chunk Table - \"", "SamplerBuilder.java \"WorldGuard Sampler\"",
-            "MCEF.java \"MCEF-Shutdown\"", "ProgressTimerMixin.java \"WorldEdit Progress\"",
+            "ProgressTimerMixin.java \"WorldEdit Progress\"",
             // expressions régulières, algorithmes, noms de champs et de protocoles
             "Flag.java \"^[:A-Za-z0-9\\\\-]{1,40}$\"", "ProtectedRegion.java \"^[A-Za-z0-9_,'\\\\-\\\\+/]{1,}$\"",
             "WorldGuardExceptionConverter.java \"^For input string: \\\"(.*)\\\"$\"",
@@ -62,8 +62,7 @@ class RawTextTest {
             "RememberRules.java \"[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*\"",
             "PasswordHasher.java \"PBKDF2WithHmacSHA256\"", "AttemptPolicy.java \"[0-9A-Fa-f:.]+\"",
             "AuthRules.java \"[A-Za-z0-9_]{3,16}\"", "OwnerText.java \"[&§][0-9A-Fa-fK-Ok-oRr]|`[A-Za-z0-9]\"",
-            "OwnerText.java \"[\\\\p{Cntrl}\\\\s]+\"", "CefUtil.java \"MCEF/2\"", "MCEFDownloader.java \"SHA-256\"",
-            "MCEF.java \"META-INF/MANIFEST.MF\"", "ModScheme.java \"OK\"", "MCEFPlatform.java \"mac os x\"",
+            "OwnerText.java \"[\\\\p{Cntrl}\\\\s]+\"",
             // représentations internes (toString), jamais affichées
             "MemoryRegionDatabase.java \"MEMORY\"", "ProtectedRegion.java \"ProtectedRegion{\"",
             "PasswordHasher.java \"Hash[iterations=\"", "AuthRequestPacket.java \"AuthRequestPacket[action=\"",
@@ -72,10 +71,9 @@ class RawTextTest {
             // phrases du lecteur de commandes, reconnues pour être remplacées par une clé
             "RegionCommandBridge.java \"Too few arguments\"", "RegionCommandBridge.java \"Too many arguments\"",
             "RegionCommandBridge.java \"Unknown flag\"",
-            // contexte écrit au journal, ou réponse à une page étrangère au mod
+            // contexte écrit au journal
             "MovementHandler.java \"suivi de \"", "RegionViewHandler.java \"affichage des regions\"",
             "RegionPageHandler.java \"page des regions\"", "ForgeSessionManager.java \"session de \"",
-            "WebBridge.java \"page refusée\"",
             // champ du catalogue des vêtements, et noms sous lesquels le jeu écrit la faim
             "ClothingCatalog.java \"hidesUnderwear\"", "PlayerSnapshot.java \"foodLevel\"",
             "PlayerSnapshot.java \"foodSaturationLevel\"", "PlayerSnapshot.java \"foodTickTimer\"",

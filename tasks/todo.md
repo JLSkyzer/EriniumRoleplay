@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour : 2026-12-26
+Mis à jour : 2026-12-27
 
 ## Fait
 - [x] Carte retenue : Colorado River v1.0 (conversion 1.7.10 → 1.20.1 déjà testée par Killian)
@@ -145,3 +145,14 @@ Pack validé par Killian le 26/12. Conception : `docs/superpowers/specs/2026-12-
 - [x] F. Banc filmé, relecture, vidéo (26/12 : `tools\Banc-Fenetre.ps1 -Banc film`, puis
   `vetements-garde-robe-2026-12-26.mp4` dans les vidéos de Killian)
   - [ ] Killian : regarder la vidéo et essayer en jeu
+
+## Pages web dans un mod à part, `erinium_mcef` (chantier 7, demandé le 26/12)
+MCEF modifié est sorti dans son propre mod pour servir aux autres mods de Killian ; la copie embarquée ici est retirée
+(`ARCHITECTURE.md` §11). Le joueur installe `erinium_mcef` à côté du mod ; le serveur dédié n'en a pas besoin.
+- [x] Dépendance prise dans la vraie Release `v1.0.0` (dépôt `ivy`, empreinte égale à celle de la Release)
+- [x] `build` (313 essais unitaires), GameTests 248/248
+- [ ] Serveur dédié démarré sans la bibliothèque (`-PsansMcef`, `logs\essai-serveur.ps1`)
+- [x] Vrai client : bancs `page`, `auth`, `personnage`, `langues`, `clothing` et cadence 120, captures regardées (27/12)
+- [ ] Bibliothèque, à corriger dans son dépôt : son message d'attente ne dit plus au joueur retenu qu'Échap quitte le
+  serveur (le nôtre disait « patientez, ou appuyez sur Échap pour quitter le serveur »)
+- [ ] Non essayé : jeu installé hors développement (les deux jars dans `mods` d'un Forge 47 ordinaire)

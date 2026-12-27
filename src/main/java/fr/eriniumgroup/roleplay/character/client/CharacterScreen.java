@@ -5,15 +5,14 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.math.Axis;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.appearance.Catalog;
 import fr.eriniumgroup.roleplay.character.clothing.Worn;
 import fr.eriniumgroup.roleplay.character.clothing.client.ClothingStore;
 import fr.eriniumgroup.roleplay.character.network.CharacterRequestPacket;
 import fr.eriniumgroup.roleplay.client.ClientExits;
-import fr.eriniumgroup.roleplay.client.web.PageTexts;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.core.Reference;
+import fr.eriniumgroup.roleplay.client.web.RoleplayPages;
 import fr.eriniumgroup.roleplay.core.network.Network;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -42,7 +41,7 @@ import java.util.Set;
  */
 public final class CharacterScreen extends WebScreen {
 
-    private static final String URL = "mod://" + Reference.MOD_ID + "/character/index.html";
+    private static final String PATH = "character/index.html";
     private static final int MAX_REQUEST = 4096;
     /** Ce que la page envoie au serveur telle quelle. */
     private static final Set<String> FOR_SERVER = Set.of("create", "select", "new", "back", "edit", "cancel");
@@ -68,7 +67,7 @@ public final class CharacterScreen extends WebScreen {
     }
 
     private CharacterScreen(JsonObject state, Relay relay) {
-        super(Component.translatable("character.page.title"), URL, relay);
+        super(RoleplayPages.PAGES, Component.translatable("character.page.title"), PATH, relay);
         this.state = state;
         this.relay = relay;
         relay.screen = this;
@@ -120,7 +119,7 @@ public final class CharacterScreen extends WebScreen {
     /** L'état du serveur plus ce que seul le client sait : textes, catalogue, langue. */
     private JsonObject enriched() {
         JsonObject copy = state.deepCopy();
-        copy.add("strings", PageTexts.translated("character."));
+        copy.add("strings", RoleplayPages.PAGES.texts("character."));
         copy.add("catalog", catalogJson());
         copy.add("initial", preview.toJson());
         String language = Minecraft.getInstance().getLanguageManager().getSelected();

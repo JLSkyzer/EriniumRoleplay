@@ -33,6 +33,6 @@ $run = 'runClient' + $Banc.Substring(0, 1).ToUpper() + $Banc.Substring(1)
 & powershell -NoProfile -ExecutionPolicy Bypass -File C:\srv\outils\en-session.ps1 -Fichier $cmd -MaxMinutes $MaxMinutes | Out-Null
 $code = $LASTEXITCODE
 Get-Content "$cmd.log" -ErrorAction SilentlyContinue |
-    Select-String -Pattern '\[film\]|\[tenues\]|\[personnage\]|\[page\]|\[auth\]|\[langues\]|\[capture\]|erinium-web|BUILD|What went wrong|Exception' |
+    Select-String -Pattern '\[film\]|\[tenues\]|\[personnage\]|\[page\]|\[auth\]|\[langues\]|\[capture\]|erinium-mcef|BUILD|What went wrong|Exception' |
     Select-Object -First 60 | ForEach-Object { $_.Line }
 exit $code

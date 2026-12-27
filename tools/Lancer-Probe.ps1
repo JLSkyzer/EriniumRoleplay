@@ -47,15 +47,20 @@ foreach ($cle in $voulues.Keys) {
 Write-Lignes $options $lignes
 # La fenetre anticipee de Forge se montre avec le focus : coupee pour ce dossier de jeu.
 Write-Lignes (Join-Path $run 'config\fml.toml') @('earlyWindowControl = false')
-# MCEF hors ligne : aucun telechargement, les natifs sont ceux du fork compiles ici (tools\Compiler-Windows.ps1 du fork).
+# MCEF hors ligne : aucun telechargement, les natifs sont ceux deja installes, ou ceux du fork compiles sur cette machine.
 $skip = if ($Telecharger) { 'false' } else { 'true' }
 Write-Lignes (Join-Path $run 'config\mcef\mcef.properties') @("skip-download=$skip", 'use-cache=false', "gui-frame-rate=$Cadence")
 
-# Natifs : ../build/mcef-libraries/<plateforme> depuis le dossier de jeu (CefDownloadMixin, environnement de developpement).
+# Natifs : ../build/mcef-libraries/<plateforme> depuis le dossier de jeu (mod erinium_mcef, environnement de developpement).
 $cible = Join-Path $racine 'build\mcef-libraries\windows_amd64'
-$dll = Join-Path $Natifs 'jcef.dll'
-if (-not (Test-Path $dll)) { throw "Natifs introuvables : $dll (compiler le fork avec tools\Compiler-Windows.ps1)" }
-$aCopier = -not $Telecharger -and (-not (Test-Path (Join-Path $cible 'jcef.dll')) -or
+# Pas de Join-Path : il echoue quand le lecteur du clone n'existe pas, Test-Path repond seulement faux.
+$dll = "$Natifs\jcef.dll"
+# Sans le clone du fork sur cette machine (le mini PC), les natifs deja installes servent tels quels.
+$compiles = Test-Path $dll
+if (-not $Telecharger -and -not $compiles -and -not (Test-Path (Join-Path $cible 'jcef.dll'))) {
+    throw "Natifs introuvables : $dll (compiler le fork avec tools\Compiler-Windows.ps1) et rien dans $cible"
+}
+$aCopier = -not $Telecharger -and $compiles -and (-not (Test-Path (Join-Path $cible 'jcef.dll')) -or
     (Get-FileHash $dll).Hash -ne (Get-FileHash (Join-Path $cible 'jcef.dll')).Hash)
 $sauvegarde = Join-Path $racine 'build\mcef-libraries.sauvegarde'
 if ($Telecharger) {

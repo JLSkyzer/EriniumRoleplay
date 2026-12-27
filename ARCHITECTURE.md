@@ -32,13 +32,12 @@ EriniumRoleplay/
 │   │   ├── EriniumRoleplay.java    @Mod : branche les fonctionnalités, aucune logique
 │   │   ├── core/                   Reference (MOD_ID, LOGGER), configuration, utilitaires communs
 │   │   ├── client/                 initialisation client (ne se charge jamais sur serveur dédié)
-│   │   │   └── web/mcef/           pages web Chromium (MCEF intégré, voir §11)
+│   │   │   └── web/                espace de noms des pages web (bibliothèque erinium_mcef, voir §11)
 │   │   ├── mixin/                  mixins et accessors (+ mixin/client/)
 │   │   └── <fonctionnalité>/       un paquet par fonctionnalité (voir §4)
 │   ├── main/resources/             mods.toml, pack.mcmeta, erinium_roleplay.mixins.json, assets/, data/
-│   ├── jcef/java/                  classes org.cef.* de notre fork de java-cef (copiées, voir §11)
 │   ├── worldguard/                 cœur de WorldGuard 7.0.x repris (LGPL-3), écarts dans UPSTREAM.txt (voir §12)
-│   ├── devcontent/                 contenu d'essai (banc de cadence, GameTests), jamais dans le jar
+│   ├── devcontent/                 contenu d'essai (bancs à vrai client, GameTests), jamais dans le jar
 │   ├── generated/resources/        sortie de `runData` (versionnée)
 │   └── test/java/                  tests unitaires JUnit 5 (logique pure)
 ├── sourcemodforintegration/        mods tiers à intégrer : jar + documentation d'API (WorldEdit 7.2.15)
@@ -111,11 +110,10 @@ d'ouverture de la garde-robe, tenue d'un joueur, refus).
 ## 7. Mixins
 
 - Configuration : `src/main/resources/erinium_roleplay.mixins.json`, paquet `fr.eriniumgroup.roleplay.mixin`
-  (`client` pour ceux qui visent des classes client). Sept mixins clients : quatre pour MCEF (§11),
-  `CefDownloadMixin` (`ClientPackSource.<clinit>`), `CefInitMixin` (`Minecraft#setScreen`), `CefRenderUpdateMixin`
-  (boucle de messages CEF par image) et `CefWindowsShutdownMixin` (`Minecraft#close`), `PlayerInfoMixin` (skin et
+  (`client` pour ceux qui visent des classes client). Trois mixins clients : `PlayerInfoMixin` (skin et
   modèle des joueurs qui ont un personnage, §15), `PlayerRendererMixin` (seconde couche du skin masquée, manches à la
-  première personne, §17) et `PlayerModelMixin` (jambes sous une jupe : pas raccourci, genoux joints assis, §17). Le contenu d'essai a sa propre
+  première personne, §17) et `PlayerModelMixin` (jambes sous une jupe : pas raccourci, genoux joints assis, §17). Les
+  mixins de Chromium sont dans la bibliothèque `erinium_mcef` (§11). Le contenu d'essai a sa propre
   configuration (`erinium_roleplay.devcontent.mixins.json`), passée au seul run `clientProbe`.
 - Connexion par mot de passe (§13) : `auth.EntityTriggerMixin` (`Entity#isIgnoringBlockTriggers` : une session gelée ne
   déclenche ni plaque ni fil-piège), `auth.PlayerListAuthMixin` (`PlayerList#canPlayerLogin`, refus d'un pseudo ; `placeNewPlayer`,
@@ -138,6 +136,7 @@ Dépendances câblées :
 |---|---|---|
 | **WorldEdit 7.2.15** (mod) | obligatoire, **jamais dans notre jar** : jar lu dans `sourcemodforintegration/worldedit/`, déclaré dans `mods.toml` | GPL-3 |
 | Cœur de **WorldGuard** 7.0.x | sources copiées dans `src/worldguard/`, compilées dans le jar (voir §12) | LGPL-3 |
+| **erinium_mcef** 1.0.0 (mod, pages web) | obligatoire **chez le joueur seulement**, jamais dans notre jar ; jars des Releases GitHub (voir §11) | LGPL-2.1-or-later |
 | **erinium_rank_renewed** 1.0.1 (mod) | **facultatif**, jamais dans notre jar ; dépôt Maven de Killian (voir §16) | projet de Killian |
 | SquirrelID 0.3.2, SnakeYAML 2.0 | fusionnés dans le jar (`embed`) | LGPL-3, Apache-2.0 |
 
@@ -185,53 +184,45 @@ La carte décompressée va dans `maps/` (non versionné) ou dans `run-server/wor
 | GameTests | `.\gradlew runGameTestServer` |
 | Génération de données | `.\gradlew runData` |
 | Captures de l'affichage des régions (client, sous le verrou) | `.\gradlew runClientRegions` |
-| Banc de cadence des pages web (sous le verrou de lancement) | `powershell -File tools\Lancer-Probe.ps1` |
+| Banc de cadence des pages web (fenêtre, sous le verrou, `-Sensible`) | `powershell -File tools\Lancer-Probe.ps1` |
 | Parcours de connexion avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc auth` (`runClientAuth`, verdict `run-auth/auth.json`) |
 | Vêtements à l'écran avec un vrai client (fenêtre, sous le verrou, `-Sensible`) | `tools\Banc-Fenetre.ps1 -Banc clothing` (`runClientClothing`, images `run-clothing/screenshots`, verdict `run-clothing/clothing.json`) |
 | Essai à deux joueurs : serveur dédié hors ligne et deux vrais clients, filmés (sous le verrou, `-Sensible`) | `tools\Banc-Duo.ps1` (`runServerDuo`, `runClientDuoA`, `runClientDuoB`, verdicts `run-duo-*/duo*.json`) |
 | Reconnexion par adresse : serveur dédié hors ligne et un vrai client (sous le verrou, `-Sensible`) | `tools\Banc-Reconnexion.ps1` (`runServerRetour`, `runClientRetour`, verdict `run-retour-client/retour.json`) |
 
 Options : `-PjvmXmx=2G` (plafond mémoire du jeu), `-PjvmCpus=8` (processeurs vus par Java, pour les essais automatiques),
-`-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`.
+`-PgameArgs="--width 1280 --height 720"`, `-Pclient2Nom=<nom>`, `-PsansRangs` (§16), `-PsansMcef` (§11, serveurs d'essai).
 Le daemon Gradle est désactivé : les builds sont lents, c'est normal. Ne pas recompiler pendant qu'un Minecraft de
 développement tourne (il plante plus tard sur un `NoClassDefFoundError`).
 
 Pyramide de preuve : tests unitaires (logique pure) → GameTests (comportement dans un monde) → `runServer` / `runClient`
 (chargement réel, mixins, affichage). Une compilation seule ne prouve rien pour un mod Forge.
 
-## 11. Pages web (MCEF)
+## 11. Pages web (bibliothèque `erinium_mcef`)
 
 Tous les GUI du mod seront des pages Chromium (décision de Killian, 2026-12-12 ; exceptions seulement si trop pénibles).
+Depuis le 2026-12-26, Chromium dans le jeu est un **mod à part**, `erinium_mcef`, qui sert aussi aux autres mods de
+Killian : dépôt `github.com/JLSkyzer/erinium-mcef` (fork de MCEF, son README décrit l'API, les réglages et les pièges ;
+le fork de java-cef, les natifs, leur téléchargement et la cadence 30/60/120 sont là-bas, plus ici).
 
-- **Emplacement** : `client/web/mcef/` (sources de MCEF 2.1.6, LGPL-2.1, voir `THIRD_PARTY.md`), mixins dans `mixin/client/`.
-  **Règle d'isolation** (gardée par `McefIsolationTest`) : rien hors de `client/` et de `mixin/client/` ne référence `org.cef`
-  ni `client.web.mcef`. Le code commun n'en sait rien.
-- **java-cef** : le nom de paquet `org.cef.*` est lié aux symboles JNI du natif ; ses classes sont copiées de **notre fork**
-  (`github.com/JLSkyzer/erinium-java-cef`, branche `erinium/2.1.6`, issu de CinemaMod/java-cef) dans le source set `jcef`
-  par `tools/Synchroniser-JavaCef.ps1`, qui note le commit du fork dans `src/jcef/java-cef-commit.txt` (lu par MCEF pour
-  choisir les natifs). Le fork ajoute `setWindowlessFrameRate`/`getWindowlessFrameRate` (JNI) : le plafond de 30 images par
-  seconde des pages était le défaut de CEF, jamais modifié par java-cef. Il ajoute aussi `sendExternalBeginFrame` et
-  `setExternalBeginFrameForNewBrowsers` (pilotage externe des images, utilisé par le mode 120).
-- **Natifs** : compilés par la CI du fork (Release GitHub, un asset par plateforme, tag `natifs-<commit du fork>` : GitHub refuse un
-  tag de 40 caractères hexadécimaux ; pas de copie Maven, un envoi de plus de 100 Mo y échoue en 413). Le mod les télécharge
-  (`download-mirror`) ; `skip-download=true` coupe tout réseau (essais). Installation tout ou rien : le SHA-256 réel de
-  l'archive est comparé à la somme publiée, la somme n'est enregistrée qu'après une extraction réussie, et sans réseau des
-  natifs déjà installés servent quand même (`MCEFDownloader.nativesInstalled`). Toute erreur du fil d'installation déclare
-  MCEF en échec au lieu de laisser le jeu sur l'écran de téléchargement.
-- **Cadence** : `GuiFrameRate` (30, 60 ou 120, défaut 60), clé `gui-frame-rate` de `config/mcef/mcef.properties`,
-  `MCEF.setGuiFrameRate(...)` à chaud pour 30 et 60. **Le 120** passe par le pilotage externe des images (le jeu demande une
-  image à Chromium à chaque 1/120 s, `ExternalFramePacer` + `CefRenderUpdateMixin`) et la composition logicielle de Chromium
-  (CEF plafonne à 60 en composition GPU, `docs/etudes/mcef-120fps.md`) : il se décide au démarrage du jeu (changer de mode
-  exige un redémarrage, `MCEF.needsRestartForGuiFrameRate()`) et coûte environ 1,5 cœur de plus (mesuré sur une petite page). La cadence d'un navigateur se pose à sa première
-  peinture, quand le rendu hors écran existe à coup sûr (mesuré : 60,0 peintures/s à 60). Mesure réelle : `MCEFBrowser#getPaintsPerSecond()`.
-- **Écran et pont** : `client/web/WebScreen` affiche une page plein écran (souris, molette, clavier ; Échap ferme ;
-  un message tant que Chromium n'est pas prêt) et appelle `window.erinium.recevoir(...)`. La page parle au jeu par
-  `window.cefQuery` (`WebBridge`), qui **ne répond qu'aux pages `mod://` du mod** (`WebPages`). Le routeur doit être
-  ajouté au client CEF avant la création du navigateur.
+- **Dépendance** : `fr.eriniumgroup:erinium_mcef`, version dans `gradle.properties`, prise dans les Releases GitHub de la
+  bibliothèque (dépôt `ivy` de `build.gradle`), `implementation fg.deobf(…)`. Dans `mods.toml` : `[1.0,2)`, `AFTER`,
+  `side="CLIENT"`. Le joueur met son jar dans `mods` ; un serveur dédié n'en a pas besoin (`-PsansMcef` lance un serveur
+  d'essai sans elle, ce que fait `Banc-Reconnexion.ps1`). Elle est **incompatible avec le MCEF officiel** et tout mod qui embarque java-cef (mêmes paquets `org.cef`).
+- **Ce que le mod en utilise** : `client/web/RoleplayPages.PAGES` (`ModPages` : pages de `assets/erinium_roleplay/html/`,
+  adresses `mod://erinium_roleplay/...`, textes pris dans les fichiers de langue du mod) et `WebScreen` (page plein écran,
+  `window.erinium.recevoir(...)` vers la page, `window.cefQuery` vers le jeu, qui ne répond qu'aux pages du mod
+  propriétaire). Écrans : `auth/client/AuthPage`, `character/client/CharacterScreen`, `protection/client/RegionPage`.
+- **Règle d'isolation** (gardée par `PagesIsolationTest`) : seul du code client (`*/client/`) nomme
+  `fr.eriniumgroup.mcef` ou `org.cef`. La bibliothèque n'est pas sur un serveur dédié.
+- **En développement** : `runClient…` et les bancs la chargent ; ses mixins ont besoin de `mixin.env.remapRefMap`
+  (déjà posé dans `build.gradle`). Natifs dans `build/mcef-libraries` ; réglages dans `config/mcef/mcef.properties` du
+  dossier de jeu (`skip-download=true` coupe tout réseau, pour les essais).
 - **Pièges d'une page en jeu** : Entrée n'envoie aucun caractère (la reconnaître à la touche, `keydown`) ; pas de
   `<dialog>` modale ; tout texte venu du serveur est échappé avant d'entrer dans le document.
-- **Preuve** : `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) écrit `probe.json` et un film `videos/` ;
-  `tools/Banc-Fenetre.ps1 -Banc page` (sur le mini PC) éprouve le pont puis la page des régions dans un monde.
+- **Preuve** : `tools/Banc-Fenetre.ps1 -Banc page` (sur le mini PC) éprouve le pont, puis la page des régions dans un
+  monde ; `tools/Lancer-Probe.ps1` (client sans monde, `run-probe/`) mesure la cadence, écrit `probe.json` et un film
+  `videos/`.
 
 ## 12. Protection des zones
 
@@ -323,7 +314,7 @@ un mot de passe avant que le joueur puisse agir. Conception : `docs/superpowers/
   `accounts.v1.json` avant sa première réécriture ; un jar plus ancien se bloquerait sur la 2.
   **Derrière un proxy, un tunnel ou une redirection qui masque l'adresse réelle** : `rememberAddressHours = 0` (la règle du
   partage ne protège qu'à partir du deuxième compte retenu à l'adresse commune).
-- **Page** (`html/auth/`, `auth/client/AuthPage`) : page MCEF **non fermable** tant que la session est gelée (`WebScreen#closable`),
+- **Page** (`html/auth/`, `auth/client/AuthPage`) : page web **non fermable** tant que la session est gelée (`WebScreen#closable`),
   qui revient d'elle-même si un autre écran la remplace. Aucun texte dans la page : le client lui envoie les clés
   `auth.page.*` déjà traduites (`AuthPageKeys`). « Mot de passe oublié » = demander une réinitialisation au staff.
   La touche Entrée est écoutée par la page (MCEF n'envoie pas de retour chariot). Le joueur gelé n'est jamais enfermé : un
@@ -359,7 +350,7 @@ Conception : `docs/superpowers/specs/2026-12-17-langues-design.md`.
   (`TranslatableComponent` de WorldEdit) dans le cœur de WorldGuard, chaque retouche étant notée dans
   `src/worldguard/UPSTREAM.txt`. Une erreur de commande est une `TranslatedCommandException` (une
   `RuntimeException`) : l'ancien `CommandException` perd la clé dans les tâches de fond.
-- **Les pages ne contiennent aucun texte** : le client leur donne un dictionnaire (`client/web/PageTexts`), le serveur
+- **Les pages ne contiennent aucun texte** : le client leur donne un dictionnaire (`RoleplayPages.PAGES.texts`, §11), le serveur
   leur envoie des clés.
 - **Clés** : `cadastre.page.*` (page des régions), `auth.*`, `protection.*` (refus et avis), `rg.*` et `wg.*`
   (commandes et messages repris de WorldGuard), `character.*`, `clothing.*`. Fichiers :
@@ -403,7 +394,7 @@ Après le mot de passe, un joueur fabrique son personnage : apparence, identité
 - **Rendu** : `mixin/client/PlayerInfoMixin` (skin et modèle « default » des joueurs qui ont un personnage),
   `client/HairLayer` (cheveux masqués sous un casque d'armure ou un chapeau, ou coupés sous lui ; barbe et moustache
   gardées). Ce qu'un joueur a sur lui passe par `client/Dresser` (§17).
-- **Pages** (`html/character/`, `client/CharacterScreen`) : page MCEF transparente, non fermable, par-dessus un studio dessiné
+- **Pages** (`html/character/`, `client/CharacterScreen`) : page web transparente, non fermable, par-dessus un studio dessiné
   par le jeu ; la page dit où placer chaque personnage (`view`), rendu par Minecraft.
 - **Carte d'identité** (`item/IdentityCardItem`) : clic droit pour la regarder, clic droit sur un joueur à 5 blocs au plus
   pour la lui montrer. Elle ne vaut que tant que son personnage existe (`CharacterData#issued`).

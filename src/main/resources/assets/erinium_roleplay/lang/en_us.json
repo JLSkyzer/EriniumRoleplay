@@ -3,9 +3,6 @@
   "key.erinium_roleplay.regions": "Show regions",
   "key.erinium_roleplay.page": "Manage regions",
   "key.erinium_roleplay.wardrobe": "Open the wardrobe",
-  "gui.erinium_roleplay.web.indisponible": "Pages are not ready yet (Chromium is being set up)",
-  "gui.erinium_roleplay.web.fermer": "Press Escape to close",
-  "gui.erinium_roleplay.web.patienter": "Pages are being prepared: please wait, or press Escape to leave the server.",
 
   "auth.kick.busy": "Too many connections are waiting from your address. Try again in a moment.",
   "auth.kick.timeout": "Login time exceeded. Reconnect and enter your password.",
@@ -363,10 +360,6 @@
   "protection.view.none": "No region to show here",
   "protection.view.here": "Here: %s",
   "protection.view.name": "%s (priority %s)",
-  "browser.download.title": "Downloading the browser libraries…",
-  "browser.download.chromium": "Downloading Chromium",
-  "browser.download.checksum": "Downloading the checksum",
-  "browser.download.extract": "Extracting",
 
   "rg.no_permission": "You do not have permission.",
   "rg.usage": "Usage: %s",

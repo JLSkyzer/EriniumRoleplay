@@ -85,7 +85,8 @@ $journalClient = Join-Path $client 'retour.log'
 $adresse = (Select-String -Path (Join-Path $serveur 'server.properties') -Pattern '^server-ip=(.+)$').Matches[0].Groups[1].Value
 $code = 1
 try {
-    $s = Start-Jeu 'runServerRetour' $journalServeur
+    # Comme le serveur de jeu : sans la bibliotheque des pages, qui n'est que chez le joueur.
+    $s = Start-Jeu 'runServerRetour -PsansMcef' $journalServeur
     $lances += $s
     while (-not ((Test-Path $journalServeur) -and (Select-String -Path $journalServeur -Pattern 'Done (' -SimpleMatch -Quiet))) {
         if ($s.HasExited -or (Get-Date) -gt $limite) { throw 'le serveur n''a pas demarre' }

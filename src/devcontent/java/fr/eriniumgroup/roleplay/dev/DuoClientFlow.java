@@ -2,13 +2,13 @@ package fr.eriniumgroup.roleplay.dev;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import fr.eriniumgroup.mcef.client.MCEF;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
 import fr.eriniumgroup.roleplay.character.CharacterFeature;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.client.AppearanceStore;
 import fr.eriniumgroup.roleplay.character.client.AppearanceTextures;
 import fr.eriniumgroup.roleplay.character.client.CharacterScreen;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEF;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;

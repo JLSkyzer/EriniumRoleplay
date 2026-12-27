@@ -3,9 +3,8 @@ package fr.eriniumgroup.roleplay.protection.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import fr.eriniumgroup.roleplay.client.web.PageTexts;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.core.Reference;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
+import fr.eriniumgroup.roleplay.client.web.RoleplayPages;
 import fr.eriniumgroup.roleplay.core.network.Network;
 import fr.eriniumgroup.roleplay.protection.logic.PageRequest;
 import fr.eriniumgroup.roleplay.protection.network.PageRequestPacket;
@@ -15,7 +14,7 @@ import net.minecraft.network.chat.Component;
 /** La page des régions côté client : l'ouvre, et fait passer les messages entre elle et le serveur. */
 public final class RegionPage {
 
-    private static final String URL = "mod://" + Reference.MOD_ID + "/regions/index.html";
+    private static final String PATH = "regions/index.html";
 
     private RegionPage() {
     }
@@ -47,7 +46,7 @@ public final class RegionPage {
 
     private static final class Page extends WebScreen {
         private Page(Relay relay) {
-            super(Component.translatable("key.erinium_roleplay.page"), URL, relay);
+            super(RoleplayPages.PAGES, Component.translatable("key.erinium_roleplay.page"), PATH, relay);
             relay.page = this;
         }
     }
@@ -87,7 +86,7 @@ public final class RegionPage {
         private static String texts() {
             JsonObject message = new JsonObject();
             message.addProperty("t", "textes");
-            message.add("textes", PageTexts.translated("cadastre.page."));
+            message.add("textes", RoleplayPages.PAGES.texts("cadastre.page."));
             return message.toString();
         }
 

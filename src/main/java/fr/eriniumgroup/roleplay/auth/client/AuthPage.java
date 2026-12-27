@@ -3,11 +3,12 @@ package fr.eriniumgroup.roleplay.auth.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
 import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket;
 import fr.eriniumgroup.roleplay.auth.network.AuthRequestPacket.Action;
 import fr.eriniumgroup.roleplay.client.ClientExits;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
+import fr.eriniumgroup.roleplay.client.web.RoleplayPages;
 import fr.eriniumgroup.roleplay.core.Reference;
 import fr.eriniumgroup.roleplay.core.network.Network;
 import net.minecraft.client.Minecraft;
@@ -24,12 +25,13 @@ import net.minecraftforge.fml.common.Mod;
  * quelque chose d'autre la remplace (écran de chargement du monde, conteneur refermé par le serveur…). Le changement
  * volontaire de mot de passe ({@code /motdepasse}) est au contraire fermable.
  *
- * <p>Ni la demande de la page ni les champs ne sont journalisés : le chemin va de {@code WebBridge} au paquet sans trace.
+ * <p>Ni la demande de la page ni les champs ne sont journalisés : le chemin va du pont de la bibliothèque au paquet sans
+ * trace.
  */
 @Mod.EventBusSubscriber(modid = Reference.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class AuthPage {
 
-    private static final String URL = "mod://" + Reference.MOD_ID + "/auth/index.html";
+    private static final String PATH = "auth/index.html";
     /** Deux champs de {@link AuthRequestPacket#MAX_FIELD} caractères, chacun au pire en {@code \}{@code uXXXX}, et l'enveloppe. */
     private static final int MAX_REQUEST = 2 * 6 * AuthRequestPacket.MAX_FIELD + 128;
 
@@ -107,7 +109,7 @@ public final class AuthPage {
         }
 
         private Page(JsonObject state, Relay relay) {
-            super(Component.translatable("auth.page.title." + text(state, "phase")), URL, relay);
+            super(RoleplayPages.PAGES, Component.translatable("auth.page.title." + text(state, "phase")), PATH, relay);
             this.state = state;
             this.relay = relay;
             relay.page = this;

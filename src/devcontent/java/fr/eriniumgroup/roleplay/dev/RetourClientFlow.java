@@ -2,8 +2,8 @@ package fr.eriniumgroup.roleplay.dev;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEF;
+import fr.eriniumgroup.mcef.client.MCEF;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

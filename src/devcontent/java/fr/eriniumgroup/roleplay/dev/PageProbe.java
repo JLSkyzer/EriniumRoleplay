@@ -3,8 +3,9 @@ package fr.eriniumgroup.roleplay.dev;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import fr.eriniumgroup.roleplay.client.web.WebScreen;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEF;
+import fr.eriniumgroup.mcef.client.MCEF;
+import fr.eriniumgroup.mcef.client.web.WebScreen;
+import fr.eriniumgroup.roleplay.client.web.RoleplayPages;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +33,7 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = "erinium_roleplay", value = Dist.CLIENT)
 public final class PageProbe {
     private static final Logger LOG = LogManager.getLogger("erinium-page");
-    private static final String PAGE = "mod://erinium_roleplay/essai/pont.html";
+    private static final String PAGE = "essai/pont.html";
     /** Une page qui n'est pas du mod et qui tente de parler au jeu. */
     private static final String ETRANGERE = "data:text/html,<script>window.cefQuery&&window.cefQuery("
             + "{request:'intrus',onFailure:function(){}})</script>";
@@ -48,6 +49,7 @@ public final class PageProbe {
     private static final JsonObject resultats = new JsonObject();
     private static WebScreen ecran;
     private static boolean ferme;
+    private static boolean detournee;
     private static PageRegionFlow monde;
 
     private PageProbe() {
@@ -95,7 +97,7 @@ public final class PageProbe {
             case MENU -> {
                 if (minecraft.screen instanceof TitleScreen && minecraft.getOverlay() == null && MCEF.isInitialized()) {
                     minecraft.options.pauseOnLostFocus = false;
-                    ecran = ouvrir(minecraft, new WebScreen(Component.literal("essai"), PAGE, ECOUTEUR));
+                    ecran = ouvrir(minecraft, page("essai"));
                     passer(Etape.PRET);
                 }
             }
@@ -156,14 +158,24 @@ public final class PageProbe {
                 ecran.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
                 noter("echap ferme", minecraft.screen != ecran && ferme);
                 recues.clear();
-                ouvrir(minecraft, new WebScreen(Component.literal("etrangere"), ETRANGERE, ECOUTEUR));
+                ecran = ouvrir(minecraft, page("etrangere"));
                 passer(Etape.ETRANGERE);
             }
             case ETRANGERE -> {
-                if (ticks >= 100) {
+                // La page du mod s'annonce d'abord ; son navigateur est ensuite envoye ailleurs.
+                if (!detournee) {
+                    if (recu("a") != null) {
+                        recues.clear();
+                        ecran.browser().loadURL(ETRANGERE);
+                        detournee = true;
+                        passer(Etape.ETRANGERE);
+                    }
+                } else if (ticks >= 100) {
+                    // Sans ce premier controle, le second reussirait aussi si la page n'avait jamais ete chargee.
+                    noter("page etrangere chargee", ecran.browser().getURL().startsWith("data:"));
                     noter("page etrangere refusee", !recues.contains("intrus"));
                     minecraft.screen.onClose();
-                    ouvrir(minecraft, new WebScreen(Component.literal("sans-mcef"), PAGE, ECOUTEUR) {
+                    ouvrir(minecraft, new WebScreen(RoleplayPages.PAGES, Component.literal("sans-mcef"), PAGE, ECOUTEUR) {
                         @Override
                         protected boolean pagesReady() {
                             return false;
@@ -186,6 +198,10 @@ public final class PageProbe {
             default -> {
             }
         }
+    }
+
+    private static WebScreen page(String titre) {
+        return new WebScreen(RoleplayPages.PAGES, Component.literal(titre), PAGE, ECOUTEUR);
     }
 
     private static WebScreen ouvrir(Minecraft minecraft, WebScreen screen) {

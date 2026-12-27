@@ -18,25 +18,18 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
-// Classes Java de java-cef (org.cef.*), copiees de notre fork par tools/Synchroniser-JavaCef.ps1.
-// Leur nom de paquet est lie aux symboles JNI du natif : elles ne se renomment pas, d'ou un source set a part.
 sourceSets {
-    jcef {
-        java {
-            srcDir 'src/jcef/java'
-        }
-    }
     // Coeur de WorldGuard (LGPL-3), copie par tools/Importer-WorldGuard.ps1 ; retouches dans src/worldguard/UPSTREAM.txt.
     worldguard {
         java {
             srcDir 'src/worldguard/java'
         }
     }
-    // Contenu d'essai : banc de cadence des pages MCEF. Charge par les lancements de developpement, jamais empaquete.
+    // Contenu d'essai : GameTests et bancs a vrai client. Charge par les lancements de developpement, jamais empaquete.
     devcontent
     main {
-        compileClasspath += jcef.output + worldguard.output
-        runtimeClasspath += jcef.output + worldguard.output
+        compileClasspath += worldguard.output
+        runtimeClasspath += worldguard.output
     }
 }
 
@@ -95,7 +88,6 @@ minecraft {
             mods {
                 "${mod_id}" {
                     source sourceSets.main
-                    source sourceSets.jcef
                     source sourceSets.worldguard
                 }
             }
@@ -103,8 +95,6 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
-            // Commit du fork de java-cef dont les natifs sont telecharges (en dev il n'y a pas de manifeste de jar).
-            property 'mcef.java.cef.commit', file('src/jcef/java-cef-commit.txt').text.trim()
             // `-PgameArgs="--width 1280 --height 720"` : arguments de lancement de Minecraft.
             if (project.hasProperty('gameArgs')) {
                 args project.gameArgs.trim().split(/\s+/).toList()
@@ -330,11 +320,22 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 repositories {
     // Ajouter ici les depots des mods/API tiers, un `content { includeGroup ... }` par depot (voir ARCHITECTURE.md).
     // Pas d'exclusiveContent : les versions remappees par fg.deobf, du meme groupe, viennent du depot local de ForgeGradle.
+    // Bibliotheque des pages web (mod erinium_mcef) : les jars des Releases GitHub de son depot, sans jeton.
+    ivy {
+        name = 'EriniumMcefReleases'
+        url = 'https://github.com/JLSkyzer/erinium-mcef/releases/download'
+        patternLayout {
+            artifact 'v[revision]/[artifact]-[revision](-[classifier]).[ext]'
+        }
+        // Il n'y a que des jars, sans POM ni descripteur.
+        metadataSources { artifact() }
+        content { includeModule 'fr.eriniumgroup', 'erinium_mcef' }
+    }
     // Depot Maven de Killian : le mod de rangs, et lui seul.
     maven {
         name = 'EriniumLab'
         url = 'https://maven.eriniumlab.com/releases'
-        content { includeGroup 'fr.eriniumgroup' }
+        content { includeModule 'fr.eriniumgroup', 'erinium_rank_renewed' }
     }
     flatDir {
         dirs 'sourcemodforintegration/worldedit'
@@ -360,6 +361,18 @@ dependencies {
     // WorldEdit : mod separe et obligatoire (jamais dans notre jar).
     implementation fg.deobf("blank:worldedit-mod:${worldedit_version}")
 
+    // Pages web : erinium_mcef, mod separe, obligatoire chez le joueur seulement (jamais dans notre jar).
+    // `-PsansMcef` le retire des lancements, pas de la compilation : pour les serveurs dedies d'essai, qui doivent s'en
+    // passer comme le serveur de jeu. compileOnly pour chaque source set : le retirer du seul runtimeClasspath ne suffit
+    // pas, le lancement de developpement le retrouve par un autre chemin.
+    if (project.hasProperty('sansMcef')) {
+        ['compileOnly', 'devcontentCompileOnly', 'testCompileOnly'].each { portee ->
+            add(portee, fg.deobf("fr.eriniumgroup:erinium_mcef:${erinium_mcef_version}"))
+        }
+    } else {
+        implementation fg.deobf("fr.eriniumgroup:erinium_mcef:${erinium_mcef_version}")
+    }
+
     embed('org.enginehub:squirrelid:0.3.2') { transitive = false }
     embed 'org.khelekore:prtree:1.5.0'
     embed 'org.yaml:snakeyaml:2.0'
@@ -371,9 +384,8 @@ dependencies {
         runtimeOnly fg.deobf("fr.eriniumgroup:erinium_rank_renewed:${erinium_rank_version}")
     }
 
-    // Le contenu d'essai voit le mod et les classes de java-cef.
+    // Le contenu d'essai voit le mod.
     devcontentImplementation sourceSets.main.output
-    devcontentImplementation sourceSets.jcef.output
     devcontentImplementation sourceSets.worldguard.output
 
     // Tests unitaires (logique pure, sans classe de Minecraft chargee).
@@ -415,17 +427,11 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
                 // Forge lit la configuration des mixins dans le manifeste du jar livre.
-                'MixinConfigs'            : "${mod_id}.mixins.json",
-                // MCEF lit ce commit pour retrouver les natifs a telecharger (MCEF.getJavaCefCommit).
-                'java-cef-commit'         : file('src/jcef/java-cef-commit.txt').exists()
-                        ? file('src/jcef/java-cef-commit.txt').text.trim() : 'inconnu'
+                'MixinConfigs'            : "${mod_id}.mixins.json"
         ])
     }
 
-    // Les classes org.cef.* vont dans le jar du mod.
-    from sourceSets.jcef.output
-
-    // Le coeur de WorldGuard, sa licence et ses bibliotheques aussi.
+    // Le coeur de WorldGuard, sa licence et ses bibliotheques vont dans le jar du mod.
     from sourceSets.worldguard.output
     from('src/worldguard/LICENSE.txt') { into 'META-INF/licenses/worldguard' }
     from {

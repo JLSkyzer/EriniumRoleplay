@@ -4,6 +4,7 @@ import static fr.eriniumgroup.roleplay.dev.ScreenDriver.find;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import fr.eriniumgroup.mcef.client.MCEF;
 import fr.eriniumgroup.roleplay.character.CharacterConfig;
 import fr.eriniumgroup.roleplay.character.appearance.Appearance;
 import fr.eriniumgroup.roleplay.character.client.AppearanceStore;
@@ -21,7 +22,6 @@ import fr.eriniumgroup.roleplay.character.clothing.client.ClothingTextures;
 import fr.eriniumgroup.roleplay.character.clothing.data.Wardrobe;
 import fr.eriniumgroup.roleplay.character.clothing.item.ClothingItem;
 import fr.eriniumgroup.roleplay.character.clothing.menu.WardrobeLayout;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEF;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;

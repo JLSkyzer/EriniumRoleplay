@@ -3,7 +3,7 @@ package fr.eriniumgroup.roleplay.protection;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import fr.eriniumgroup.roleplay.client.web.PageTexts;
+import fr.eriniumgroup.roleplay.client.web.RoleplayPages;
 import fr.eriniumgroup.roleplay.lang.LangFiles;
 import org.junit.jupiter.api.Test;
 
@@ -162,6 +162,6 @@ class CadastrePageTextTest {
         Set<String> inFiles = new TreeSet<>();
         french().keySet().stream().filter(k -> k.startsWith(PREFIX)).forEach(inFiles::add);
         assertTrue(inFiles.size() > 100, "clés de page : " + inFiles.size());
-        assertEquals(inFiles, new TreeSet<>(PageTexts.keys(PREFIX)));
+        assertEquals(inFiles, new TreeSet<>(RoleplayPages.PAGES.textKeys(PREFIX)));
     }
 }

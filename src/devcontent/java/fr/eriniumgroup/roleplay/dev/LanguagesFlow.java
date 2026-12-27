@@ -3,7 +3,7 @@ package fr.eriniumgroup.roleplay.dev;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEF;
+import fr.eriniumgroup.mcef.client.MCEF;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

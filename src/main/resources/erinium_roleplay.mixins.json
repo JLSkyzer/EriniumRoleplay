@@ -46,10 +46,6 @@
     "protection.WeatherMixin"
   ],
   "client": [
-    "client.CefDownloadMixin",
-    "client.CefInitMixin",
-    "client.CefRenderUpdateMixin",
-    "client.CefWindowsShutdownMixin",
     "client.PlayerInfoMixin",
     "client.PlayerModelMixin",
     "client.PlayerRendererMixin"

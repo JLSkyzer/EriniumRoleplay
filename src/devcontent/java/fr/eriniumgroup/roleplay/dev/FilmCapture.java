@@ -1,7 +1,7 @@
 package fr.eriniumgroup.roleplay.dev;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import fr.eriniumgroup.roleplay.client.web.mcef.MCEFBrowser;
+import fr.eriniumgroup.mcef.client.MCEFBrowser;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
