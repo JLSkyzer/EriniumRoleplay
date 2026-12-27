@@ -37,3 +37,8 @@ maps/
 
 # Films produits par les bancs (tools\Lancer-Probe.ps1)
 videos/
+
+# Materiaux de travail gardes hors du depot public
+/sourceapparence/
+/sourcemodforintegration/
+/toreworkandaddtothemod/

@@ -127,6 +127,12 @@ public final class AuthPage {
         }
 
         @Override
+        protected Component unavailableHint() {
+            // Page qu'on ne ferme pas : le joueur retenu doit savoir qu'Échap lui fait quitter le serveur.
+            return closable() ? super.unavailableHint() : Component.translatable("gui.erinium_roleplay.web.patienter");
+        }
+
+        @Override
         protected void escapeWithoutBrowser() {
             quit();
         }

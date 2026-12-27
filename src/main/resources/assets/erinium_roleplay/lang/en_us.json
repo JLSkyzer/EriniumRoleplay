@@ -3,6 +3,7 @@
   "key.erinium_roleplay.regions": "Show regions",
   "key.erinium_roleplay.page": "Manage regions",
   "key.erinium_roleplay.wardrobe": "Open the wardrobe",
+  "gui.erinium_roleplay.web.patienter": "Pages are being prepared: please wait, or press Escape to leave the server.",
 
   "auth.kick.busy": "Too many connections are waiting from your address. Try again in a moment.",
   "auth.kick.timeout": "Login time exceeded. Reconnect and enter your password.",

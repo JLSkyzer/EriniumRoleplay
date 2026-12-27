@@ -13,6 +13,7 @@ import fr.eriniumgroup.roleplay.auth.data.PasswordHasher;
 import fr.eriniumgroup.roleplay.auth.logic.AuthRules;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
@@ -23,8 +24,11 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -96,6 +100,18 @@ public final class AuthFlow {
         }
     }
 
+    /** La seconde ligne que l'écran montrerait sans navigateur (méthode protégée de la bibliothèque, lue par réflexion). */
+    private static boolean attenteDitDeQuitter(Screen screen) {
+        try {
+            Method hint = screen.getClass().getDeclaredMethod("unavailableHint");
+            hint.setAccessible(true);
+            return ((Component) hint.invoke(screen)).getString()
+                    .equals(I18n.get("gui.erinium_roleplay.web.patienter"));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private AuthFlow() {
         // Le menu titre prêt et Chromium démarré, puis un monde plat où le module est forcé : sans cela, un monde solo
         // n'est pas un serveur dédié en mode hors ligne et la connexion par mot de passe resterait éteinte.
@@ -112,6 +128,8 @@ public final class AuthFlow {
             server(m, s -> note("le joueur est gele", AuthFeature.frozen(player(s))));
         });
         then(60, m -> capture(m, "1-inscription"));
+        then(1, m -> note("page retenue : l'attente des natifs dit qu'Echap quitte le serveur",
+                attenteDitDeQuitter(m.screen)));
 
         then(5, m -> m.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, GLFW.glfwGetKeyScancode(GLFW.GLFW_KEY_ESCAPE), 0));
         then(15, m -> note("echap sans effet", m.screen instanceof WebScreen));
