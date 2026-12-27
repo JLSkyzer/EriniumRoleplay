@@ -171,5 +171,6 @@ MCEF modifié est sorti dans son propre mod pour servir aux autres mods de Killi
 - **Reconnexion par adresse** : les adresses de réseau privé sont ignorées, sauf `rememberPrivateAddresses = true`.
   Derrière un proxy ou un tunnel qui montre la même adresse publique à tous : mettre `rememberAddressHours = 0`.
 - **Skyzer Beyond** a reçu le feu vert pour `erinium_mcef` 1.1.0 ; la session doit prévenir de ce qu'elle y modifie.
+- `erinium_mcef` **1.1.1** publié le 27/12 : le miroir de MCEF officiel resté dans un pack est ignoré (trouvé par Skyzer Beyond). Le mod l'exige (`[1.1.1,2)`).
 - Mineur différé : un champ `outfit` mal formé sur une carte d'identité n'est pas contrôlé (`IdentityCardItem`).
 

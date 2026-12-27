@@ -136,7 +136,7 @@ Dépendances câblées :
 |---|---|---|
 | **WorldEdit 7.2.15** (mod) | obligatoire, **jamais dans notre jar** : jar lu dans `sourcemodforintegration/worldedit/`, déclaré dans `mods.toml` | GPL-3 |
 | Cœur de **WorldGuard** 7.0.x | sources copiées dans `src/worldguard/`, compilées dans le jar (voir §12) | LGPL-3 |
-| **erinium_mcef** 1.1.0 (mod, pages web) | obligatoire **chez le joueur seulement**, jamais dans notre jar ; jars des Releases GitHub (voir §11) | LGPL-2.1-or-later |
+| **erinium_mcef** 1.1.1 (mod, pages web) | obligatoire **chez le joueur seulement**, jamais dans notre jar ; jars des Releases GitHub (voir §11) | LGPL-2.1-or-later |
 | **erinium_rank_renewed** 1.0.1 (mod) | **facultatif**, jamais dans notre jar ; dépôt Maven de Killian (voir §16) | projet de Killian |
 | SquirrelID 0.3.2, SnakeYAML 2.0 | fusionnés dans le jar (`embed`) | LGPL-3, Apache-2.0 |
 

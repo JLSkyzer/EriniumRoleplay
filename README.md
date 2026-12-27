@@ -9,7 +9,7 @@ fiche, apparence et carte d'identité, vêtements, protection des zones.
 |---|---|---|
 | Forge 1.20.1 (47.4.x), Java 17 | oui | oui |
 | Ce mod | oui | oui |
-| [erinium_mcef](https://github.com/JLSkyzer/erinium-mcef/releases) 1.1.0 (pages web) | oui | non |
+| [erinium_mcef](https://github.com/JLSkyzer/erinium-mcef/releases) 1.1.1 (pages web) | oui | non |
 | WorldEdit 7.2.15 | oui | oui |
 | erinium_rank_renewed 1.0.1 (rangs et permissions) | facultatif | facultatif |
 
