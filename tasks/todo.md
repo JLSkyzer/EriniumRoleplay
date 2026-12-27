@@ -155,4 +155,10 @@ MCEF modifié est sorti dans son propre mod pour servir aux autres mods de Killi
 - [x] Vrai client : bancs `page`, `auth`, `personnage`, `langues`, `clothing` et cadence 120, captures regardées (27/12)
 - [ ] Bibliothèque, à corriger dans son dépôt : son message d'attente ne dit plus au joueur retenu qu'Échap quitte le
   serveur (le nôtre disait « patientez, ou appuyez sur Échap pour quitter le serveur »)
-- [ ] Non essayé : jeu installé hors développement (les deux jars dans `mods` d'un Forge 47 ordinaire)
+- [x] Jeu installé hors développement (27/12, `tools\Banc-Installe.ps1`) : client Forge de production 47.4.29 avec les
+  jars dans `mods`, serveur dédié de production sans la bibliothèque ; page de mot de passe et création de personnage
+  affichées (captures du jeu regardées), aucune erreur de mixin ni de remappage, aucun plantage
+  - [ ] Serveur de production en 47.4.29 : essayé avec un serveur **47.4.23** (le seul installé sur le disque) ;
+    l'installeur 47.4.29 reste à télécharger (accord nécessaire)
+  - [ ] Non essayé : téléchargement de Chromium au premier lancement (natifs copiés du disque ; `-TelechargerNatifs`),
+    saisie dans les pages, fenêtre vue sur un vrai écran
