@@ -151,7 +151,7 @@ MCEF modifié est sorti dans son propre mod pour servir aux autres mods de Killi
 (`ARCHITECTURE.md` §11). Le joueur installe `erinium_mcef` à côté du mod ; le serveur dédié n'en a pas besoin.
 - [x] Dépendance prise dans la vraie Release `v1.0.0` (dépôt `ivy`, empreinte égale à celle de la Release)
 - [x] `build` (313 essais unitaires), GameTests 248/248
-- [ ] Serveur dédié démarré sans la bibliothèque (`-PsansMcef`, `logs\essai-serveur.ps1`)
+- [x] Serveur dédié de développement démarré sans la bibliothèque (`runServer -PsansMcef`, 27/12)
 - [x] Vrai client : bancs `page`, `auth`, `personnage`, `langues`, `clothing` et cadence 120, captures regardées (27/12)
 - [ ] Bibliothèque, à corriger dans son dépôt : son message d'attente ne dit plus au joueur retenu qu'Échap quitte le
   serveur (le nôtre disait « patientez, ou appuyez sur Échap pour quitter le serveur »)
