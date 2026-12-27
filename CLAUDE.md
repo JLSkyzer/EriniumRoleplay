@@ -81,7 +81,8 @@ tout sous-agent qui lance le jeu. Un `build` ou un `test` ne lance pas Minecraft
 
 ## Git
 
-- Dépôt local ; **aucun remote configuré** à ce jour (le dire si on parle de « poussé »).
+- Dépôt **public** `github.com/JLSkyzer/EriniumRoleplay` (code GPL-3.0-or-later, créations graphiques réservées) : aucun secret,
+  aucune donnée personnelle ; commits avec l'adresse GitHub « noreply » (réglée dans le dépôt).
 - Commiter ce qu'on a soi-même modifié, pas `git add -A` en aveugle ; vérifier le diff ; jamais `--no-verify` ni `--force`.
 - Messages en français, à l'impératif court (`Ajoute…`, `Corrige…`), un sujet par commit.
 - Ne pas versionner : dossiers `run*`, `build`, `.gradle`, `maps/`, jars exportés, état local.
