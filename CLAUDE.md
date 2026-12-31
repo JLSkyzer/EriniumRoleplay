@@ -74,10 +74,10 @@ Proportionnée au changement, du plus léger au plus lourd : `.\gradlew build` (
 ## Lancer Minecraft : le verrou partagé
 
 Plusieurs sessions lancent Minecraft sur ce PC et deux lancements simultanés peuvent le figer. Avant **tout** `runClient`,
-`runClient2`, `runServer`, `runGameTestServer` : suivre la procédure du `CLAUDE.md` global (§11) — lire
-`C:\Users\killi\.claude\lancement-minecraft.txt`, s'inscrire dans la file s'il est rempli, annoncer une heure de fin et
-programmer un rappel, **vider** le verrou à la fin. Ne jamais arrêter la JVM d'un autre projet. Donner cette procédure à
-tout sous-agent qui lance le jeu. Un `build` ou un `test` ne lance pas Minecraft : pas de verrou.
+`runClient2`, `runServer`, `runGameTestServer` : suivre les règles de `D:\verrou-minecraft\REGLES.md` (elles font foi) —
+lancer par `D:\verrou-minecraft\lancer-minecraft.ps1`, qui prend et rend le verrou ; ne jamais écrire dans ses fichiers à
+la main ; annoncer une heure de fin et programmer un rappel. Ne jamais arrêter la JVM d'un autre projet. Donner cette
+procédure à tout sous-agent qui lance le jeu. Un `build` ou un `test` ne lance pas Minecraft : pas de verrou.
 
 ## Git
 
