@@ -3,10 +3,10 @@
 #
 # Usage (depuis la racine) : powershell -File tools\Lancer-Probe.ps1 [-PreparerSeulement] [-MaxMinutes 10] [-Xmx 3G]
 #
-# Respecte le verrou partage des lancements de Minecraft (CLAUDE.md global, section 11) : ce banc est sensible a la
-# charge, il passe donc SEUL. Il s'inscrit dans la file, attend son tour, prend le verrou avec une ligne portant son pid,
-# n'arrete que sa propre JVM (reperee par -Derinium.probe et son pid) et ne libere le verrou que si la ligne porte
-# encore son pid. Code de sortie : 0 mesure ecrite sans erreur ; 1 echec, delai ou erreur dans probe.json.
+# Ce banc est sensible a la charge : il se relance lui-meme par le lanceur commun (D:\verrou-minecraft, regles dans
+# REGLES.md) avec -Sensible, donc SEUL. Le lanceur tient le verrou ; le script n'ecrit jamais dedans. Il n'arrete que sa
+# propre JVM (reperee par -Derinium.probe et son pid). Code de sortie : 0 mesure ecrite sans erreur ; 1 echec, delai ou
+# erreur dans probe.json ; 75 pas de place (inscrit en file, relancer).
 param(
     [switch]$PreparerSeulement,
     [int]$MaxMinutes = 10,
@@ -15,22 +15,33 @@ param(
     [ValidateSet(30, 60, 120)][int]$Cadence = 60,
     # Essai du vrai chemin joueur : natifs telecharges depuis la Release GitHub (sauvegarde de mcef-libraries restauree ensuite).
     [switch]$Telecharger,
-    [string]$Natifs = 'D:\Mods Minecraft\erinium-java-cef\jcef_build\native\Release'
+    [string]$Natifs = 'D:\Mods Minecraft\erinium-java-cef\jcef_build\native\Release',
+    # Interne : pose par le script quand il se relance sous le verrou.
+    [switch]$SousVerrou
 )
 $ErrorActionPreference = 'Stop'
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $run = Join-Path $racine 'run-probe'
-$verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
-$file = Join-Path $env:USERPROFILE '.claude\lancement-minecraft-attente.txt'
 $utf8 = New-Object System.Text.UTF8Encoding $false
-$marque = "pid $PID"
-$libelle = 'banc de cadence MCEF (client sans monde, ~6 min, sensible a la charge : oui, seul)'
 
-function Read-Lignes($chemin) { if (Test-Path $chemin) { @([IO.File]::ReadAllLines($chemin) | Where-Object { $_.Trim() }) } else { @() } }
 function Write-Lignes($chemin, $lignes) { [IO.File]::WriteAllText($chemin, (($lignes | ForEach-Object { "$_`r`n" }) -join ''), $utf8) }
-function Test-MaLigne($l) { $l.Contains($marque) }
 
-# --- Preparation du dossier de jeu (sans verrou : aucun Minecraft ne tourne) --------------------------------------
+# --- Verrou commun ------------------------------------------------------------------------------------------------
+if (-not $SousVerrou -and -not $PreparerSeulement) {
+    $lanceur = 'D:\verrou-minecraft\lancer-minecraft.ps1'
+    if (-not (Test-Path $lanceur)) { throw "Lanceur introuvable : $lanceur. Ne rien lancer sans lui." }
+    $commande = "powershell -NoProfile -ExecutionPolicy Bypass -File tools\Lancer-Probe.ps1 -SousVerrou" +
+        " -MaxMinutes $MaxMinutes -Xmx $Xmx -Cadence $Cadence"
+    if ($Telecharger) { $commande += ' -Telecharger' }
+    # Un chemin avec des espaces ne survit pas aux guillemets imbriques : il passe par l'environnement.
+    if ($PSBoundParameters.ContainsKey('Natifs')) { $env:ERINIUM_PROBE_NATIFS = $Natifs }
+    & $lanceur -Sensible -Projet EriniumRoleplay -Dossier $racine -Commande $commande `
+        -Libelle "banc de cadence MCEF (client sans monde, ~6 min, -Xmx$Xmx)" -AttenteMaxSecondes ($AttenteMaxMinutes * 60)
+    exit $LASTEXITCODE
+}
+if ($env:ERINIUM_PROBE_NATIFS) { $Natifs = $env:ERINIUM_PROBE_NATIFS }
+
+# --- Preparation du dossier de jeu --------------------------------------------------------------------------------
 New-Item -ItemType Directory -Force (Join-Path $run 'config\mcef') | Out-Null
 # options.txt silencieux, sans question du narrateur, sans pause au focus perdu, sans plafond d'images ni synchro verticale.
 $options = Join-Path $run 'options.txt'
@@ -77,30 +88,9 @@ if ($aCopier) {
 Remove-Item (Join-Path $run 'probe.json'), (Join-Path $run 'probe-threads.txt') -ErrorAction SilentlyContinue
 if ($PreparerSeulement) { Write-Output 'Preparation faite (rien lance).'; exit 0 }
 
-# --- Verrou et file ---------------------------------------------------------------------------------------------
-function Test-Libre {
-    $f = @(Read-Lignes $file)
-    (Read-Lignes $verrou).Count -eq 0 -and ($f.Count -eq 0 -or (Test-MaLigne $f[0]))
-}
-$aPris = $false
+# --- Lancement ----------------------------------------------------------------------------------------------------
 try {
-    if (-not (Test-Libre) -and -not (Read-Lignes $file | Where-Object { Test-MaLigne $_ })) {
-        [IO.File]::AppendAllText($file, "EriniumRoleplay - $libelle - $marque - $(Get-Date -Format HH:mm)`r`n", $utf8)
-        Write-Output "En file (derriere $((Read-Lignes $file).Count - 1) ligne(s)) ; verrou : $((Read-Lignes $verrou) -join ' | ')"
-    }
-    $limite = (Get-Date).AddMinutes($AttenteMaxMinutes)
-    while (-not (Test-Libre)) {
-        if ((Get-Date) -gt $limite) { Write-Output "Toujours occupe apres $AttenteMaxMinutes min : abandon."; exit 1 }
-        Start-Sleep -Seconds 5
-    }
-    $fin = (Get-Date).AddMinutes($MaxMinutes).ToString('HH:mm')
-    [IO.File]::WriteAllText($verrou, "EriniumRoleplay - $libelle - $(Get-Date -Format HH:mm) - fin estimee $fin - sensible a la charge : oui - -Xmx$Xmx - $marque`r`n", $utf8)
-    $aPris = $true
-    # Seulement sa propre ligne de file.
-    Write-Lignes $file @(Read-Lignes $file | Where-Object { -not (Test-MaLigne $_) })
-    Write-Output "Verrou pris a $(Get-Date -Format HH:mm:ss), fin estimee $fin"
-
-    # --- Lancement ------------------------------------------------------------------------------------------------
+    Write-Output "Fin estimee $((Get-Date).AddMinutes($MaxMinutes).ToString('HH:mm'))"
     Set-Location $racine
     $journal = Join-Path $run 'probe-gradle.log'
     $gradle = Start-Process -FilePath 'cmd.exe' -ArgumentList "/c .\gradlew.bat runClientProbe -PjvmXmx=$Xmx --console=plain > `"$journal`" 2>&1" `
@@ -132,11 +122,6 @@ try {
     if (-not $gradle.HasExited) { & taskkill /T /F /PID $gradle.Id | Out-Null }
 }
 finally {
-    # Une seule liberation : on ne retire QUE ma ligne (une ligne « EN PARALLELE » d'une autre session reste).
-    if ($aPris) {
-        $restantes = @(Read-Lignes $verrou | Where-Object { -not (Test-MaLigne $_) })
-        if ($restantes.Count -ne @(Read-Lignes $verrou).Count) { Write-Lignes $verrou $restantes }
-    }
     if ($Telecharger -and (Test-Path $sauvegarde)) {
         # Trace de ce qui a ete telecharge, puis retour aux natifs locaux.
         $libs = Join-Path $racine 'build\mcef-libraries'
