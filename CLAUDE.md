@@ -77,7 +77,7 @@ Plusieurs sessions lancent Minecraft sur ce PC et deux lancements simultanés pe
 `runClient2`, `runServer`, `runGameTestServer` : suivre les règles de `D:\verrou-minecraft\REGLES.md` (elles font foi) —
 lancer par `D:\verrou-minecraft\lancer-minecraft.ps1`, qui prend et rend le verrou ; ne jamais écrire dans ses fichiers à
 la main ; annoncer une heure de fin et programmer un rappel. Ne jamais arrêter la JVM d'un autre projet. Donner cette
-procédure à tout sous-agent qui lance le jeu. Un `build` ou un `test` ne lance pas Minecraft : pas de verrou.
+procédure à tout sous-agent qui lance le jeu. Les builds et les tests passent aussi par le lanceur, avec `-Build`.
 
 ## Git
 
